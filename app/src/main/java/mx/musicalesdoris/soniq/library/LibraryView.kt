@@ -1,0 +1,81 @@
+package mx.musicalesdoris.soniq.library
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.library.components.header.SoniqAppHeader
+import mx.musicalesdoris.soniq.library.components.miniplayer.SoniqMiniPlayer
+import mx.musicalesdoris.soniq.library.sections.songs.SoniqSongsView
+import mx.musicalesdoris.soniq.player.PlayerViewModel
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+
+@Composable
+fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: PlayerTheme) {
+    val songs by library.songs.collectAsStateWithLifecycle()
+    val playback by player.playback.collectAsStateWithLifecycle()
+    val importing by library.importing.collectAsStateWithLifecycle()
+    val notice by library.notice.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        library.importSongs(uris, player::select)
+    }
+
+    Column(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background)))
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+    ) {
+        SoniqAppHeader(theme, importing) { picker.launch(arrayOf("audio/*", "application/flac", "application/x-flac")) }
+        if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
+        notice?.let { message ->
+            val messageId = when (message) {
+                LibraryViewModel.ImportNotice.DUPLICATE -> R.string.import_duplicate
+                LibraryViewModel.ImportNotice.FAILED -> R.string.import_failed
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(stringResource(messageId), Modifier.weight(1f), color = theme.primaryText)
+                TextButton(onClick = library::dismissNotice) { Text(stringResource(R.string.dismiss)) }
+            }
+        }
+        if (playback.failed || playback.disconnected) {
+            Text(
+                stringResource(if (playback.disconnected) R.string.connection_error else R.string.playback_error),
+                Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.error
+            )
+        }
+        SoniqSongsView(songs, playback.selectedSongID, theme, player::select, Modifier.weight(1f))
+        SoniqMiniPlayer(
+            song = songs.firstOrNull { it.id == playback.selectedSongID },
+            playback = playback,
+            theme = theme,
+            onTogglePlayback = player::togglePlayback,
+            onNext = player::nextSong
+        )
+    }
+}

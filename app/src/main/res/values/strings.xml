@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">SONIQ</string>
+    <string name="songs">Canciones</string>
+    <string name="import_audio">Importar audio</string>
+    <string name="no_songs">Sin canciones</string>
+    <string name="import_hint">Elige archivos de audio para añadirlos a tu biblioteca.</string>
+    <string name="unknown_artist">Artista desconocido</string>
+    <string name="play">Reproducir</string>
+    <string name="pause">Pausar</string>
+    <string name="play_song">Reproducir %1$s</string>
+    <string name="importing">Importando audio…</string>
+    <string name="import_failed">No se pudo abrir uno o más archivos de audio.</string>
+    <string name="import_duplicate">Los archivos seleccionados ya están en la biblioteca.</string>
+    <string name="playback_error">No se pudo reproducir el archivo. Comprueba si sigue disponible.</string>
+    <string name="connection_error">No se pudo conectar con el reproductor.</string>
+    <string name="dismiss">Aceptar</string>
+    <string name="next_song">Siguiente canción</string>
+    <string name="no_song_selected">Sin canción seleccionada</string>
+    <plurals name="song_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+</resources>

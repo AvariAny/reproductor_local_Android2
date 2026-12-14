@@ -1,0 +1,225 @@
+# Paridad iOS–Android de SONIQ
+
+Referencia estática del commit `35552f75e306ffefc939609d7c697998f6716a61`. El inventario se obtuvo de los archivos reales, se contrastó con el árbol de trabajo y se cruzó con la auditoría Swift. Los destinos se aprobaron en etapa 0. La columna de estado identifica el alcance implementado en etapa 1. [Informe y pruebas](STAGE_1_REPORT.md).
+
+## Comparación de árboles
+
+[Árbol completo de iOS](IOS_AUDIT_REPORT.md#árbol-actual-de-ios) · [Árbol objetivo de Android](ARCHITECTURE.md#árbol-objetivo-de-android).
+
+| Grupo de origen | Swift | Directas | Parciales | Exclusiones | Grupo Android |
+|---|---:|---:|---:|---:|---|
+| Raíz | 2 | 1 | 1 | 0 | `paquete base` |
+| Library | 108 | 106 | 2 | 0 | `library/` |
+| Player | 13 | 9 | 3 | 1 | `player/` |
+| Themes | 5 | 5 | 0 | 0 | `themes/` |
+| **Total** | **128** | **121** | **6** | **1** | |
+
+**Equivalencias directas 1:1 · 121 de 128, 94,53 %.** Una fila es directa cuando conserva archivo individual, nombre base, jerarquía equivalente y responsabilidad principal. Usar una API nativa, StateFlow o Compose es compatible con esa definición. Una fila es parcial si cambia el nombre o una parte relevante de la responsabilidad se mueve, se delega o queda fuera. Las categorías son excluyentes.
+
+**Correspondencia de nombre y jerarquía · 126 de 128, 98,44 %.** Incluye cinco equivalencias parciales con nombre y ubicación exactos. **Archivos Kotlin de producción con contraparte iOS · 127.** Las seis equivalencias parciales tienen destino individual. `MyApp.swift` adopta el nombre nativo `MainActivity.kt`. `AirPlayRoutePicker.swift` es la única exclusión de archivo. `SegmentedSectionNavigation.swift` conserva su equivalente individual sin incorporar una opción nueva de tema.
+
+Los 141 archivos del árbol iOS incluyen 13 archivos de recursos, documentación y configuración fuera de Swift. El árbol Android planificado incluye 168 entradas, con 127 archivos Kotlin con origen Swift, 12 auxiliares Kotlin de producción y 29 entradas de documentación, configuración, recursos y pruebas. Estas últimas se cuentan fuera de la métrica Swift–Kotlin.
+
+## Cambios respecto a la propuesta anterior
+
+| Propuesta inicial | Revisión aprobada |
+|---|---|
+| Árbol `ui/library`, `ui/player`, `ui/components`, `data/model` y `playback` | Espejo directo bajo `library/`, `player/` y `themes/`, con auxiliares en `platform/` y ViewModel junto a biblioteca |
+| `LibraryScreen.kt`, `PlayerScreen.kt` y nombres terminados en `Content` por convención | `LibraryView.kt`, `PlayerView.kt`, `ThemedPlayerView.kt` y los nombres base observados en Swift |
+| Convergencia de variantes en archivos compartidos | Un archivo por variante, con estado y callbacks compartidos. `SongRow.kt` conserva las variantes en el mismo paquete y en archivos distintos |
+| `LibraryRepository.kt`, `PlaylistRepository.kt` y `PlaybackService.kt` como puntos principales | `SongLibrary.kt` conserva su entrada pública, `AudioPlayerService.kt` aloja Media3 y `NowPlayingController.kt` integra esa sesión con el sistema |
+
+## Matriz funcional
+
+| Capacidad | iOS observado | Equivalencia Android y diferencia justificada | Etapa |
+|---|---|---|---|
+| MVVM ligero y navegación | Raíz SwiftUI, objetos compartidos, selector superior y modales | MainActivity y ContentView. ViewModels ligeros, stores compartidos y navegación por ID. Atrás e insets propios de Android | 1, 4, 5 |
+| Selección múltiple de audio | File importer, alcance de seguridad y bookmarks | SAF de archivos y lectura persistente donde el proveedor la autorice. URI de contenido en lugar de rutas de sandbox. [SAF](https://developer.android.com/training/data-storage/shared/documents-files) | 1 |
+| Referencias y disponibilidad | No disponible si falta permiso o archivo. Deduplicación por ruta resoluble | Identidad por proveedor y documento, con URI como respaldo. Mantener IDs y relaciones aunque el acceso falle. Las reglas de movilidad dependen del proveedor | 2 |
+| Selección de una raíz | Parcial. Escaneo y refresco existen, la selección no tiene entrada de UI | Posible selector SAF de árbol con restricciones del sistema y recursión sobre documentos. Su inclusión requiere confirmación. La agrupación de Carpetas mantiene valor propio | 2, 4 |
+| Catálogo y etiquetas | Archivo JSON, AVFoundation, lector FLAC, anotaciones opcionales y pistas legadas | Room, lectura vía ContentResolver y lector validado con corpus. Portadas privadas. La migración de librerías instaladas en iOS queda fuera de la paridad base | 2 |
+| Reproducción local y externa | AVPlayer, Now Playing y delegación a botones del sistema | ExoPlayer, MediaSessionService, MediaController. Controles externos renderizados por Android. [Media3](https://developer.android.com/media/media3/session/background-playback) | 1, 3 |
+| Cola y modos | Cola global o contextual, editar próximas en SONIQ, repetir una y aleatorio | Reglas compartidas en el servicio. Validar anterior a 3 s y aleatorio sin pista actual, con posibilidad de repetir pistas ya recorridas | 3 |
+| Salida de audio | Selector AirPlay de iOS | Conservar controles de rutas locales soportadas por Android. AirPlay no tiene equivalencia directa y Google Cast requiere validación de acceso del receptor a archivos locales | 3 |
+| Favoritos | Fecha en catálogo, orden SONIQ y búsqueda estándar | Room y sección con variantes. Reproducción limitada a favoritos | 4 |
+| Listas | Portada opcional, membresías y orden por incorporación | Room con transacción y orden persistente, Photo Picker para portada. Borrar membresía conserva el audio. [Photo Picker](https://developer.android.com/training/data-storage/shared/photo-picker) | 4 |
+| Álbumes, Artistas, Géneros y Carpetas | Resúmenes derivados. Álbum/género solo a partir de etiquetas. Artista admite respaldo en código. Carpeta muestra procedencia | Consultas o agregaciones compartidas. Al no existir ruta absoluta para muchos URI, mostrar el padre disponible y una etiqueta neutral si falta. Validar discrepancia de artista antes de cerrar reglas | 4 |
+| Perfil, tema y Ecualizador | Perfil local con avatar, selector de tema completo y aviso de ecualizador pendiente | DataStore, JPEG privado, Photo Picker y modal informativo. Variantes Compose con acciones comunes | 5 |
+| Widgets, DSP y transferencia | Widget mencionado como futuro, sin DSP funcional ni migración entre teléfonos localizada | Sin equivalencia en el alcance base; confirmar como mejoras si se necesitan | Separado |
+
+
+## Archivos adicionales de Android
+
+Las rutas Kotlin de producción de esta tabla y de la matriz se resuelven desde `app/src/main/java/mx/musicalesdoris/soniq/`. Las entradas de infraestructura y prueba tienen su ruta completa en el árbol objetivo.
+
+| Ruta exclusiva | Motivo | Responsabilidad | Etapa inicial | Estado etapa 1 |
+|---|---|---|---|---|
+| `library/LibraryViewModel.kt` | MVVM Android | Expone estado observable de la biblioteca y acciones sobre SongLibrary. El análogo iOS combina @ObservedObject con estado de SwiftUI. | 1 | Implementado |
+| `platform/AppContainer.kt` | Composición de dependencias | Instancias de Room, DataStore y stores compartidas por la Activity y el servicio en el mismo proceso. | 1 | Implementado |
+| `platform/documents/AudioDocumentAccess.kt` | SAF | Selector a través de su contrato, permiso persistente de lectura, identidad de documento, apertura con ContentResolver y metadatos de procedencia. | 1 | Implementado |
+| `platform/media/MediaSessionConnection.kt` | Media3 | Conexión MediaController del cliente Compose con ciclo de vida. Libera la conexión propia sin controlar la vida del motor. | 1 | Implementado |
+| `platform/media/AudioMetadataAccess.kt` | Lectores Android | Duración y etiquetas comunes de archivo, mediante las API validadas con los archivos de prueba. SongLibrary usa el lector nativo para la carga inicial de título, artista y duración. El análisis FLAC avanzado queda en etapa 2. | 1 | Implementado |
+| `platform/media/AudioOutputAction.kt` | Rutas de salida Android | Usa el selector de medios del sistema disponible para esa API y dispositivo. Su presentación en la app queda sujeta a la prueba de plataforma. | 3 | Pendiente |
+| `platform/storage/SoniqDatabase.kt` | Room | Instancia y esquema. Las tablas de listas se incorporan en su etapa. | 1 | Implementado |
+| `platform/storage/CatalogEntities.kt` | Room | Entidades de pista y entradas relacionales de listas en etapa 4. Conserva Song y Playlist como modelos del espejo. | 1 | Implementado |
+| `platform/storage/CatalogDao.kt` | Room | Consultas, escritura y observación de pistas. | 1 | Implementado |
+| `platform/storage/PlaylistDao.kt` | Room | Consultas y mutaciones transaccionales de listas y membresías. | 4 | Pendiente |
+| `platform/storage/SoniqPreferences.kt` | DataStore | Una instancia y sus claves. ThemeStore y LocalProfileStore conservan la lógica de sus preferencias. | 1 | Implementado |
+| `platform/storage/ArtworkFiles.kt` | Archivos privados Android | Escritura, lectura y limpieza de portadas y avatar fuera de la base de datos. | 2 | Pendiente |
+
+## Matriz Swift–Kotlin
+
+El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino de la tabla, concatenado con `app/src/main/java/mx/musicalesdoris/soniq/`, es la ruta Kotlin exacta del plan. Las referencias internas son identificadores extraídos del archivo Swift que ayudan a localizar clases y componentes dependientes.
+
+### Raíz y catálogo
+
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+|---|---|---|---|---|---|
+| `ContentView.swift` | `ContentView.kt` | Directa | LibraryView, PlayerViewModel, SongLibrary, ThemeStore | — | Implementado en alcance de etapa 1 |
+| `Library/FLACMetadataReader.swift` | `library/FLACMetadataReader.kt` | Parcial | — | Conserva el punto de lectura y precedencia FLAC. Usa los datos expuestos por Android; añadir lectura de bloques solo si los archivos de prueba lo requieren. | Pendiente |
+| `Library/LibraryModels.swift` | `library/LibraryModels.kt` | Directa | — | — | Pendiente |
+| `Library/LibraryView.swift` | `library/LibraryView.kt` | Directa | AlbumsView, AppHeader, ArtistsView, EqualizerInfoView, FavoritesView, FoldersView, GenresView, LibrarySection, LibrarySectionNavigation, LocalProfileView, MiniPlayer, PlayerTheme, PlayerViewModel, PlaylistsView, SongLibrary, SongsView, ThemedPlayerView, ThemePickerView, ThemeStore | — | Implementado en alcance de etapa 1 |
+| `Library/Song.swift` | `library/Song.kt` | Directa | — | — | Implementado en alcance de etapa 1 |
+| `Library/SongLibrary.swift` | `library/SongLibrary.kt` | Parcial | AlbumSummary, ArtistSummary, FLACMetadataReader, FolderSummary, GenreSummary, Playlist, PlaylistSummary, Song, SongNameParser | Punto de entrada de catálogo, importación, favoritos y listas. Room, SAF, etiquetas e imágenes se delegan a auxiliares. La migración de copias antiguas de iOS queda fuera del alta inicial Android. | Implementado en alcance de etapa 1 |
+| `Library/SongNameParser.swift` | `library/SongNameParser.kt` | Directa | — | — | Implementado en alcance de etapa 1 |
+| `MyApp.swift` | `MainActivity.kt` | Parcial | ContentView | Entrada nativa y ciclo de vida de Activity. ContentView.kt conserva la raíz Compose. | Implementado en alcance de etapa 1 |
+
+### Componentes de biblioteca
+
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+|---|---|---|---|---|---|
+| `Library/Components/Album/AlbumCard.swift` | `library/components/album/AlbumCard.kt` | Directa | AlbumSummary, AuroraAlbumCard, ComponentVariantID, NeonAlbumCard, PlayerTheme, SoniqAlbumCard | — | Pendiente |
+| `Library/Components/Album/AlbumCoverImage.swift` | `library/components/album/AlbumCoverImage.kt` | Directa | — | — | Pendiente |
+| `Library/Components/Album/AuroraAlbumCard.swift` | `library/components/album/AuroraAlbumCard.kt` | Directa | AlbumCoverImage, AlbumSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Album/EmbeddedArtworkView.swift` | `library/components/album/EmbeddedArtworkView.kt` | Directa | AlbumCoverImage | — | Pendiente |
+| `Library/Components/Album/NeonAlbumCard.swift` | `library/components/album/NeonAlbumCard.kt` | Directa | AlbumCoverImage, AlbumSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Album/SoniqAlbumArtwork.swift` | `library/components/album/SoniqAlbumArtwork.kt` | Directa | AlbumSummary, EmbeddedArtworkView | — | Pendiente |
+| `Library/Components/Album/SoniqAlbumCard.swift` | `library/components/album/SoniqAlbumCard.kt` | Directa | AlbumSummary, PlayerTheme, SoniqAlbumArtwork | — | Pendiente |
+| `Library/Components/Artist/ArtistAvatar.swift` | `library/components/artist/ArtistAvatar.kt` | Directa | ArtistSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Artist/ArtistRow.swift` | `library/components/artist/ArtistRow.kt` | Directa | ArtistSummary, AuroraArtistRow, ComponentVariantID, NeonArtistRow, PlayerTheme, SoniqArtistRow | — | Pendiente |
+| `Library/Components/Artist/AuroraArtistRow.swift` | `library/components/artist/AuroraArtistRow.kt` | Directa | ArtistAvatar, ArtistSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Artist/NeonArtistRow.swift` | `library/components/artist/NeonArtistRow.kt` | Directa | ArtistAvatar, ArtistSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Artist/SoniqArtistRow.swift` | `library/components/artist/SoniqArtistRow.kt` | Directa | ArtistAvatar, ArtistSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Folder/AuroraFolderRow.swift` | `library/components/folder/AuroraFolderRow.kt` | Directa | FolderSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Folder/FolderRow.swift` | `library/components/folder/FolderRow.kt` | Directa | AuroraFolderRow, ComponentVariantID, FolderSummary, NeonFolderRow, PlayerTheme, SoniqFolderRow | — | Pendiente |
+| `Library/Components/Folder/NeonFolderRow.swift` | `library/components/folder/NeonFolderRow.kt` | Directa | FolderSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Folder/SoniqFolderRow.swift` | `library/components/folder/SoniqFolderRow.kt` | Directa | FolderSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Genre/AuroraGenreRow.swift` | `library/components/genre/AuroraGenreRow.kt` | Directa | GenreSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Genre/GenreRow.swift` | `library/components/genre/GenreRow.kt` | Directa | AuroraGenreRow, ComponentVariantID, GenreSummary, NeonGenreRow, PlayerTheme, SoniqGenreRow | — | Pendiente |
+| `Library/Components/Genre/NeonGenreRow.swift` | `library/components/genre/NeonGenreRow.kt` | Directa | GenreSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Genre/SoniqGenreRow.swift` | `library/components/genre/SoniqGenreRow.kt` | Directa | GenreSummary, PlayerTheme | — | Pendiente |
+| `Library/Components/Header/AppHeader.swift` | `library/components/header/AppHeader.kt` | Directa | AuroraAppHeader, ComponentVariantID, NeonAppHeader, PlayerTheme, SoniqAppHeader | — | Pendiente |
+| `Library/Components/Header/AuroraAppHeader.swift` | `library/components/header/AuroraAppHeader.kt` | Directa | ComponentVariantID, LibraryHeaderMenu, PlayerTheme | — | Pendiente |
+| `Library/Components/Header/LibraryHeaderMenu.swift` | `library/components/header/LibraryHeaderMenu.kt` | Directa | ComponentVariantID, PlayerTheme, SoniqSettingsMenu | — | Pendiente |
+| `Library/Components/Header/NeonAppHeader.swift` | `library/components/header/NeonAppHeader.kt` | Directa | ComponentVariantID, LibraryHeaderMenu, PlayerTheme | — | Pendiente |
+| `Library/Components/Header/SoniqAppHeader.swift` | `library/components/header/SoniqAppHeader.kt` | Directa | ComponentVariantID, LibraryHeaderMenu, PlayerTheme | — | Implementado en alcance de etapa 1 |
+| `Library/Components/Header/SoniqSettingsMenu.swift` | `library/components/header/SoniqSettingsMenu.kt` | Directa | PlayerTheme | — | Pendiente |
+| `Library/Components/MiniPlayer/AuroraMiniPlayer.swift` | `library/components/miniplayer/AuroraMiniPlayer.kt` | Directa | MiniPlayerContent, PlayerTheme, PlayerViewModel | — | Pendiente |
+| `Library/Components/MiniPlayer/MiniPlayer.swift` | `library/components/miniplayer/MiniPlayer.kt` | Directa | AuroraMiniPlayer, ComponentVariantID, NeonMiniPlayer, PlayerTheme, PlayerViewModel, SoniqMiniPlayer | — | Pendiente |
+| `Library/Components/MiniPlayer/MiniPlayerContent.swift` | `library/components/miniplayer/MiniPlayerContent.kt` | Directa | PlayerTheme, PlayerViewModel | — | Pendiente |
+| `Library/Components/MiniPlayer/NeonMiniPlayer.swift` | `library/components/miniplayer/NeonMiniPlayer.kt` | Directa | MiniPlayerContent, PlayerTheme, PlayerViewModel | — | Pendiente |
+| `Library/Components/MiniPlayer/SoniqMiniPlayer.swift` | `library/components/miniplayer/SoniqMiniPlayer.kt` | Directa | PlayerTheme, PlayerViewModel | — | Implementado en alcance de etapa 1 |
+| `Library/Components/Navigation/AuroraSectionNavigation.swift` | `library/components/navigation/AuroraSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | — | Pendiente |
+| `Library/Components/Navigation/LibrarySectionNavigation.swift` | `library/components/navigation/LibrarySectionNavigation.kt` | Directa | AuroraSectionNavigation, ComponentVariantID, LibrarySection, NeonSectionNavigation, PlayerTheme, SegmentedSectionNavigation, SoniqSectionNavigation | — | Pendiente |
+| `Library/Components/Navigation/NeonSectionNavigation.swift` | `library/components/navigation/NeonSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | — | Pendiente |
+| `Library/Components/Navigation/SegmentedSectionNavigation.swift` | `library/components/navigation/SegmentedSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | Variante existente con selector interno. Queda en su propio archivo y conserva la falta de asignación en los tres temas. | Pendiente |
+| `Library/Components/Navigation/SoniqSectionNavigation.swift` | `library/components/navigation/SoniqSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | — | Pendiente |
+| `Library/Components/Playlist/AuroraPlaylistRow.swift` | `library/components/playlist/AuroraPlaylistRow.kt` | Directa | PlayerTheme, PlaylistCoverImage, PlaylistSummary | — | Pendiente |
+| `Library/Components/Playlist/NeonPlaylistRow.swift` | `library/components/playlist/NeonPlaylistRow.kt` | Directa | PlayerTheme, PlaylistCoverImage, PlaylistSummary | — | Pendiente |
+| `Library/Components/Playlist/PlaylistCoverImage.swift` | `library/components/playlist/PlaylistCoverImage.kt` | Directa | — | — | Pendiente |
+| `Library/Components/Playlist/PlaylistRow.swift` | `library/components/playlist/PlaylistRow.kt` | Directa | AuroraPlaylistRow, ComponentVariantID, NeonPlaylistRow, PlayerTheme, PlaylistSummary, SoniqPlaylistRow | — | Pendiente |
+| `Library/Components/Playlist/SoniqPlaylistArtwork.swift` | `library/components/playlist/SoniqPlaylistArtwork.kt` | Directa | PlaylistCoverImage | — | Pendiente |
+| `Library/Components/Playlist/SoniqPlaylistRow.swift` | `library/components/playlist/SoniqPlaylistRow.kt` | Directa | PlayerTheme, PlaylistSummary, SoniqPlaylistArtwork | — | Pendiente |
+| `Library/Components/Song/AuroraSongRow.swift` | `library/components/song/AuroraSongRow.kt` | Directa | EmbeddedArtworkView, PlayerTheme, Song, SongRowActions | — | Pendiente |
+| `Library/Components/Song/NeonSongRow.swift` | `library/components/song/NeonSongRow.kt` | Directa | EmbeddedArtworkView, PlayerTheme, Song, SongRowActions | — | Pendiente |
+| `Library/Components/Song/SongRow.swift` | `library/components/song/SongRow.kt` | Directa | AuroraSongRow, ComponentVariantID, NeonSongRow, PlayerTheme, Song, SoniqSongRow | — | Pendiente |
+| `Library/Components/Song/SongRowActions.swift` | `library/components/song/SongRowActions.kt` | Directa | PlayerTheme, Song | — | Pendiente |
+| `Library/Components/Song/SoniqSongArtwork.swift` | `library/components/song/SoniqSongArtwork.kt` | Directa | EmbeddedArtworkView, Song | — | Implementado en alcance de etapa 1 |
+| `Library/Components/Song/SoniqSongRow.swift` | `library/components/song/SoniqSongRow.kt` | Directa | PlayerTheme, Song, SoniqSongArtwork | — | Implementado en alcance de etapa 1 |
+
+### Secciones y detalles
+
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+|---|---|---|---|---|---|
+| `Library/Sections/Albums/AlbumDetailView.swift` | `library/sections/albums/AlbumDetailView.kt` | Directa | AlbumSummary, ComponentVariantID, MiniPlayer, PlayerTheme, PlayerViewModel, Song, SongLibrary, SoniqAlbumDetailView, StandardAlbumDetailView, ThemedPlayerView | — | Pendiente |
+| `Library/Sections/Albums/AlbumsView.swift` | `library/sections/albums/AlbumsView.kt` | Directa | AlbumDetailView, AlbumSummary, ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqAlbumsView, StandardAlbumsView | — | Pendiente |
+| `Library/Sections/Albums/SoniqAlbumDetailView.swift` | `library/sections/albums/SoniqAlbumDetailView.kt` | Directa | AlbumSummary, ComponentVariantID, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqAlbumArtwork, SoniqFavoritesActions | — | Pendiente |
+| `Library/Sections/Albums/SoniqAlbumsView.swift` | `library/sections/albums/SoniqAlbumsView.kt` | Directa | AlbumCard, AlbumSummary, ComponentVariantID, LibraryEmptySectionView, PlayerTheme, SongLibrary | — | Pendiente |
+| `Library/Sections/Albums/StandardAlbumDetailView.swift` | `library/sections/albums/StandardAlbumDetailView.kt` | Directa | AlbumCoverImage, AlbumSummary, ComponentVariantID, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
+| `Library/Sections/Albums/StandardAlbumsView.swift` | `library/sections/albums/StandardAlbumsView.kt` | Directa | AlbumCard, AlbumSummary, ComponentVariantID, LibraryEmptySectionView, PlayerTheme, SongLibrary | — | Pendiente |
+| `Library/Sections/Artists/ArtistDetailView.swift` | `library/sections/artists/ArtistDetailView.kt` | Directa | AlbumDetailView, AlbumSummary, ArtistSummary, ComponentVariantID, MiniPlayer, PlayerTheme, PlayerViewModel, Song, SongLibrary, SoniqArtistDetailView, StandardArtistDetailView, ThemedPlayerView | — | Pendiente |
+| `Library/Sections/Artists/ArtistsView.swift` | `library/sections/artists/ArtistsView.kt` | Directa | ArtistDetailView, ArtistSummary, ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqArtistsView, StandardArtistsView | — | Pendiente |
+| `Library/Sections/Artists/SoniqArtistDetailView.swift` | `library/sections/artists/SoniqArtistDetailView.kt` | Directa | AlbumCard, AlbumSummary, ArtistAvatar, ArtistSummary, ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Song | — | Pendiente |
+| `Library/Sections/Artists/SoniqArtistsView.swift` | `library/sections/artists/SoniqArtistsView.kt` | Directa | ArtistRow, ArtistSummary, ComponentVariantID, LibraryEmptySectionView, PlayerTheme, SongLibrary | — | Pendiente |
+| `Library/Sections/Artists/StandardArtistDetailView.swift` | `library/sections/artists/StandardArtistDetailView.kt` | Directa | AlbumCard, AlbumSummary, ArtistAvatar, ArtistSummary, ComponentVariantID, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
+| `Library/Sections/Artists/StandardArtistsView.swift` | `library/sections/artists/StandardArtistsView.kt` | Directa | ArtistRow, ArtistSummary, ComponentVariantID, LibraryEmptySectionView, PlayerTheme, SongLibrary | — | Pendiente |
+| `Library/Sections/EqualizerInfoView.swift` | `library/sections/EqualizerInfoView.kt` | Directa | PlayerTheme | — | Pendiente |
+| `Library/Sections/Favorites/FavoritesView.swift` | `library/sections/favorites/FavoritesView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqFavoritesView, StandardFavoritesView | — | Pendiente |
+| `Library/Sections/Favorites/SoniqFavoritesActions.swift` | `library/sections/favorites/SoniqFavoritesActions.kt` | Directa | — | — | Pendiente |
+| `Library/Sections/Favorites/SoniqFavoritesCover.swift` | `library/sections/favorites/SoniqFavoritesCover.kt` | Directa | — | — | Pendiente |
+| `Library/Sections/Favorites/SoniqFavoritesHeading.swift` | `library/sections/favorites/SoniqFavoritesHeading.kt` | Directa | — | — | Pendiente |
+| `Library/Sections/Favorites/SoniqFavoritesHero.swift` | `library/sections/favorites/SoniqFavoritesHero.kt` | Directa | Song, SoniqFavoritesCover | — | Pendiente |
+| `Library/Sections/Favorites/SoniqFavoritesView.swift` | `library/sections/favorites/SoniqFavoritesView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqFavoritesActions, SoniqFavoritesHeading, SoniqFavoritesHero | — | Pendiente |
+| `Library/Sections/Favorites/StandardFavoritesView.swift` | `library/sections/favorites/StandardFavoritesView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
+| `Library/Sections/Folders/FolderDetailView.swift` | `library/sections/folders/FolderDetailView.kt` | Directa | ComponentVariantID, FolderSummary, MiniPlayer, PlayerTheme, PlayerViewModel, Song, SongLibrary, SoniqFolderDetailView, StandardFolderDetailView, ThemedPlayerView | — | Pendiente |
+| `Library/Sections/Folders/FoldersView.swift` | `library/sections/folders/FoldersView.kt` | Directa | ComponentVariantID, FolderDetailView, FolderSummary, PlayerTheme, PlayerViewModel, SongLibrary, SoniqFoldersView, StandardFoldersView | — | Pendiente |
+| `Library/Sections/Folders/SoniqFolderDetailView.swift` | `library/sections/folders/SoniqFolderDetailView.kt` | Directa | ComponentVariantID, FolderSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqFavoritesActions | — | Pendiente |
+| `Library/Sections/Folders/SoniqFoldersView.swift` | `library/sections/folders/SoniqFoldersView.kt` | Directa | ComponentVariantID, FolderRow, FolderSummary, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, SongLibrary | — | Pendiente |
+| `Library/Sections/Folders/StandardFolderDetailView.swift` | `library/sections/folders/StandardFolderDetailView.kt` | Directa | ComponentVariantID, FolderSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
+| `Library/Sections/Folders/StandardFoldersView.swift` | `library/sections/folders/StandardFoldersView.kt` | Directa | ComponentVariantID, FolderRow, FolderSummary, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, SongLibrary | — | Pendiente |
+| `Library/Sections/Genres/GenreDetailView.swift` | `library/sections/genres/GenreDetailView.kt` | Directa | ComponentVariantID, GenreSummary, MiniPlayer, PlayerTheme, PlayerViewModel, Song, SongLibrary, SoniqGenreDetailView, StandardGenreDetailView, ThemedPlayerView | — | Pendiente |
+| `Library/Sections/Genres/GenresView.swift` | `library/sections/genres/GenresView.kt` | Directa | ComponentVariantID, GenreDetailView, GenreSummary, PlayerTheme, PlayerViewModel, SongLibrary, SoniqGenresView, StandardGenresView | — | Pendiente |
+| `Library/Sections/Genres/SoniqGenreDetailView.swift` | `library/sections/genres/SoniqGenreDetailView.kt` | Directa | ComponentVariantID, GenreSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqFavoritesActions | — | Pendiente |
+| `Library/Sections/Genres/SoniqGenresView.swift` | `library/sections/genres/SoniqGenresView.kt` | Directa | ComponentVariantID, GenreRow, GenreSummary, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, SongLibrary | — | Pendiente |
+| `Library/Sections/Genres/StandardGenreDetailView.swift` | `library/sections/genres/StandardGenreDetailView.kt` | Directa | ComponentVariantID, GenreSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
+| `Library/Sections/Genres/StandardGenresView.swift` | `library/sections/genres/StandardGenresView.kt` | Directa | ComponentVariantID, GenreRow, GenreSummary, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, SongLibrary | — | Pendiente |
+| `Library/Sections/LibraryEmptySectionView.swift` | `library/sections/LibraryEmptySectionView.kt` | Directa | PlayerTheme | — | Implementado en alcance de etapa 1 |
+| `Library/Sections/LocalProfileView.swift` | `library/sections/LocalProfileView.kt` | Directa | LibrarySection, LocalProfileStore, MiniPlayer, PlayerTheme, PlayerViewModel, ProfileEditorView, SongLibrary, SoniqProfileView, StandardProfileView, ThemedPlayerView, ThemePickerView, ThemeStore | — | Pendiente |
+| `Library/Sections/Playlists/PlaylistDetailView.swift` | `library/sections/playlists/PlaylistDetailView.kt` | Directa | ComponentVariantID, MiniPlayer, PlayerTheme, PlayerViewModel, Playlist, PlaylistEditorView, Song, SongLibrary, SoniqPlaylistDetailView, StandardPlaylistDetailView, ThemedPlayerView | — | Pendiente |
+| `Library/Sections/Playlists/PlaylistEditorView.swift` | `library/sections/playlists/PlaylistEditorView.kt` | Directa | ComponentVariantID, PlayerTheme, Playlist, SongLibrary, SoniqPlaylistEditorView, StandardPlaylistEditorView | — | Pendiente |
+| `Library/Sections/Playlists/PlaylistsView.swift` | `library/sections/playlists/PlaylistsView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, Playlist, PlaylistDetailView, PlaylistEditorView, SongLibrary, SoniqPlaylistsView, StandardPlaylistsView | — | Pendiente |
+| `Library/Sections/Playlists/SoniqPlaylistDetailView.swift` | `library/sections/playlists/SoniqPlaylistDetailView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Playlist, Song, SongLibrary, SongRow, SoniqFavoritesActions, SoniqPlaylistArtwork | — | Pendiente |
+| `Library/Sections/Playlists/SoniqPlaylistEditorView.swift` | `library/sections/playlists/SoniqPlaylistEditorView.kt` | Directa | PlaylistCoverImage | — | Pendiente |
+| `Library/Sections/Playlists/SoniqPlaylistsView.swift` | `library/sections/playlists/SoniqPlaylistsView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, Playlist, PlaylistRow, SongLibrary | — | Pendiente |
+| `Library/Sections/Playlists/StandardPlaylistDetailView.swift` | `library/sections/playlists/StandardPlaylistDetailView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Playlist, PlaylistCoverImage, Song, SongLibrary, SongRow | — | Pendiente |
+| `Library/Sections/Playlists/StandardPlaylistEditorView.swift` | `library/sections/playlists/StandardPlaylistEditorView.kt` | Directa | PlaylistEditorCoverPreview | — | Pendiente |
+| `Library/Sections/Playlists/StandardPlaylistsView.swift` | `library/sections/playlists/StandardPlaylistsView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, Playlist, PlaylistRow, SongLibrary | — | Pendiente |
+| `Library/Sections/Profile/LocalProfileStore.swift` | `library/sections/profile/LocalProfileStore.kt` | Directa | — | — | Pendiente |
+| `Library/Sections/Profile/ProfileAvatar.swift` | `library/sections/profile/ProfileAvatar.kt` | Directa | PlayerTheme | — | Pendiente |
+| `Library/Sections/Profile/ProfileEditorView.swift` | `library/sections/profile/ProfileEditorView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | — | Pendiente |
+| `Library/Sections/Profile/SoniqProfileView.swift` | `library/sections/profile/SoniqProfileView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | — | Pendiente |
+| `Library/Sections/Profile/StandardProfileView.swift` | `library/sections/profile/StandardProfileView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | — | Pendiente |
+| `Library/Sections/Songs/SongsView.swift` | `library/sections/songs/SongsView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqSongsView, StandardSongsView | — | Pendiente |
+| `Library/Sections/Songs/SoniqCollectionHeading.swift` | `library/sections/songs/SoniqCollectionHeading.kt` | Directa | — | — | Pendiente |
+| `Library/Sections/Songs/SoniqLibraryStatsCard.swift` | `library/sections/songs/SoniqLibraryStatsCard.kt` | Directa | Song | — | Implementado en alcance de etapa 1 |
+| `Library/Sections/Songs/SoniqSongSearchField.swift` | `library/sections/songs/SoniqSongSearchField.kt` | Directa | — | — | Pendiente |
+| `Library/Sections/Songs/SoniqSongsView.swift` | `library/sections/songs/SoniqSongsView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqCollectionHeading, SoniqLibraryStatsCard, SoniqSongSearchField | — | Implementado en alcance de etapa 1 |
+| `Library/Sections/Songs/StandardSongsView.swift` | `library/sections/songs/StandardSongsView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
+
+### Reproducción
+
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+|---|---|---|---|---|---|
+| `Player/AirPlayRoutePicker.swift` | — | Excluida | — | AVRoutePickerView y receptores AirPlay son específicos de iOS. Las salidas disponibles en Android van por platform/media/AudioOutputAction.kt. | Fuera de alcance |
+| `Player/AudioPlayerService.swift` | `player/AudioPlayerService.kt` | Parcial | — | El equivalente Android es el MediaSessionService. Además de poseer el motor, recibe las reglas de cola y transporte que iOS coloca en PlayerViewModel. | Implementado en alcance de etapa 1 |
+| `Player/NowPlayingController.swift` | `player/NowPlayingController.kt` | Parcial | PlayerViewModel, Song | Construye y configura la única sesión por encargo del servicio. Publica metadatos y conecta los comandos externos con el mismo transporte. Android dibuja los controles. | Implementado en alcance de etapa 1 |
+| `Player/PlaybackProgressSlider.swift` | `player/PlaybackProgressSlider.kt` | Directa | — | — | Pendiente |
+| `Player/PlayerView.swift` | `player/PlayerView.kt` | Directa | AirPlayRoutePicker, EmbeddedArtworkView, PlaybackProgressSlider, PlayerTheme, PlayerViewModel, SongLibrary, ThemeArtworkView | — | Pendiente |
+| `Player/PlayerViewModel.swift` | `player/PlayerViewModel.kt` | Parcial | AudioPlayerService, NowPlayingController, Song, SongLibrary | Mantiene estado de presentación y acciones. Delega el motor, la cola y sus transiciones a AudioPlayerService por MediaController. | Implementado en alcance de etapa 1 |
+| `Player/Soniq/SoniqPlayerArtwork.swift` | `player/soniq/SoniqPlayerArtwork.kt` | Directa | EmbeddedArtworkView, Song | — | Pendiente |
+| `Player/Soniq/SoniqPlayerHeader.swift` | `player/soniq/SoniqPlayerHeader.kt` | Directa | PlayerTheme | — | Pendiente |
+| `Player/Soniq/SoniqPlayerView.swift` | `player/soniq/SoniqPlayerView.kt` | Directa | AirPlayRoutePicker, PlaybackProgressSlider, PlayerTheme, PlayerViewModel, SoniqPlayerArtwork, SoniqPlayerHeader, SoniqQueueCard, SoniqQueueView, SoniqTransportControls | — | Pendiente |
+| `Player/Soniq/SoniqQueueCard.swift` | `player/soniq/SoniqQueueCard.kt` | Directa | — | — | Pendiente |
+| `Player/Soniq/SoniqQueueView.swift` | `player/soniq/SoniqQueueView.kt` | Directa | EmbeddedArtworkView, PlayerTheme, PlayerViewModel, Song, SongRow, SoniqChromeButtonStyle | — | Pendiente |
+| `Player/Soniq/SoniqTransportControls.swift` | `player/soniq/SoniqTransportControls.kt` | Directa | PlayerTheme, PlayerViewModel | — | Pendiente |
+| `Player/ThemedPlayerView.swift` | `player/ThemedPlayerView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerView, PlayerViewModel, SoniqPlayerView | — | Pendiente |
+
+### Temas
+
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+|---|---|---|---|---|---|
+| `Themes/LibraryComponent.swift` | `themes/LibraryComponent.kt` | Directa | — | — | Pendiente |
+| `Themes/PlayerTheme.swift` | `themes/PlayerTheme.kt` | Directa | ComponentVariantID, LibraryComponent | — | Implementado en alcance de etapa 1 |
+| `Themes/ThemeArtworkView.swift` | `themes/ThemeArtworkView.kt` | Directa | PlayerTheme | — | Pendiente |
+| `Themes/ThemePickerView.swift` | `themes/ThemePickerView.kt` | Directa | PlayerTheme, ThemeArtworkView, ThemeStore | — | Pendiente |
+| `Themes/ThemeStore.swift` | `themes/ThemeStore.kt` | Directa | ComponentVariantID, LibraryComponent, PlayerTheme, PlayerThemeID | — | Implementado en alcance de etapa 1 |
