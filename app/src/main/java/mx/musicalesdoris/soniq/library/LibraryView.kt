@@ -31,9 +31,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.components.header.SoniqAppHeader
-import mx.musicalesdoris.soniq.library.components.miniplayer.SoniqMiniPlayer
+import mx.musicalesdoris.soniq.library.components.miniplayer.MiniPlayer
 import mx.musicalesdoris.soniq.library.sections.songs.SoniqSongsView
 import mx.musicalesdoris.soniq.player.PlayerViewModel
+import mx.musicalesdoris.soniq.player.ThemedPlayerView
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
@@ -43,9 +44,11 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
     val playback by player.playback.collectAsStateWithLifecycle()
     val importing by library.importing.collectAsStateWithLifecycle()
     val notice by library.notice.collectAsStateWithLifecycle()
+    val songsTitle = stringResource(R.string.songs)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        library.importSongs(uris, player::select)
+        library.importSongs(uris, { player.select(it, songsTitle) })
     }
+    var showPlayer by rememberSaveable { mutableStateOf(false) }
 
     var recoverySongID by rememberSaveable { mutableStateOf<String?>(null) }
     val recoveryPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -97,18 +100,21 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
         }
         SoniqSongsView(catalog, playback.selectedSongID, theme, { song ->
             if (song.isAvailable) {
-                player.select(song)
+                player.select(song, songsTitle)
             } else {
                 recoverySongID = song.id
                 recoveryPicker.launch(arrayOf("audio/*", "application/flac", "application/x-flac"))
             }
         }, Modifier.weight(1f))
-        SoniqMiniPlayer(
+        MiniPlayer(
             song = catalog.songs.firstOrNull { it.id == playback.selectedSongID },
             playback = playback,
             theme = theme,
-            onTogglePlayback = player::togglePlayback,
-            onNext = player::nextSong
+            player = player,
+            onOpenPlayer = { showPlayer = true }
         )
+    }
+    if (showPlayer) {
+        ThemedPlayerView(player, catalog, theme, openPicker, onDismiss = { showPlayer = false })
     }
 }

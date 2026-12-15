@@ -21,8 +21,22 @@ class PlayerViewModel(private val connection: MediaSessionConnection) : ViewMode
     }
 
     fun select(song: Song) = connection.select(song.id)
+    fun select(song: Song, contextTitle: String) = connection.select(song.id, false, contextTitle)
+    fun selectQueued(song: Song) = connection.select(song.id, true, null)
     fun togglePlayback() = connection.togglePlayback()
     fun nextSong() = connection.nextSong()
+    fun previousSong() = connection.previousSong()
+    fun seek(positionMs: Long) = connection.seek(positionMs)
+    fun skip(deltaMs: Long) {
+        val current = playback.value
+        val duration = current.duration ?: return
+        seek((current.currentTime + deltaMs).coerceIn(0L, duration))
+    }
+    fun toggleRepeat() = connection.toggleRepeat()
+    fun toggleShuffle() = connection.toggleShuffle()
+    fun moveUpcoming(songID: String, targetID: String, after: Boolean) =
+        connection.moveUpcoming(songID, targetID, after)
+    fun clearUpcomingQueue() = connection.clearUpcomingQueue()
 
     override fun onCleared() {
         connection.close()

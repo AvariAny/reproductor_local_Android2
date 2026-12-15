@@ -1,6 +1,6 @@
 # Roadmap de SONIQ Android
 
-**Etapa 2 · catálogo y metadatos implementados.** La etapa 3 requiere autorización explícita. La [matriz de paridad](IOS_ANDROID_PARITY.md) registra las correspondencias con Swift. Los informes de [etapa 1](STAGE_1_REPORT.md) y [etapa 2](STAGE_2_REPORT.md) recogen las pruebas ejecutadas y los casos pendientes de verificación.
+**Etapa 3 · reproductor y cola implementados.** La etapa 4 requiere autorización explícita. La [matriz de paridad](IOS_ANDROID_PARITY.md) registra las correspondencias con Swift. Los informes de [etapa 1](STAGE_1_REPORT.md), [etapa 2](STAGE_2_REPORT.md) y [etapa 3](STAGE_3_REPORT.md) recogen las pruebas ejecutadas y los casos pendientes de verificación.
 
 | Etapa | Incremento | Aceptación | Pruebas y evidencia |
 |---|---|---|---|

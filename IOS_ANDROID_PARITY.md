@@ -1,6 +1,6 @@
 # Paridad iOS–Android de SONIQ
 
-Referencia estática del commit `35552f75e306ffefc939609d7c697998f6716a61`. El inventario se obtuvo de los archivos reales, se contrastó con el árbol de trabajo y se cruzó con la auditoría Swift. Los destinos se aprobaron en etapa 0. La columna de estado identifica el alcance implementado. En la etapa 2 hay 23 equivalentes Swift implementados y 10 auxiliares de producción. [Etapa 1](STAGE_1_REPORT.md) · [Etapa 2](STAGE_2_REPORT.md).
+Referencia estática del commit `35552f75e306ffefc939609d7c697998f6716a61`. El inventario se obtuvo de los archivos reales, se contrastó con el árbol de trabajo y se cruzó con la auditoría Swift. Los destinos se aprobaron en etapa 0. La columna de estado identifica el alcance implementado. En la etapa 3 hay 36 equivalentes Swift incorporados y 12 auxiliares de producción. La implementación del reproductor y la validación visual se documentan por alcance. [Etapa 1](STAGE_1_REPORT.md) · [Etapa 2](STAGE_2_REPORT.md) · [Etapa 3](STAGE_3_REPORT.md).
 
 ## Comparación de árboles
 
@@ -18,7 +18,7 @@ Referencia estática del commit `35552f75e306ffefc939609d7c697998f6716a61`. El i
 
 **Correspondencia de nombre y jerarquía · 126 de 128, 98,44 %.** Incluye cinco equivalencias parciales con nombre y ubicación exactos. **Archivos Kotlin de producción con contraparte iOS · 127.** Las seis equivalencias parciales tienen destino individual. `MyApp.swift` adopta el nombre nativo `MainActivity.kt`. `AirPlayRoutePicker.swift` es la única exclusión de archivo. `SegmentedSectionNavigation.swift` conserva su equivalente individual sin incorporar una opción nueva de tema.
 
-Los 141 archivos del árbol iOS incluyen 13 archivos de recursos, documentación y configuración fuera de Swift. El árbol Android planificado incluye 168 entradas, con 127 archivos Kotlin con origen Swift, 12 auxiliares Kotlin de producción y 29 entradas de documentación, configuración, recursos y pruebas. Estas últimas se cuentan fuera de la métrica Swift–Kotlin.
+Los 141 archivos del árbol iOS incluyen 13 archivos de recursos, documentación y configuración fuera de Swift. El árbol Android planificado incluye 169 entradas, con 127 archivos Kotlin con origen Swift, 13 auxiliares Kotlin de producción y 29 entradas de documentación, configuración, recursos y pruebas. Estas últimas se cuentan fuera de la métrica Swift–Kotlin.
 
 ## Cambios respecto a la propuesta anterior
 
@@ -57,15 +57,16 @@ Las rutas Kotlin de producción de esta tabla y de la matriz se resuelven desde 
 | `library/LibraryViewModel.kt` | MVVM Android | Expone estado observable de la biblioteca y acciones sobre SongLibrary. El análogo iOS combina @ObservedObject con estado de SwiftUI. | 1 | Implementado |
 | `platform/AppContainer.kt` | Composición de dependencias | Instancias de Room, DataStore y stores compartidas por la Activity y el servicio en el mismo proceso. | 1 | Implementado |
 | `platform/documents/AudioDocumentAccess.kt` | SAF | Selector a través de su contrato, permiso persistente de lectura, identidad de documento, apertura con ContentResolver y metadatos de procedencia. | 1 | Implementado |
-| `platform/media/MediaSessionConnection.kt` | Media3 | Conexión MediaController del cliente Compose con ciclo de vida. Libera la conexión propia sin controlar la vida del motor. | 1 | Implementado |
+| `platform/media/MediaSessionConnection.kt` | Media3 | Conexión MediaController del cliente Compose con ciclo de vida. Libera la conexión propia sin controlar la vida del motor. | 1 | Ampliado en etapa 3 |
 | `platform/media/AudioMetadataAccess.kt` | Lectores Android | Lector nativo de duración, título, artista, álbum, género, pista y portada común. | 1 | Ampliado en etapa 2 |
-| `platform/media/AudioOutputAction.kt` | Rutas de salida Android | Usa el selector de medios del sistema disponible para esa API y dispositivo. Su presentación en la app queda sujeta a la prueba de plataforma. | 3 | Pendiente |
+| `platform/media/AudioOutputAction.kt` | Rutas de salida Android | Selector del sistema desde API 34 y ajustes Bluetooth como respaldo. | 3 | Implementado |
 | `platform/storage/SoniqDatabase.kt` | Room | Instancia y esquema. Las tablas de listas se incorporan en su etapa. | 1 | Implementado |
 | `platform/storage/CatalogEntities.kt` | Room | Entidades de pista y entradas relacionales de listas en etapa 4. Conserva Song y Playlist como modelos del espejo. | 1 | Implementado |
 | `platform/storage/CatalogDao.kt` | Room | Consultas, escritura y observación de pistas. | 1 | Implementado |
 | `platform/storage/PlaylistDao.kt` | Room | Consultas y mutaciones transaccionales de listas y membresías. | 4 | Pendiente |
 | `platform/storage/SoniqPreferences.kt` | DataStore | Una instancia y sus claves. ThemeStore y LocalProfileStore conservan la lógica de sus preferencias. | 1 | Implementado |
 | `platform/storage/ArtworkFiles.kt` | Archivos privados Android | Escritura atómica y lectura de portadas privadas muestreadas. | 2 | Implementado en etapa 2 |
+| `player/PlaybackQueue.kt` | Reglas del servicio | Orden, anterior, aleatorio, repetición y edición. Las reglas proceden de PlayerViewModel.swift y la instancia pertenece a AudioPlayerService. | 3 | Implementado |
 
 ## Matriz Swift–Kotlin
 
@@ -114,11 +115,11 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Components/Header/NeonAppHeader.swift` | `library/components/header/NeonAppHeader.kt` | Directa | ComponentVariantID, LibraryHeaderMenu, PlayerTheme | — | Pendiente |
 | `Library/Components/Header/SoniqAppHeader.swift` | `library/components/header/SoniqAppHeader.kt` | Directa | ComponentVariantID, LibraryHeaderMenu, PlayerTheme | — | Implementado en alcance de etapa 1 |
 | `Library/Components/Header/SoniqSettingsMenu.swift` | `library/components/header/SoniqSettingsMenu.kt` | Directa | PlayerTheme | — | Pendiente |
-| `Library/Components/MiniPlayer/AuroraMiniPlayer.swift` | `library/components/miniplayer/AuroraMiniPlayer.kt` | Directa | MiniPlayerContent, PlayerTheme, PlayerViewModel | — | Pendiente |
-| `Library/Components/MiniPlayer/MiniPlayer.swift` | `library/components/miniplayer/MiniPlayer.kt` | Directa | AuroraMiniPlayer, ComponentVariantID, NeonMiniPlayer, PlayerTheme, PlayerViewModel, SoniqMiniPlayer | — | Pendiente |
-| `Library/Components/MiniPlayer/MiniPlayerContent.swift` | `library/components/miniplayer/MiniPlayerContent.kt` | Directa | PlayerTheme, PlayerViewModel | — | Pendiente |
-| `Library/Components/MiniPlayer/NeonMiniPlayer.swift` | `library/components/miniplayer/NeonMiniPlayer.kt` | Directa | MiniPlayerContent, PlayerTheme, PlayerViewModel | — | Pendiente |
-| `Library/Components/MiniPlayer/SoniqMiniPlayer.swift` | `library/components/miniplayer/SoniqMiniPlayer.kt` | Directa | PlayerTheme, PlayerViewModel | — | Implementado en alcance de etapa 1 |
+| `Library/Components/MiniPlayer/AuroraMiniPlayer.swift` | `library/components/miniplayer/AuroraMiniPlayer.kt` | Directa | MiniPlayerContent, PlayerTheme, PlayerViewModel | — | Etapa 3 · portátil; activación visual de temas en etapa 5 |
+| `Library/Components/MiniPlayer/MiniPlayer.swift` | `library/components/miniplayer/MiniPlayer.kt` | Directa | AuroraMiniPlayer, ComponentVariantID, NeonMiniPlayer, PlayerTheme, PlayerViewModel, SoniqMiniPlayer | — | Etapa 3 · implementado en SONIQ |
+| `Library/Components/MiniPlayer/MiniPlayerContent.swift` | `library/components/miniplayer/MiniPlayerContent.kt` | Directa | PlayerTheme, PlayerViewModel | — | Etapa 3 · portátil; activación visual de temas en etapa 5 |
+| `Library/Components/MiniPlayer/NeonMiniPlayer.swift` | `library/components/miniplayer/NeonMiniPlayer.kt` | Directa | MiniPlayerContent, PlayerTheme, PlayerViewModel | — | Etapa 3 · portátil; activación visual de temas en etapa 5 |
+| `Library/Components/MiniPlayer/SoniqMiniPlayer.swift` | `library/components/miniplayer/SoniqMiniPlayer.kt` | Directa | PlayerTheme, PlayerViewModel | — | Etapa 3 · implementado en SONIQ |
 | `Library/Components/Navigation/AuroraSectionNavigation.swift` | `library/components/navigation/AuroraSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | — | Pendiente |
 | `Library/Components/Navigation/LibrarySectionNavigation.swift` | `library/components/navigation/LibrarySectionNavigation.kt` | Directa | AuroraSectionNavigation, ComponentVariantID, LibrarySection, NeonSectionNavigation, PlayerTheme, SegmentedSectionNavigation, SoniqSectionNavigation | — | Pendiente |
 | `Library/Components/Navigation/NeonSectionNavigation.swift` | `library/components/navigation/NeonSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | — | Pendiente |
@@ -201,18 +202,18 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
 | `Player/AirPlayRoutePicker.swift` | — | Excluida | — | AVRoutePickerView y receptores AirPlay son específicos de iOS. Las salidas disponibles en Android van por platform/media/AudioOutputAction.kt. | Fuera de alcance |
-| `Player/AudioPlayerService.swift` | `player/AudioPlayerService.kt` | Parcial | — | El equivalente Android es el MediaSessionService. Además de poseer el motor, recibe las reglas de cola y transporte que iOS coloca en PlayerViewModel. | Implementado en alcance de etapa 1 |
-| `Player/NowPlayingController.swift` | `player/NowPlayingController.kt` | Parcial | PlayerViewModel, Song | Construye y configura la única sesión por encargo del servicio. Publica metadatos y conecta los comandos externos con el mismo transporte. Android dibuja los controles. | Implementado en alcance de etapa 1 |
-| `Player/PlaybackProgressSlider.swift` | `player/PlaybackProgressSlider.kt` | Directa | — | — | Pendiente |
-| `Player/PlayerView.swift` | `player/PlayerView.kt` | Directa | AirPlayRoutePicker, EmbeddedArtworkView, PlaybackProgressSlider, PlayerTheme, PlayerViewModel, SongLibrary, ThemeArtworkView | — | Pendiente |
-| `Player/PlayerViewModel.swift` | `player/PlayerViewModel.kt` | Parcial | AudioPlayerService, NowPlayingController, Song, SongLibrary | Mantiene estado de presentación y acciones. Delega el motor, la cola y sus transiciones a AudioPlayerService por MediaController. | Implementado en alcance de etapa 1 |
-| `Player/Soniq/SoniqPlayerArtwork.swift` | `player/soniq/SoniqPlayerArtwork.kt` | Directa | EmbeddedArtworkView, Song | — | Pendiente |
-| `Player/Soniq/SoniqPlayerHeader.swift` | `player/soniq/SoniqPlayerHeader.kt` | Directa | PlayerTheme | — | Pendiente |
-| `Player/Soniq/SoniqPlayerView.swift` | `player/soniq/SoniqPlayerView.kt` | Directa | AirPlayRoutePicker, PlaybackProgressSlider, PlayerTheme, PlayerViewModel, SoniqPlayerArtwork, SoniqPlayerHeader, SoniqQueueCard, SoniqQueueView, SoniqTransportControls | — | Pendiente |
-| `Player/Soniq/SoniqQueueCard.swift` | `player/soniq/SoniqQueueCard.kt` | Directa | — | — | Pendiente |
-| `Player/Soniq/SoniqQueueView.swift` | `player/soniq/SoniqQueueView.kt` | Directa | EmbeddedArtworkView, PlayerTheme, PlayerViewModel, Song, SongRow, SoniqChromeButtonStyle | — | Pendiente |
-| `Player/Soniq/SoniqTransportControls.swift` | `player/soniq/SoniqTransportControls.kt` | Directa | PlayerTheme, PlayerViewModel | — | Pendiente |
-| `Player/ThemedPlayerView.swift` | `player/ThemedPlayerView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerView, PlayerViewModel, SoniqPlayerView | — | Pendiente |
+| `Player/AudioPlayerService.swift` | `player/AudioPlayerService.kt` | Parcial | — | El equivalente Android es el MediaSessionService. Además de poseer el motor, recibe las reglas de cola y transporte que iOS coloca en PlayerViewModel. | Etapa 3 · parcial por integración Media3 |
+| `Player/NowPlayingController.swift` | `player/NowPlayingController.kt` | Parcial | PlayerViewModel, Song | Construye y configura la única sesión por encargo del servicio. Publica metadatos y conecta los comandos externos con el mismo transporte. Android dibuja los controles. | Etapa 3 · parcial por integración Media3 |
+| `Player/PlaybackProgressSlider.swift` | `player/PlaybackProgressSlider.kt` | Directa | — | — | Etapa 3 · implementado en SONIQ |
+| `Player/PlayerView.swift` | `player/PlayerView.kt` | Directa | AirPlayRoutePicker, EmbeddedArtworkView, PlaybackProgressSlider, PlayerTheme, PlayerViewModel, SongLibrary, ThemeArtworkView | — | Etapa 3 · base estándar; validación visual de temas en etapa 5 |
+| `Player/PlayerViewModel.swift` | `player/PlayerViewModel.kt` | Parcial | AudioPlayerService, NowPlayingController, Song, SongLibrary | Mantiene estado de presentación y acciones. Delega el motor, la cola y sus transiciones a AudioPlayerService por MediaController. | Etapa 3 · parcial por integración Media3 |
+| `Player/Soniq/SoniqPlayerArtwork.swift` | `player/soniq/SoniqPlayerArtwork.kt` | Directa | EmbeddedArtworkView, Song | — | Etapa 3 · implementado en SONIQ |
+| `Player/Soniq/SoniqPlayerHeader.swift` | `player/soniq/SoniqPlayerHeader.kt` | Directa | PlayerTheme | — | Etapa 3 · implementado en SONIQ |
+| `Player/Soniq/SoniqPlayerView.swift` | `player/soniq/SoniqPlayerView.kt` | Directa | AirPlayRoutePicker, PlaybackProgressSlider, PlayerTheme, PlayerViewModel, SoniqPlayerArtwork, SoniqPlayerHeader, SoniqQueueCard, SoniqQueueView, SoniqTransportControls | — | Etapa 3 · implementado en SONIQ |
+| `Player/Soniq/SoniqQueueCard.swift` | `player/soniq/SoniqQueueCard.kt` | Directa | — | — | Etapa 3 · implementado en SONIQ |
+| `Player/Soniq/SoniqQueueView.swift` | `player/soniq/SoniqQueueView.kt` | Directa | EmbeddedArtworkView, PlayerTheme, PlayerViewModel, Song, SongRow, SoniqChromeButtonStyle | — | Etapa 3 · implementado en SONIQ |
+| `Player/Soniq/SoniqTransportControls.swift` | `player/soniq/SoniqTransportControls.kt` | Directa | PlayerTheme, PlayerViewModel | — | Etapa 3 · implementado en SONIQ |
+| `Player/ThemedPlayerView.swift` | `player/ThemedPlayerView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerView, PlayerViewModel, SoniqPlayerView | — | Etapa 3 · implementado en SONIQ |
 
 ### Temas
 

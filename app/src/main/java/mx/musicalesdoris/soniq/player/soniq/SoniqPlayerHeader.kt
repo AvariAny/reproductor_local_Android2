@@ -1,0 +1,101 @@
+package mx.musicalesdoris.soniq.player.soniq
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+
+@Composable
+internal fun SoniqPlayerHeader(theme: PlayerTheme, title: String, onDismiss: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SoniqChromeButtonStyle(SoniqSymbol.Down, stringResource(R.string.close_player), theme.primaryText,
+            48.dp, onClick = onDismiss)
+        Text(title, Modifier.weight(1f), color = theme.primaryText, fontWeight = FontWeight.Bold, fontSize = 20.sp,
+            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.size(48.dp))
+    }
+}
+
+internal enum class SoniqSymbol(val pathData: String, val filled: Boolean = false) {
+    Down("M6 9 L12 15 L18 9"),
+    Right("M9 5 L16 12 L9 19"),
+    Up("M6 15 L12 9 L18 15"),
+    Play("M8 4 L21 12 L8 20 Z", true),
+    Pause("M6 4 H10 V20 H6 Z M14 4 H18 V20 H14 Z", true),
+    Previous("M19 4 L7 12 L19 20 Z M4 4 H7 V20 H4 Z", true),
+    Next("M5 4 L17 12 L5 20 Z M17 4 H20 V20 H17 Z", true),
+    Shuffle("M3 6 H6 C11 6 13 18 18 18 H21 M17 14 L21 18 L17 22 M3 18 H6 C8 18 9 16 10 14 M14 10 C15 8 16 6 18 6 H21 M17 2 L21 6 L17 10"),
+    Repeat("M4 10 V8 Q4 5 7 5 H20 M17 2 L20 5 L17 8 M20 14 V16 Q20 19 17 19 H4 M7 16 L4 19 L7 22"),
+    RepeatOne("M4 10 V8 Q4 5 7 5 H20 M17 2 L20 5 L17 8 M20 14 V16 Q20 19 17 19 H4 M7 16 L4 19 L7 22 M11 11 L13 10 V15"),
+    Output("M3 12 Q3 4 12 4 Q21 4 21 12 Q21 15 19 17 M5 17 Q3 15 3 12 M8 15 Q6 14 6 12 Q6 7 12 7 Q18 7 18 12 Q18 14 16 15 M7 21 L12 14 L17 21 Z"),
+    Heart("M12 20 C9 18 3 14 3 9 C3 4 9 3 12 8 C15 3 21 4 21 9 C21 14 15 18 12 20 Z"),
+    Queue("M3 6 H4 M8 6 H21 M3 12 H4 M8 12 H19 M3 18 H4 M8 18 H21"),
+    More("M4 12 H5 M11.5 12 H12.5 M19 12 H20"),
+    Wave("M4 10 V14 M8 6 V18 M12 3 V21 M16 7 V17 M20 10 V14"),
+    Handle("M4 8 H20 M4 12 H20 M4 16 H20"),
+    Note("M10 5 L20 2 V6 L13 8 V17 C13 20 11 22 8 22 C5 22 4 20 4 18 C4 15 7 14 10 15 Z", true)
+}
+
+@Composable
+internal fun SoniqIcon(symbol: SoniqSymbol, color: Color, edge: Dp) {
+    val path = remember(symbol) { PathParser().parsePathString(symbol.pathData).toPath() }
+    Canvas(Modifier.size(edge)) {
+        scale(size.width / 24f, size.height / 24f, Offset.Zero) {
+            if (symbol.filled) drawPath(path, color)
+            else drawPath(path, color, style = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+@Composable
+internal fun SoniqChromeButtonStyle(
+    symbol: SoniqSymbol, description: String, ink: Color, diameter: Dp,
+    edge: Dp = 21.dp, enabled: Boolean = true, elevation: Dp = 0.dp,
+    colors: List<Color> = listOf(Color(0xEBFFFFFF), Color(0xFFD1E0F2)),
+    border: Color = Color(0xFFA1B8CF),
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier.size(maxOf(diameter, 48.dp)).alpha(if (enabled) 1f else 0.5f)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.size(diameter).shadow(elevation, CircleShape).background(Brush.verticalGradient(colors), CircleShape)
+            .border(1.dp, border, CircleShape), contentAlignment = Alignment.Center) {
+            SoniqIcon(symbol, ink, edge)
+        }
+    }
+}

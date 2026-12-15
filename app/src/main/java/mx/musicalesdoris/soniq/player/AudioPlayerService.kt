@@ -1,11 +1,11 @@
 package mx.musicalesdoris.soniq.player
 
+import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.ForwardingPlayer
-import androidx.media3.common.MediaItem
+import androidx.media3.common.ForwardingSimpleBasePlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -13,79 +13,107 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.platform.AppContainer
+import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.AFTER
+import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.CONTEXT
+import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.KEEP_QUEUE
+import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.QUEUE_IDS
+import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.SONG_ID
+import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.TARGET_ID
 
 @OptIn(UnstableApi::class)
 class AudioPlayerService : MediaSessionService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val app by lazy { AppContainer.from(this) }
+    private val queue = PlaybackQueue()
+    private var catalog = emptyMap<String, Song>()
     private lateinit var player: ExoPlayer
+    private lateinit var sessionPlayer: SessionPlayer
     private lateinit var nowPlaying: NowPlayingController
     private lateinit var session: MediaSession
+    private lateinit var playbackContextTitle: String
     private var selectionRevision = 0L
+    private var metadataJob: Job? = null
+    private var externalMetadata: ExternalMetadata? = null
+    private var lastPublishedQueue: Pair<List<String>, String>? = null
 
     override fun onCreate() {
         super.onCreate()
+        playbackContextTitle = getString(R.string.songs)
         val attributes = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
         player = ExoPlayer.Builder(this).setAudioAttributes(attributes, true)
             .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
-            .setMaxSeekToPreviousPositionMs(3000)
-            .build()
-        nowPlaying = NowPlayingController(this, ::select)
-        session = nowPlaying.createSession(object : ForwardingPlayer(player) {
-            override fun play() {
-                if (playbackState == Player.STATE_ENDED) seekToDefaultPosition()
-                if (playbackState == Player.STATE_IDLE && currentMediaItem != null) prepare()
-                super.play()
-            }
-        })
+            .setWakeMode(C.WAKE_MODE_LOCAL).build()
+        sessionPlayer = SessionPlayer()
+        nowPlaying = NowPlayingController(this, ::select, ::moveUpcoming, ::clearUpcomingQueue)
+        session = nowPlaying.createSession(sessionPlayer)
+
         player.addListener(object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                val id = mediaItem?.mediaId ?: return
-                scope.launch {
-                    try {
-                        app.preferences.saveSelectedSong(id)
-                    } catch (error: IOException) {
-                        Log.w(TAG, "No se pudo guardar la canción seleccionada", error)
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED && player.playWhenReady) {
+                    scope.launch(Dispatchers.Main) {
+                        if (player.playbackState == Player.STATE_ENDED && player.playWhenReady) handleSongEnd()
                     }
                 }
             }
+
+            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS &&
+                    player.playWhenReady
+                ) player.pause()
+            }
         })
         scope.launch {
-            val selectedSongID = app.preferences.selectedSongID.first()
+            val restored = app.preferences.playbackSelection.first()
             val songs = app.library.snapshot()
-            if (selectionRevision != 0L || songs.isEmpty()) return@launch
-            val selection = songs.firstOrNull { it.id == selectedSongID } ?: songs.first()
-            load(songs, selection.id, autoplay = false)
+            if (selectionRevision == 0L) {
+                playbackContextTitle = restored.contextTitle ?: playbackContextTitle
+                updateCatalog(songs)
+                val selected = songs.firstOrNull { it.id == restored.songID } ?: songs.firstOrNull()
+                if (selected != null) selectFromCatalog(selected.id, preservingQueue = false, autoplay = false)
+            }
+        }
+        scope.launch {
+            app.library.songs.collect { songs ->
+                val available = songs.filter(Song::isAvailable)
+                updateCatalog(available)
+                publishQueue()
+                val selected = catalog[queue.selectedSongID]
+                if (selected != null) publishMetadata(selected)
+            }
         }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
 
-    private fun select(id: String): ListenableFuture<SessionResult> {
+    private fun select(args: Bundle): ListenableFuture<SessionResult> {
+        val id = args.getString(SONG_ID) ?: return result(false)
+        val preservingQueue = args.getBoolean(KEEP_QUEUE)
         val future = SettableFuture.create<SessionResult>()
         val revision = ++selectionRevision
         scope.launch {
             val songs = app.library.snapshot()
-            val status = when {
-                revision != selectionRevision -> SessionError.INFO_CANCELLED
-                songs.none { it.id == id } -> SessionError.ERROR_BAD_VALUE
-                else -> {
-                    load(songs, id, autoplay = true)
+            val status = if (revision != selectionRevision) SessionError.INFO_CANCELLED else {
+                updateCatalog(songs)
+                if (selectFromCatalog(id, preservingQueue, autoplay = true, args.getString(CONTEXT))) {
                     SessionResult.RESULT_SUCCESS
-                }
+                } else SessionError.ERROR_BAD_VALUE
             }
             future.set(SessionResult(status))
         }.invokeOnCompletion { error ->
@@ -94,12 +122,100 @@ class AudioPlayerService : MediaSessionService() {
         return future
     }
 
-    private fun load(songs: List<Song>, id: String, autoplay: Boolean) {
-        val position = songs.indexOfFirst { it.id == id }
-        if (position < 0) return
+    private fun updateCatalog(songs: List<Song>) {
+        catalog = songs.associateBy(Song::id)
+        queue.updateCatalog(songs.map(Song::id))
+    }
+
+    private fun selectFromCatalog(
+        id: String,
+        preservingQueue: Boolean,
+        autoplay: Boolean,
+        contextTitle: String? = null
+    ): Boolean {
+        val song = catalog[id] ?: return false
+        if (!queue.select(id, preservingQueue)) return false
+        if (contextTitle != null) playbackContextTitle = contextTitle
+        externalMetadata = null
         player.playWhenReady = autoplay
-        player.setMediaItems(songs.map(nowPlaying::mediaItem), position, 0)
+        player.setMediaItem(nowPlaying.mediaItem(song), 0)
         player.prepare()
+        publishQueue()
+        publishMetadata(song)
+        val currentContext = playbackContextTitle
+        scope.launch {
+            try {
+                app.preferences.savePlaybackSelection(id, currentContext)
+            } catch (error: IOException) {
+                Log.w(TAG, "No se pudo guardar la canción seleccionada", error)
+            }
+        }
+        return true
+    }
+
+    private fun publishMetadata(song: Song) {
+        val newMetadata = ExternalMetadata(
+            song.id, song.title, song.artistName, song.albumTitle, song.genreName,
+            song.trackNumber, song.duration, song.uri.toString(), CatalogSnapshot(catalog.values.toList()).artworkCandidates(song)
+        )
+        if (externalMetadata == newMetadata) return
+        externalMetadata = newMetadata
+        metadataJob?.cancel()
+        metadataJob = scope.launch {
+            val artwork = withContext(Dispatchers.IO) { nowPlaying.artworkData(newMetadata.artworkCandidates) }
+            val item = player.currentMediaItem ?: return@launch
+            if (item.mediaId != song.id || externalMetadata != newMetadata) return@launch
+            // A document URI change takes effect the next time the service opens that song.
+            val updated = item.buildUpon().setMediaMetadata(nowPlaying.mediaMetadata(song, artwork)).build()
+            if (updated != item) player.replaceMediaItem(0, updated)
+        }
+    }
+
+    private fun publishQueue() {
+        val state = queue.ids to playbackContextTitle
+        if (state != lastPublishedQueue) {
+            lastPublishedQueue = state
+            session.setSessionExtras(Bundle().apply {
+                putStringArrayList(QUEUE_IDS, ArrayList(state.first))
+                putString(CONTEXT, state.second)
+            })
+        }
+        sessionPlayer.refreshCommands()
+    }
+
+    private fun moveUpcoming(args: Bundle): ListenableFuture<SessionResult> {
+        val id = args.getString(SONG_ID) ?: return result(false)
+        val target = args.getString(TARGET_ID) ?: return result(false)
+        val moved = queue.moveUpcoming(id, target, args.getBoolean(AFTER))
+        if (moved) publishQueue()
+        return result(moved)
+    }
+
+    private fun clearUpcomingQueue(): ListenableFuture<SessionResult> {
+        queue.clearUpcomingQueue()
+        publishQueue()
+        return result(true)
+    }
+
+    private fun nextSong() {
+        queue.nextSong()?.let { selectFromCatalog(it, preservingQueue = true, autoplay = true) }
+    }
+
+    private fun previousSong() {
+        if (queue.selectedSongID == null) return
+        val previous = queue.previousSong(player.currentPosition)
+        if (previous == null || !selectFromCatalog(previous, preservingQueue = true, autoplay = true)) {
+            player.seekTo(0)
+        }
+    }
+
+    private fun handleSongEnd() {
+        val target = queue.songAfterEnd()
+        when {
+            target == null -> player.pause()
+            target == queue.selectedSongID -> player.seekTo(0)
+            !selectFromCatalog(target, preservingQueue = true, autoplay = true) -> player.pause()
+        }
     }
 
     override fun onDestroy() {
@@ -108,6 +224,61 @@ class AudioPlayerService : MediaSessionService() {
         player.release()
         super.onDestroy()
     }
+
+    private inner class SessionPlayer : ForwardingSimpleBasePlayer(player) {
+        fun refreshCommands() = invalidateState()
+
+        override fun getState(): State {
+            val state = super.getState()
+            val commands = state.availableCommands.buildUpon()
+                .remove(Player.COMMAND_SEEK_TO_NEXT)
+                .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                .addIf(Player.COMMAND_SEEK_TO_NEXT, queue.canAdvance)
+                .addIf(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM, queue.canAdvance)
+                .addIf(Player.COMMAND_SEEK_TO_PREVIOUS, queue.selectedSongID != null)
+                .addIf(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, queue.selectedSongID != null)
+                .build()
+            return state.buildUpon().setAvailableCommands(commands)
+                .setShuffleModeEnabled(queue.shufflesSongs)
+                .setRepeatMode(if (queue.repeatsSong) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF)
+                .build()
+        }
+
+        override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
+            if (playWhenReady) {
+                if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+                if (player.playbackState == Player.STATE_IDLE && player.currentMediaItem != null) player.prepare()
+            }
+            return super.handleSetPlayWhenReady(playWhenReady)
+        }
+
+        override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
+            queue.shufflesSongs = shuffleModeEnabled
+            return Futures.immediateVoidFuture()
+        }
+
+        override fun handleSetRepeatMode(repeatMode: Int): ListenableFuture<*> {
+            queue.repeatsSong = repeatMode == Player.REPEAT_MODE_ONE
+            return Futures.immediateVoidFuture()
+        }
+
+        override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
+            when (seekCommand) {
+                Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> previousSong()
+                Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> nextSong()
+                else -> return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
+            }
+            return Futures.immediateVoidFuture()
+        }
+    }
+
+    private data class ExternalMetadata(
+        val id: String, val title: String, val artist: String?, val album: String?, val genre: String?,
+        val track: Int?, val duration: Long?, val uri: String, val artworkCandidates: List<String>
+    )
+
+    private fun result(success: Boolean): ListenableFuture<SessionResult> =
+        Futures.immediateFuture(SessionResult(if (success) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
 
     companion object {
         private const val TAG = "AudioPlayerService"

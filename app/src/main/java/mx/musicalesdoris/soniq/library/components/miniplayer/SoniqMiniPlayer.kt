@@ -2,80 +2,122 @@ package mx.musicalesdoris.soniq.library.components.miniplayer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.Song
-import mx.musicalesdoris.soniq.library.formatPlaybackTime
-import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection
+import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
+import mx.musicalesdoris.soniq.player.playbackTimeString
+import mx.musicalesdoris.soniq.player.soniq.SoniqChromeButtonStyle
+import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
+private val chromeInk = Color(0xFF304F69)
+private val chromeColors = listOf(Color(0xA6FFFFFF), Color(0xFF82BCEB))
+private val chromeBorder = Color(0xFF78ABD1)
+
 @Composable
-fun SoniqMiniPlayer(
-    song: Song?,
-    playback: MediaSessionConnection.Playback,
-    theme: PlayerTheme,
-    onTogglePlayback: () -> Unit,
-    onNext: () -> Unit
+internal fun SoniqMiniPlayer(
+    song: Song?, playback: Playback, theme: PlayerTheme,
+    onTogglePlayback: () -> Unit, onNext: () -> Unit, onOpenPlayer: () -> Unit
 ) {
-    val shape = RoundedCornerShape(23.dp)
-    val action = stringResource(if (playback.playWhenReady) R.string.pause else R.string.play)
-    val next = stringResource(R.string.next_song)
-    val duration = playback.duration ?: song?.duration
-    val progress = duration?.takeIf { it > 0 }?.let { (playback.currentTime.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
-    Row(
-        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xFFDBEEFF), Color(0xFF9FCBF0))), shape)
-            .border(1.dp, theme.border, shape).padding(horizontal = 10.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FilledTonalIconButton(
-            onClick = onTogglePlayback, enabled = playback.selectedSongID != null,
-            modifier = Modifier.semantics { contentDescription = action }
-        ) {
-            Text(if (playback.playWhenReady) "Ⅱ" else "▶", fontSize = 20.sp)
-        }
-        Column(
-            Modifier.weight(1f).background(Color(0xFF08172B), RoundedCornerShape(9.dp)).padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Text(song?.title ?: stringResource(R.string.no_song_selected),
-                color = Color(0xFF8DE3FF), fontFamily = FontFamily.Monospace, fontSize = 13.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val artist = song?.artistName
-            if (artist != null) {
-                Text(artist, color = Color(0xFFABC5DE), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+    val format = song?.fileFormat ?: stringResource(R.string.generic_audio_format)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        val shell = RoundedCornerShape(24.dp)
+        Row(Modifier.fillMaxWidth().shadow(8.dp, shell).clip(shell)
+            .background(Brush.verticalGradient(listOf(Color(0xFFCFE8FC), Color(0xFF94C7F2))))
+            .border(1.2.dp, theme.border, shell).padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SoniqChromeButtonStyle(
+                    if (playback.isPlaying) SoniqSymbol.Pause else SoniqSymbol.Play,
+                    stringResource(if (playback.isPlaying) R.string.pause else R.string.play), chromeInk, 48.dp, 25.dp,
+                    song != null, colors = chromeColors, border = chromeBorder, onClick = onTogglePlayback
+                )
+                Text(format, Modifier.background(Color(0xFF0A2940), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
+                    color = theme.secondaryAccent, fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.Monospace, letterSpacing = 1.sp, maxLines = 1)
             }
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(),
-                color = theme.secondaryAccent, trackColor = Color(0xFF164267))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatPlaybackTime(playback.currentTime), color = Color(0xFFABC5DE), fontSize = 10.sp)
-                Text(duration?.let(::formatPlaybackTime) ?: "—", color = Color(0xFFABC5DE), fontSize = 10.sp)
+            DigitalDisplay(song, playback, Modifier.weight(1f), onOpenPlayer)
+            Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                SoniqChromeButtonStyle(SoniqSymbol.Next, stringResource(R.string.next_song), chromeInk, 42.dp, 19.dp,
+                    playback.canAdvance, colors = chromeColors, border = chromeBorder, onClick = onNext)
+                SoniqIcon(SoniqSymbol.Note, theme.secondaryText, 12.dp)
             }
         }
-        FilledTonalIconButton(
-            onClick = onNext, enabled = playback.canAdvance, modifier = Modifier.semantics { contentDescription = next }
-        ) { Text("▶▏", fontSize = 17.sp) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp).clearAndSetSemantics {},
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            MiniDecoration(format, theme.secondaryText)
+            MiniDecoration("★ ★ ★", theme.accent)
+            MiniDecoration("USB ♫", theme.secondaryText)
+        }
     }
+}
+
+@Composable
+private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, onOpenPlayer: () -> Unit) {
+    val shape = RoundedCornerShape(7.dp)
+    val muted = Color(0xFF7DA3C2)
+    val openLabel = stringResource(R.string.open_player)
+    Column(modifier.heightIn(min = 77.dp).clip(shape).background(
+        Brush.verticalGradient(listOf(Color(0xFF08172B), Color(0xFF030D1F))))
+        .border(0.8.dp, Color(0xFF4F80AB), shape)
+        .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpenPlayer)
+        .semantics { contentDescription = openLabel }
+        .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalArrangement = Arrangement.SpaceBetween) {
+        Text("DIGITAL AUDIO PLAYER", Modifier.align(Alignment.CenterHorizontally), color = Color(0xFF6B8FB5),
+            fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 8.sp, lineHeight = 10.sp,
+            letterSpacing = 1.1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1F4D82)))
+        Text(song?.title ?: stringResource(R.string.no_song_selected), color = Color(0xFF7DD6FA),
+            fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = muted,
+            fontFamily = FontFamily.Monospace, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(playbackTimeString(playback.currentTime), color = muted, fontFamily = FontFamily.Monospace, fontSize = 8.sp, lineHeight = 10.sp)
+            Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(Color(0xFF0D3052))) {
+                Box(Modifier.fillMaxWidth(playback.progress).height(4.dp).background(Color(0xFF52C9FA)))
+            }
+            Text(playbackTimeString(playback.duration ?: 0), color = muted, fontFamily = FontFamily.Monospace, fontSize = 8.sp, lineHeight = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun MiniDecoration(value: String, ink: Color) {
+    Text(value, color = ink.copy(alpha = 0.68f), fontFamily = FontFamily.Monospace,
+        fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 1.sp, maxLines = 1)
 }

@@ -4,11 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.Song
+import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
@@ -54,5 +58,27 @@ fun SoniqSongRow(song: Song, artworkCandidates: List<String>, selected: Boolean,
             }
         }
         Text(song.displayDuration, color = theme.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+    }
+}
+
+@Composable
+internal fun SoniqQueueSongRow(song: Song, theme: PlayerTheme, onSelect: () -> Unit, handle: @Composable () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 63.dp).padding(start = 10.dp, end = 5.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).heightIn(min = 63.dp)
+            .clickable(enabled = song.isAvailable, role = Role.Button, onClick = onSelect)
+            .padding(vertical = 6.dp, horizontal = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).background(Color(0xFFDBE8FC), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center) { SoniqIcon(SoniqSymbol.Wave, theme.accent, 20.dp) }
+            Column(Modifier.weight(1f)) {
+                Text(song.title, color = theme.primaryText, fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.artistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
+                    fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(song.fileFormat, color = theme.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 10.sp)
+        }
+        handle()
     }
 }

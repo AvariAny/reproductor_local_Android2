@@ -1,6 +1,6 @@
 # Arquitectura de SONIQ para Android
 
-**Estado · arquitectura aprobada, etapas 1 y 2 implementadas.** La arquitectura espejo de Reproductor_Local_iOS es el criterio principal para mantener ambos proyectos. La referencia es el commit `35552f75e306ffefc939609d7c697998f6716a61`. Kotlin, Jetpack Compose, MVVM ligero, Media3, Room, DataStore y SAF son las tecnologías aprobadas.
+**Estado · arquitectura aprobada, etapas 1 a 3 implementadas.** La arquitectura espejo de Reproductor_Local_iOS es el criterio principal para mantener ambos proyectos. La referencia es el commit `35552f75e306ffefc939609d7c697998f6716a61`. Kotlin, Jetpack Compose, MVVM ligero, Media3, Room, DataStore y SAF son las tecnologías aprobadas.
 
 ## Regla del espejo
 
@@ -31,7 +31,7 @@ flowchart TD
   B --> S
 ```
 
-La UI recibe estado inmutable y emite acciones. Los ViewModels de AndroidX exponen StateFlow y Compose lo recoge con el ciclo de vida. `ContentView.kt` compone la pantalla raíz. Navigation Compose se incorpora al habilitar destinos y modales. La selección de sección se mantiene en la biblioteca y los detalles reciben IDs. `platform/AppContainer.kt` monta manualmente dependencias compartidas en el proceso de app. [Guía de arquitectura de Android](https://developer.android.com/topic/architecture/recommendations).
+La UI recibe estado inmutable y emite acciones. Los ViewModels de AndroidX exponen StateFlow y Compose lo recoge con el ciclo de vida. `ContentView.kt` compone la pantalla raíz. `LibraryView.kt` y `ThemedPlayerView.kt` presentan reproductor y cola con diálogos de Compose y estado de apertura guardable. La selección de sección se mantiene en la biblioteca y los detalles reciben IDs. `platform/AppContainer.kt` monta manualmente dependencias compartidas en el proceso de app. [Guía de arquitectura de Android](https://developer.android.com/topic/architecture/recommendations).
 
 ### Biblioteca y persistencia
 
@@ -43,7 +43,7 @@ SAF conserva permiso de lectura donde lo conceda el proveedor. Si el documento d
 
 ### Reproducción y cola
 
-`AudioPlayerService.kt` extiende MediaSessionService y controla el ciclo de vida de un ExoPlayer y una MediaSession. El servicio es la única autoridad sobre selección activa, transporte, contexto y cola. `NowPlayingController.kt` conecta esa sesión con los metadatos y comandos del sistema; la construye y configura bajo el ciclo de vida del servicio. `MediaSessionConnection.kt` administra el MediaController cliente para Compose. `PlayerViewModel.kt` presenta el estado y reenvía acciones de usuario. Cada comando de la app o del sistema pasa por las mismas reglas del servicio, incluida la reproducción y pausa. El umbral de anterior se configura en Media3, y la cola contextual con aleatorio se amplía en la etapa 3. [Sesión de Media3 en segundo plano](https://developer.android.com/media/media3/session/background-playback) · [Comandos de MediaSession](https://developer.android.com/media/media3/session/control-playback).
+`AudioPlayerService.kt` extiende MediaSessionService y controla el ciclo de vida de un ExoPlayer y una MediaSession. El servicio es la única autoridad sobre la selección activa, el transporte, el contexto y la cola. La instancia privada de `PlaybackQueue.kt` resuelve reglas deterministas que Swift sitúa en su ViewModel. ExoPlayer abre la pista actual. El servicio resuelve anterior, siguiente y fin natural y expone el transporte a Android mediante `ForwardingSimpleBasePlayer`. `NowPlayingController.kt` publica metadatos y concede los comandos de edición de cola al cliente de la app. `MediaSessionConnection.kt` observa MediaController, incluidos IDs de cola y contexto en los extras de sesión. `PlayerViewModel.kt` reenvía las acciones de ambos reproductores y la cola. DataStore restaura la selección y el contexto en pausa. [Sesión de Media3 en segundo plano](https://developer.android.com/media/media3/session/background-playback) · [Comandos de MediaSession](https://developer.android.com/media/media3/session/control-playback).
 
 ### Contratos de nombres
 
@@ -58,11 +58,11 @@ SAF conserva permiso de lectura donde lo conceda el proveedor. Si el documento d
 
 ## Auxiliares y archivos nativos
 
-Los 12 auxiliares Kotlin de producción quedan en la [tabla de archivos exclusivos](IOS_ANDROID_PARITY.md#archivos-adicionales-de-android). El manifiesto sustituye Info.plist para declarar Activity y servicio multimedia. Gradle y su wrapper sustituyen la configuración y workspace de Xcode. `res/` contiene cadenas, arte y el icono adaptativo previstos. La copia o adaptación de arte está sujeta a la confirmación de los recursos redistribuibles. `src/test/` y `src/androidTest/` muestran los archivos de prueba previstos por la hoja de ruta.
+Los auxiliares Kotlin de producción quedan en la [tabla de archivos exclusivos](IOS_ANDROID_PARITY.md#archivos-adicionales-de-android). El manifiesto sustituye Info.plist para declarar Activity y servicio multimedia. Gradle y su wrapper sustituyen la configuración y workspace de Xcode. `res/` contiene cadenas, arte y el icono adaptativo previstos. La copia o adaptación de arte está sujeta a la confirmación de los recursos redistribuibles. `src/test/` y `src/androidTest/` muestran los archivos de prueba previstos por la hoja de ruta.
 
 ## Árbol objetivo de Android
 
-Árbol planificado con namespace y application ID `mx.musicalesdoris.soniq` y Android mínimo API 26. Consulta el [informe de etapa 2](STAGE_2_REPORT.md#árbol-de-android2) para ver el árbol implementado. El árbol incluye los documentos, los archivos de soporte y pruebas previstos y los archivos con equivalente Swift. Se materializa por etapa según la funcionalidad autorizada. La integración de la salida de audio desde la app depende de la prueba por versión y dispositivo.
+Árbol planificado con namespace y application ID `mx.musicalesdoris.soniq` y Android mínimo API 26. Consulta el [informe de etapa 3](STAGE_3_REPORT.md#árbol-actualizado) para ver el árbol implementado. El árbol incluye los documentos, los archivos de soporte y pruebas previstos y los archivos con equivalente Swift. Se materializa por etapa según la funcionalidad autorizada. La selección de salida de audio depende de la versión y del dispositivo.
 
 ```text
 reproductor_local_Android2/
@@ -238,6 +238,7 @@ reproductor_local_Android2/
 │       │   │               │   ├── AudioPlayerService.kt
 │       │   │               │   ├── NowPlayingController.kt
 │       │   │               │   ├── PlaybackProgressSlider.kt
+│       │   │               │   ├── PlaybackQueue.kt
 │       │   │               │   ├── PlayerView.kt
 │       │   │               │   ├── PlayerViewModel.kt
 │       │   │               │   ├── soniq/

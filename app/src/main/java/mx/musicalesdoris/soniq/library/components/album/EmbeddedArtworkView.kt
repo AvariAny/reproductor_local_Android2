@@ -16,13 +16,15 @@ import kotlinx.coroutines.withContext
 import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 
 @Composable
-fun EmbeddedArtworkView(candidates: List<String>, description: String, placeholder: @Composable () -> Unit) {
+fun EmbeddedArtworkView(
+    candidates: List<String>, description: String, edge: Int = 144, placeholder: @Composable () -> Unit
+) {
     val context = LocalContext.current
     val files = remember(context.applicationContext) { ArtworkFiles(context.applicationContext) }
-    val image by produceState<ImageBitmap?>(null, files, candidates) {
+    val image by produceState<ImageBitmap?>(null, files, candidates, edge) {
         value = null
         value = withContext(Dispatchers.IO) {
-            candidates.firstNotNullOfOrNull { files.thumbnail(it, 144) }?.asImageBitmap()
+            candidates.firstNotNullOfOrNull { files.thumbnail(it, edge) }?.asImageBitmap()
         }
     }
     val current = image

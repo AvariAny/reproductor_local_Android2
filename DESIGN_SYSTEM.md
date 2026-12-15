@@ -1,6 +1,6 @@
 # Sistema de diseño de SONIQ Android
 
-Referencia visual de la etapa 0 extraída de `Themes/PlayerTheme.swift`, `Themes/LibraryComponent.swift` y los componentes SwiftUI. Las magnitudes en puntos de iOS sirven de referencia. Compose usa dp para geometría y sp para texto con escala del usuario. Las capturas comparativas con iOS quedan para la validación de interfaz.
+El código Swift equivalente es la fuente de verdad para colores, dimensiones, composición y comportamiento. Antes de implementar una pieza visual, revisa el archivo Swift completo y las capturas correspondientes de [referencias de SONIQ iOS](design-reference/ios/soniq/). Compara la captura Android con la referencia y documenta la causa de cualquier diferencia y las referencias faltantes. Las capturas se guardan como evidencia del diseño y se excluyen del APK. Compose usa dp para geometría y sp para texto con escala del usuario.
 
 ## Catálogo y colores
 
@@ -30,10 +30,12 @@ El reproductor estándar usa el tamaño máximo de arte de 490 pt con Neón o 36
 | Listas, Álbumes y Artistas | Encabezado «Tus…», contador y orden, editor y detalle propios, portadas cuadradas, álbumes en dos columnas y artista circular | Composición estándar, filas/tarjetas Neón. Arte de álbum 136 pt con radio 10 pt | Composición estándar, filas/tarjetas Aurora. Tarjeta de álbum con radio 24 pt y arte 100 pt |
 | Géneros y Carpetas | Filas propias, orden visible, portadas o iconos de reserva según componente y detalles propios con encabezados y duración | Filas propias sobre vistas y detalles estándar | Filas propias sobre vistas y detalles estándar |
 | Perfil | Composición propia con estadísticas y accesos | Composición estándar con tokens Neón cuando se alcanza el perfil | Composición estándar con tokens Aurora cuando se alcanza el perfil |
-| Minirreproductor | Composición propia, arte, progreso y transporte compacto | Contenedor Neón con `MiniPlayerContent` | Contenedor Aurora con `MiniPlayerContent` |
+| Minirreproductor | Carcasa azul de radio 24 pt, panel digital de 77 pt de alto con radio 7 pt y texto monoespaciado, formato y botones de 48/42 pt | Contenedor Neón con `MiniPlayerContent` | Contenedor Aurora con `MiniPlayerContent` |
 | Reproductor completo | Gradiente, controles circulares de 57/78 pt, tiempos monoespaciados, hoja de cola | Reproductor clásico con saltos ±15 s, estilo inmersivo | Mismo reproductor clásico, arte y disposición compactos |
 
 La regla de paridad visual es un archivo Kotlin independiente por componente y variante del iOS actual. Cabeceras, navegación, filas y minirreproductor mantienen sus tres variantes. Donde iOS usa dos composiciones, SONIQ y estándar, Android conserva esas dos en sus archivos correspondientes. `SegmentedSectionNavigation.kt` conserva la variante interna del selector sin volverla una opción de tema. Los nombres de los composables siguen los de las vistas SwiftUI. [Matriz de archivos](IOS_ANDROID_PARITY.md#matriz-swiftkotlin).
+
+En la etapa 3 se usan las referencias [reproductor](design-reference/ios/soniq/01-player.webp), [minirreproductor](design-reference/ios/soniq/02-mini-player.webp), [salida](design-reference/ios/soniq/03-audio-output.webp), [canciones](design-reference/ios/soniq/04-songs.webp) y [cola](design-reference/ios/soniq/11-queue.webp). El reproductor SONIQ usa margen horizontal de 20 pt, portada de radio 7 pt, botones circulares de 57/78 pt y tarjeta de cola de 72 pt. La cola usa margen 22 pt, tarjeta actual de radio 21 pt y filas futuras de 63 pt. El control de salida usa las superficies de Android.
 
 En `library/components/song/` quedan `SongRow.kt`, `SoniqSongRow.kt`, `NeonSongRow.kt`, `AuroraSongRow.kt`, `SongRowActions.kt` y `SoniqSongArtwork.kt`. `SongRow.kt` selecciona la variante y le entrega el mismo estado y acciones. Aplicar ese patrón a álbumes, artistas, listas, géneros, carpetas, favoritos, navegación, cabeceras, perfil y reproductores. Las variantes comparten texto procedente del modelo, datos, permisos y callbacks. Dentro de una lista la acción quita una membresía. En las demás secciones la acción quita una entrada del catálogo.
 
