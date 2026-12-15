@@ -31,7 +31,7 @@ fun SoniqSongArtwork(song: Song, artworkCandidates: List<String>) {
     } else {
         listOf(Color(0xFF42175E), Color(0xFFE97CB9), Color(0xFFFFDF83), Color(0xFF42175E))
     }
-    Box(Modifier.size(46.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF0D172B))) {
+    Box(Modifier.size(48.dp).clip(RoundedCornerShape(7.dp)).background(Color(0xFF0D172B))) {
         EmbeddedArtworkView(artworkCandidates, stringResource(R.string.album_artwork, song.title)) {
             Canvas(Modifier.fillMaxSize()) {
                 val radius = size.minDimension * 0.40f

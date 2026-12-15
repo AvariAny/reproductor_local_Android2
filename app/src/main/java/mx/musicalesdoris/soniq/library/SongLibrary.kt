@@ -17,13 +17,17 @@ import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
 import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
 import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 import mx.musicalesdoris.soniq.platform.storage.CatalogDao
+import mx.musicalesdoris.soniq.platform.storage.PlaylistDao
+import mx.musicalesdoris.soniq.platform.storage.PlaylistEntity
+import mx.musicalesdoris.soniq.platform.storage.PlaylistRecord
 import mx.musicalesdoris.soniq.platform.storage.SongEntity
 
 class SongLibrary internal constructor(
     private val catalog: CatalogDao,
     private val documents: AudioDocumentAccess,
     private val metadata: AudioMetadataAccess,
-    private val artwork: ArtworkFiles
+    private val artwork: ArtworkFiles,
+    private val collections: PlaylistDao
 ) {
     data class ImportResult(val added: List<Song>, val duplicates: Int, val recovered: Int, val failed: Int)
 
@@ -35,6 +39,81 @@ class SongLibrary internal constructor(
 
     private val catalogLock = Mutex()
     val songs = catalog.observeSongs().map { entries -> entries.map(SongEntity::toSong) }
+
+    val playlists = collections.observePlaylists().map { it.map(PlaylistRecord::toPlaylist) }
+
+    suspend fun toggleFavorite(id: String): Boolean = catalogLock.withLock {
+        catalog.toggleFavorite(id, System.currentTimeMillis()) == 1
+    }
+
+    suspend fun preparePlaylistCover(uri: Uri): ByteArray = artwork.preparePlaylistCover(uri)
+
+    suspend fun createPlaylist(name: String, description: String, coverData: ByteArray?): String? {
+        val title = playlistTitle(name) ?: return null
+        return changeFiles {
+            val id = UUID.randomUUID().toString()
+            val now = System.currentTimeMillis()
+            val cover = coverData?.let { storePlaylistCover(id, it) }
+            try {
+                collections.insertPlaylist(PlaylistEntity(id, title, normalizedDescription(description), cover, now, now))
+            } catch (error: Exception) {
+                artwork.discard(cover)
+                throw error
+            }
+            id
+        }
+    }
+
+    suspend fun updatePlaylist(
+        id: String, name: String, description: String, coverData: ByteArray?, removeCover: Boolean
+    ): Boolean {
+        val title = playlistTitle(name) ?: return false
+        return changeFiles {
+            val previous = collections.findPlaylist(id) ?: return@changeFiles false
+            val cover = coverData?.let { storePlaylistCover(id, it) }
+            val replacement = cover ?: previous.coverFileName.takeUnless { removeCover }
+            try {
+                check(collections.updatePlaylist(previous.copy(
+                    title = title, descriptionText = normalizedDescription(description),
+                    coverFileName = replacement, updatedAt = System.currentTimeMillis()
+                )) == 1) { "Playlist was removed while editing" }
+            } catch (error: Exception) {
+                if (cover != previous.coverFileName) artwork.discard(cover)
+                throw error
+            }
+            if (replacement != previous.coverFileName) artwork.discard(previous.coverFileName)
+            true
+        }
+    }
+
+    suspend fun deletePlaylist(id: String): Boolean = changeFiles {
+        val playlist = collections.findPlaylist(id) ?: return@changeFiles false
+        if (collections.deletePlaylist(id) != 1) return@changeFiles false
+        artwork.discard(playlist.coverFileName)
+        true
+    }
+
+    suspend fun addSongs(playlistID: String, songIDs: List<String>): Boolean =
+        collections.addSongs(playlistID, songIDs, System.currentTimeMillis())
+
+    suspend fun removeSong(songID: String, playlistID: String): Boolean =
+        collections.removeSong(playlistID, songID, System.currentTimeMillis())
+
+    suspend fun delete(song: Song): Boolean = changeFiles {
+        val previous = catalog.findByID(song.id) ?: return@changeFiles false
+        if (!collections.deleteSong(song.id, System.currentTimeMillis())) return@changeFiles false
+        artwork.discard(previous.artworkFileName)
+        val uri = Uri.parse(previous.documentUri)
+        if (documents.hasReadAccess(uri)) attempt { documents.releaseReadAccess(uri) }
+        true
+    }
+
+    private suspend fun <T> changeFiles(block: suspend () -> T): T = withContext(Dispatchers.IO) {
+        catalogLock.withLock { withContext(NonCancellable) { block() } }
+    }
+
+    private fun storePlaylistCover(id: String, data: ByteArray): String =
+        artwork.store(id, data, edge = 1_200) ?: throw IOException("Invalid playlist cover")
 
     suspend fun snapshot(): List<Song> = catalog.snapshot().filter { it.isAvailable }.map(SongEntity::toSong)
 
@@ -161,7 +240,8 @@ class SongLibrary internal constructor(
             sourceFolderLabel = document.folder?.label,
             artworkFileName = flacArtwork ?: commonArtwork?.let { artwork.store(id, it) },
             metadataScanned = true,
-            contentSha256 = fingerprint
+            contentSha256 = fingerprint,
+            favoritedAt = existing?.favoritedAt
         )
     }
 

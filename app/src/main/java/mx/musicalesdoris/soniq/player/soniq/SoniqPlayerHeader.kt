@@ -49,6 +49,15 @@ internal fun SoniqPlayerHeader(theme: PlayerTheme, title: String, onDismiss: () 
 }
 
 internal enum class SoniqSymbol(val pathData: String, val filled: Boolean = false) {
+    Left("M15 5 L8 12 L15 19"),
+    Search("M15 15 L21 21 M17 10 A7 7 0 1 1 3 10 A7 7 0 1 1 17 10"),
+    Settings("M3 6 H8 M12 6 H21 M8 3 V9 M3 12 H15 M19 12 H21 M15 9 V15 M3 18 H6 M10 18 H21 M6 15 V21"),
+    MoreVertical("M12 4 V5 M12 11.5 V12.5 M12 19 V20"),
+    Grid("M3 3 H10 V10 H3 Z M14 3 H21 V10 H14 Z M3 14 H10 V21 H3 Z M14 14 H21 V21 H14 Z"),
+    Folder("M3 6 H10 L12 8 H21 V19 H3 Z"),
+    Photo("M3 4 H21 V20 H3 Z M3 17 L9 11 L13 15 L16 12 L21 17 M15 8 H16"),
+    Close("M6 6 L18 18 M18 6 L6 18"),
+    Plus("M12 4 V20 M4 12 H20"),
     Down("M6 9 L12 15 L18 9"),
     Right("M9 5 L16 12 L9 19"),
     Up("M6 15 L12 9 L18 15"),
@@ -61,6 +70,7 @@ internal enum class SoniqSymbol(val pathData: String, val filled: Boolean = fals
     RepeatOne("M4 10 V8 Q4 5 7 5 H20 M17 2 L20 5 L17 8 M20 14 V16 Q20 19 17 19 H4 M7 16 L4 19 L7 22 M11 11 L13 10 V15"),
     Output("M3 12 Q3 4 12 4 Q21 4 21 12 Q21 15 19 17 M5 17 Q3 15 3 12 M8 15 Q6 14 6 12 Q6 7 12 7 Q18 7 18 12 Q18 14 16 15 M7 21 L12 14 L17 21 Z"),
     Heart("M12 20 C9 18 3 14 3 9 C3 4 9 3 12 8 C15 3 21 4 21 9 C21 14 15 18 12 20 Z"),
+    HeartFilled("M12 20 C9 18 3 14 3 9 C3 4 9 3 12 8 C15 3 21 4 21 9 C21 14 15 18 12 20 Z", true),
     Queue("M3 6 H4 M8 6 H21 M3 12 H4 M8 12 H19 M3 18 H4 M8 18 H21"),
     More("M4 12 H5 M11.5 12 H12.5 M19 12 H20"),
     Wave("M4 10 V14 M8 6 V18 M12 3 V21 M16 7 V17 M20 10 V14"),

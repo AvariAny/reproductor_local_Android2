@@ -3,6 +3,7 @@ package mx.musicalesdoris.soniq.platform.storage
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import android.util.AtomicFile
 import android.util.LruCache
 import java.io.File
@@ -13,7 +14,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-internal class ArtworkFiles(context: Context) {
+internal class ArtworkFiles(private val context: Context) {
     private val directory = File(context.filesDir, "album_artwork")
     @OptIn(ExperimentalCoroutinesApi::class)
     private val decoding = Dispatchers.IO.limitedParallelism(2)
@@ -50,7 +51,7 @@ internal class ArtworkFiles(context: Context) {
         }
     }
 
-    fun store(songID: String, data: ByteArray): String? {
+    fun store(songID: String, data: ByteArray, edge: Int = 640): String? {
         if (data.isEmpty() || data.size > 12_000_000) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
@@ -62,7 +63,7 @@ internal class ArtworkFiles(context: Context) {
         val path = file(name) ?: return null
         if (path.isFile) return name
 
-        val sample = sampleSize(bounds.outWidth, bounds.outHeight, 640)
+        val sample = sampleSize(bounds.outWidth, bounds.outHeight, edge)
         val bitmap = BitmapFactory.decodeByteArray(
             data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample }
         ) ?: return null
@@ -80,6 +81,33 @@ internal class ArtworkFiles(context: Context) {
             return name
         } finally {
             bitmap.recycle()
+        }
+    }
+
+    suspend fun preparePlaylistCover(uri: Uri): ByteArray = withContext(decoding) {
+        val resolver = context.contentResolver
+        val results = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, results) }
+        if (results.outWidth !in 1..32_768 || results.outHeight !in 1..32_768) {
+            throw IOException("Invalid playlist cover")
+        }
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize(results.outWidth, results.outHeight, 1_200)
+        }
+        val decoded = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            ?: throw IOException("Playlist cover could not be opened")
+        val edge = maxOf(decoded.width, decoded.height)
+        val bitmap = if (edge <= 1_200) decoded else Bitmap.createScaledBitmap(
+            decoded, (decoded.width * 1_200 / edge).coerceAtLeast(1),
+            (decoded.height * 1_200 / edge).coerceAtLeast(1), true
+        )
+        try {
+            val bytes = java.io.ByteArrayOutputStream()
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 82, bytes)) throw IOException("Playlist cover encode failed")
+            bytes.toByteArray()
+        } finally {
+            if (bitmap !== decoded) bitmap.recycle()
+            decoded.recycle()
         }
     }
 

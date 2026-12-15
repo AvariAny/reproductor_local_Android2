@@ -8,16 +8,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import android.database.sqlite.SQLiteException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class LibraryViewModel(private val library: SongLibrary) : ViewModel() {
-    enum class ImportNotice { DUPLICATE, FAILED, RECOVERED, RECOVERY_FAILED, REFRESH_FAILED }
+    enum class ImportNotice { DUPLICATE, FAILED, RECOVERED, RECOVERY_FAILED, REFRESH_FAILED, COLLECTION_FAILED }
 
-    val catalog = library.songs.map(::CatalogSnapshot).flowOn(Dispatchers.Default)
+    val catalog = combine(library.songs, library.playlists) { songs, playlists ->
+        CatalogSnapshot(songs, playlists, prepareSections = true)
+    }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CatalogSnapshot(emptyList()))
     private val mutableRefreshing = MutableStateFlow(false)
     val refreshing = mutableRefreshing.asStateFlow()
@@ -61,6 +64,43 @@ class LibraryViewModel(private val library: SongLibrary) : ViewModel() {
                 mutableRefreshing.value = false
             }
         }
+    }
+
+    fun toggleFavorite(song: Song) = mutate { library.toggleFavorite(song.id) }
+    fun deleteSong(song: Song) = mutate { library.delete(song) }
+    fun deletePlaylist(id: String) = mutate { library.deletePlaylist(id) }
+    fun addSongs(playlistID: String, ids: List<String>) = mutate { library.addSongs(playlistID, ids) }
+    fun removeSong(playlistID: String, songID: String) = mutate { library.removeSong(songID, playlistID) }
+
+    suspend fun preparePlaylistCover(uri: Uri): ByteArray = library.preparePlaylistCover(uri)
+
+    fun savePlaylist(
+        id: String?, title: String, description: String, cover: ByteArray?, removeCover: Boolean,
+        done: (Boolean) -> Unit
+    ) {
+        viewModelScope.launch {
+            val saved = collectionChange {
+                if (id == null) library.createPlaylist(title, description, cover) != null
+                else library.updatePlaylist(id, title, description, cover, removeCover)
+            }
+            done(saved)
+        }
+    }
+
+    private fun mutate(operation: suspend () -> Boolean) {
+        viewModelScope.launch { collectionChange(operation) }
+    }
+
+    private suspend fun collectionChange(operation: suspend () -> Boolean): Boolean {
+        val success = try {
+            operation()
+        } catch (_: IOException) {
+            false
+        } catch (_: SQLiteException) {
+            false
+        }
+        if (!success) mutableNotice.value = ImportNotice.COLLECTION_FAILED
+        return success
     }
 
     fun dismissNotice() {

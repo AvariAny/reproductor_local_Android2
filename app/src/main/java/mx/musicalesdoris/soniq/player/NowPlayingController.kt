@@ -93,6 +93,8 @@ internal class NowPlayingController(
         controller.uid == Process.myUid() && controller.packageName == context.packageName
 
     companion object {
+        const val COLLECTION_IDS = "collectionIDs"
+        const val COLLECTION_SHUFFLE = "collectionShuffle"
         const val SONG_ID = "songID"
         const val TARGET_ID = "targetID"
         const val KEEP_QUEUE = "keepQueue"

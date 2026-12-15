@@ -36,7 +36,7 @@ class CatalogMigrationTest {
                 db.version = 1
             }
             val migrated = Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3).build()
+                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4).build()
             try {
                 val item = migrated.catalogDao().snapshot().single()
                 assertEquals("legacy", item.id)
@@ -51,4 +51,65 @@ class CatalogMigrationTest {
         } finally { context.deleteDatabase(name) }
         Unit
     }
+
+    @Test fun migratesVersionsTwoAndThreeWithArtworkMetadataAndSafProvenance() = runBlocking {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val tableKey = "$"+ "{TABLE_NAME}"
+        for (version in 2..3) {
+            val name = "s4-migration-$version-${UUID.randomUUID()}.db"
+            val path = context.getDatabasePath(name)
+            path.parentFile?.mkdirs()
+            val schema = instrumentation.context.assets.open(
+                "mx.musicalesdoris.soniq.platform.storage.SoniqDatabase/$version.json"
+            ).bufferedReader().use { JSONObject(it.readText()).getJSONObject("database") }
+            val entity = schema.getJSONArray("entities").getJSONObject(0)
+            try {
+                SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
+                    db.execSQL(entity.getString("createSql").replace(tableKey, "songs"))
+                    val indices = entity.getJSONArray("indices")
+                    for (index in 0 until indices.length()) {
+                        db.execSQL(indices.getJSONObject(index).getString("createSql").replace(tableKey, "songs"))
+                    }
+                    val queries = schema.getJSONArray("setupQueries")
+                    for (index in 0 until queries.length()) db.execSQL(queries.getString(index))
+                    db.execSQL("INSERT INTO songs (id, documentKey, documentUri, fileName, title, titleSource, " +
+                        "artistName, artistSource, duration, sizeBytes, importedAt, albumTitle, genreName, trackNumber, " +
+                        "sourceFolderKey, sourceFolderLabel, artworkFileName, isAvailable, metadataScanned) " +
+                        "VALUES ('stable-uuid', 'documents/primary:Music/song.flac', 'content://documents/legacy', " +
+                        "'song.flac', 'Canción', 'EMBEDDED', 'Dúo', 'EMBEDDED', 1999, 12000, 11, " +
+                        "'Un álbum', 'Fusión', 2, 'documents/primary:Music', 'Music', 'cover.jpg', 0, 1)")
+                    if (version == 3) db.execSQL("UPDATE songs SET contentSha256 = 'legacy-checksum'")
+                    db.version = version
+                }
+                Room.databaseBuilder(context, SoniqDatabase::class.java, name)
+                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4)
+                    .build().useDatabase { db ->
+                        val item = db.catalogDao().snapshot().single()
+                        assertEquals("stable-uuid", item.id)
+                        assertEquals("documents/primary:Music/song.flac", item.documentKey)
+                        assertEquals("content://documents/legacy", item.documentUri)
+                        assertEquals("Dúo", item.artistName)
+                        assertEquals("Fusión", item.genreName)
+                        assertEquals("Un álbum", item.albumTitle)
+                        assertEquals(2, item.trackNumber)
+                        assertEquals("Music", item.sourceFolderLabel)
+                        assertEquals("cover.jpg", item.artworkFileName)
+                        assertEquals(if (version == 3) "legacy-checksum" else null, item.contentSha256)
+                        assertFalse(item.isAvailable)
+                        assertNull(item.favoritedAt)
+                        db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+                    }
+            } finally {
+                context.deleteDatabase(name)
+            }
+        }
+    }
 }
+
+internal inline fun <T> SoniqDatabase.useDatabase(block: (SoniqDatabase) -> T): T =
+    try {
+        block(this)
+    } finally {
+        close()
+    }

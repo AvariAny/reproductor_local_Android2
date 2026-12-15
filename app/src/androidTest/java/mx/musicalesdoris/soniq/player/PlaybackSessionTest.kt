@@ -43,6 +43,45 @@ import org.junit.runner.RunWith
 class PlaybackSessionTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
+    @Test fun collectionsKeepServiceQueueWhenMembershipChanges() = withSession { controller, songs ->
+        assumeTrue(songs.size >= 3)
+        val library = AppContainer.from(context).library
+        val members = songs.take(3)
+        val listID = requireNotNull(library.createPlaylist("Prueba de cola Stage 4", "", null))
+        try {
+            assertTrue(library.addSongs(listID, members.map(Song::id)))
+            val titles = listOf("Favoritos", "Prueba de cola Stage 4", "Álbum", "Artista", "Género", "Carpeta")
+            for ((index, title) in titles.withIndex()) {
+                val order = if (index % 2 == 0) members else members.asReversed()
+                command(controller, NowPlayingController.selectCommand, Bundle().apply {
+                    putStringArrayList(NowPlayingController.COLLECTION_IDS, ArrayList(order.map(Song::id)))
+                    if (index != titles.lastIndex) putString(NowPlayingController.SONG_ID, order[1].id)
+                    putBoolean(NowPlayingController.COLLECTION_SHUFFLE, index == titles.lastIndex)
+                    putString(NowPlayingController.CONTEXT, title)
+                })
+                awaitPlayer(controller, title) {
+                    sessionExtras.getString(NowPlayingController.CONTEXT) == title &&
+                        sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == order.map(Song::id) &&
+                        if (index == titles.lastIndex) currentMediaItem?.mediaId in order.map(Song::id)
+                        else currentMediaItem?.mediaId == order[1].id
+                }
+                if (index == 1) {
+                    assertTrue(library.removeSong(order.last().id, listID))
+                    awaitPlayer(controller, "cola después de quitar miembro") {
+                        sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == order.map(Song::id)
+                    }
+                }
+            }
+            select(controller, songs.first(), contextTitle = "Canciones")
+            awaitPlayer(controller, "regreso a la biblioteca") {
+                sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == songs.map(Song::id)
+            }
+            onPlayer(controller) { pause(); shuffleModeEnabled = false }
+        } finally {
+            library.deletePlaylist(listID)
+        }
+    }
+
     @Test fun transportAndQueueUseTheSameSession() = withSession { controller, catalog ->
         val mp3 = catalog.single { it.title == "Tono MP3 SONIQ" }
         val flac = catalog.single { it.title == "Tono FLAC SONIQ" }
@@ -367,7 +406,8 @@ class PlaybackSessionTest {
         val mode = InstrumentationRegistry.getArguments().getString("soniqPositionSaf")
         assumeTrue("Requires the isolated SAF fixture", mode == "revoke")
         val song = catalog.single { it.title == "Horizonte FLAC" }
-        val position = 18_321L
+        val position = minOf(18_321L, requireNotNull(song.duration) / 2)
+        assertTrue(position > 0)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             select(controller, song)
             awaitPlayer(controller, "pista SAF antes de retirar el permiso") {

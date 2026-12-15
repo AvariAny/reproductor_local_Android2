@@ -1,38 +1,34 @@
 package mx.musicalesdoris.soniq.library.components.header
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.platform.ui.LibraryPill
+import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
-fun SoniqAppHeader(theme: PlayerTheme, importing: Boolean, onImport: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.app_name), color = theme.accent,
-                fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text(stringResource(R.string.songs), fontSize = 29.sp, fontWeight = FontWeight.Black,
-                color = theme.primaryText)
+internal fun SoniqAppHeader(
+    title: String, theme: PlayerTheme, onBack: (() -> Unit)?, settings: @Composable () -> Unit
+) {
+    Row(Modifier.fillMaxWidth()
+        .background(Brush.verticalGradient(listOf(theme.topGlow, Color(0xFFDEEDFC))))
+        .padding(start = 18.dp, end = 18.dp, top = if (onBack == null) 18.dp else 12.dp, bottom = 15.dp),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        if (onBack == null) {
+            Text(title, Modifier.weight(1f), fontSize = 27.sp, lineHeight = 32.sp, letterSpacing = (-0.8).sp,
+                fontWeight = FontWeight.Black, color = theme.primaryText)
+        } else {
+            LibraryPill(title, theme, height = 40.dp, icon = SoniqSymbol.Left, onClick = onBack)
         }
-        Button(onClick = onImport, enabled = !importing) {
-            Text(stringResource(if (importing) R.string.importing else R.string.import_audio))
-        }
+        settings()
     }
 }

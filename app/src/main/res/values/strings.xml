@@ -26,7 +26,6 @@
     <string name="no_search_results">No se encontraron canciones</string>
     <string name="search_results">Resultados</string>
     <string name="full_collection">Colección completa</string>
-    <string name="catalog_duration">Total %1$s</string>
     <string name="album_artwork">Portada de %1$s</string>
     <string name="open_player">Abrir reproductor</string>
     <string name="close_player">Cerrar reproductor</string>
@@ -59,7 +58,8 @@
     <string name="generic_audio_format">AUDIO</string>
     <string name="choose_audio_output">Elegir salida de audio</string>
     <string name="audio_output_unavailable">El selector de salida de audio no está disponible.</string>
-    <string name="favorite_unavailable">Favoritos aún no disponibles</string>
+    <string name="add_favorite">Agregar a favoritos</string>
+    <string name="remove_favorite">Quitar de favoritos</string>
     <string name="skip_backward">−15 s</string>
     <string name="skip_forward">+15 s</string>
     <plurals name="song_count">

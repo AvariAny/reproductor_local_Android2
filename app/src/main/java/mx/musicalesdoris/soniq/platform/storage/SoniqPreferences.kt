@@ -47,12 +47,12 @@ class SoniqPreferences(context: Context) {
     }
 
     @MainThread
-    internal fun savePlaybackSelection(id: String, contextTitle: String, positionMs: Long): Job {
+    internal fun savePlaybackSelection(id: String?, contextTitle: String, positionMs: Long): Job {
         // DataStore orders these edits. The app owns the write so removing the service cannot cancel it.
         val write = selectionScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 dataStore.edit {
-                    it[selectedSongKey] = id
+                    if (id == null) it.remove(selectedSongKey) else it[selectedSongKey] = id
                     it[playbackContextKey] = contextTitle
                     it[playbackPositionKey] = positionMs
                 }

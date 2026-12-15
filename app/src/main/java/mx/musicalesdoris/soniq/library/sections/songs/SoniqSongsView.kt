@@ -20,12 +20,13 @@ import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.library.components.song.SoniqSongRow
 import mx.musicalesdoris.soniq.library.sections.LibraryEmptySectionView
+import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
-fun SoniqSongsView(
+internal fun SoniqSongsView(
     catalog: CatalogSnapshot,
-    selectedSongID: String?,
+    actions: LibrarySongActions,
     theme: PlayerTheme,
     onSelect: (Song) -> Unit,
     modifier: Modifier = Modifier
@@ -37,7 +38,7 @@ fun SoniqSongsView(
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        item { SoniqLibraryStatsCard(catalog, theme) }
+        item { SoniqLibraryStatsCard(catalog) }
         item { SoniqSongSearchField(query, { query = it }) }
         if (songs.isEmpty()) {
             item {
@@ -47,7 +48,8 @@ fun SoniqSongsView(
         } else {
             item { SoniqCollectionHeading(songs.size, query.isNotBlank(), theme) }
             items(songs, key = Song::id) { song ->
-                SoniqSongRow(song, catalog.artworkCandidates(song), song.id == selectedSongID, theme) { onSelect(song) }
+                SoniqSongRow(song, catalog.artworkCandidates(song), song.id == actions.selectedSongID, theme,
+                    onFavorite = { actions.favorite(song) }, onDelete = { actions.delete(song) }) { onSelect(song) }
             }
         }
     }

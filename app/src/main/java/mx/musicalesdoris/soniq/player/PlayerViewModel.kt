@@ -22,6 +22,8 @@ class PlayerViewModel(private val connection: MediaSessionConnection) : ViewMode
 
     fun select(song: Song) = connection.select(song.id)
     fun select(song: Song, contextTitle: String) = connection.select(song.id, false, contextTitle)
+    fun playCollection(songs: List<Song>, startingWith: Song?, shuffled: Boolean, contextTitle: String) =
+        connection.playCollection(songs.map(Song::id), startingWith?.id, shuffled, contextTitle)
     fun selectQueued(song: Song) = connection.select(song.id, true, null)
     fun togglePlayback() = connection.togglePlayback()
     fun nextSong() = connection.nextSong()

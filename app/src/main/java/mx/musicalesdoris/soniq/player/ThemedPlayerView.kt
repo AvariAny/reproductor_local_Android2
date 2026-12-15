@@ -21,17 +21,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
+import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.player.soniq.SoniqPlayerView
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun ThemedPlayerView(
-    player: PlayerViewModel, catalog: CatalogSnapshot, theme: PlayerTheme, onImport: () -> Unit, onDismiss: () -> Unit
+    player: PlayerViewModel, catalog: CatalogSnapshot, theme: PlayerTheme, onImport: () -> Unit,
+    onFavorite: (Song) -> Unit, onDismiss: () -> Unit
 ) {
     PlayerSheet(theme, onDismiss) {
         when (theme.id) {
-            PlayerThemeID.soniq -> SoniqPlayerView(player, catalog, theme, onDismiss)
+            PlayerThemeID.soniq -> SoniqPlayerView(player, catalog, theme, onFavorite, onDismiss)
             PlayerThemeID.neon, PlayerThemeID.aurora -> PlayerView(player, catalog, theme, onImport, onDismiss)
         }
     }

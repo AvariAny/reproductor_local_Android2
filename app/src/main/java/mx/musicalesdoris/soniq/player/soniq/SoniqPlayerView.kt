@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
+import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.platform.AppContainer
 import mx.musicalesdoris.soniq.platform.media.AudioOutputAction
 import mx.musicalesdoris.soniq.player.PlaybackProgressSlider
@@ -44,7 +45,7 @@ import mx.musicalesdoris.soniq.player.playbackTimeString
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
-internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, theme: PlayerTheme, onDismiss: () -> Unit) {
+internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, theme: PlayerTheme, onFavorite: (Song) -> Unit, onDismiss: () -> Unit) {
     val playback by player.playback.collectAsStateWithLifecycle()
     val song = catalog.songs.firstOrNull { it.id == playback.selectedSongID }
     val artwork = song?.let(catalog::artworkCandidates).orEmpty()
@@ -90,9 +91,11 @@ internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, 
                 SoniqChromeButtonStyle(SoniqSymbol.Output, stringResource(R.string.choose_audio_output), theme.accent,
                     49.dp, 25.dp, colors = listOf(theme.surface, theme.topGlow), border = theme.border,
                     onClick = { outputFailed = !AudioOutputAction.open(context) })
-                SoniqChromeButtonStyle(SoniqSymbol.Heart, stringResource(R.string.favorite_unavailable), Color(0xFF1C9CE3),
-                    49.dp, 24.dp, enabled = false, colors = listOf(Color(0xFFCFF5FF), Color(0xFFCFF5FF)),
-                    border = Color(0xFF91D7EB), onClick = {})
+                val favorite = song?.isFavorite == true
+                SoniqChromeButtonStyle(if (favorite) SoniqSymbol.HeartFilled else SoniqSymbol.Heart,
+                    stringResource(if (favorite) R.string.remove_favorite else R.string.add_favorite), Color(0xFF1C9CE3),
+                    49.dp, 24.dp, enabled = song != null, colors = listOf(Color(0xFFCFF5FF), Color(0xFFCFF5FF)),
+                    border = Color(0xFF91D7EB), onClick = { song?.let(onFavorite) })
             }
             if (playback.failed || outputFailed) {
                 Text(stringResource(if (outputFailed) R.string.audio_output_unavailable else R.string.playback_error),

@@ -13,11 +13,28 @@ internal class PlaybackQueue(private val random: Random = Random.Default) {
         private set
 
     fun reset() {
+        clearSelection()
+        repeatsSong = false
+        shufflesSongs = false
+    }
+
+    fun clearSelection() {
         selectedSongID = null
         unavailableSelectionIndex = -1
         activeQueueIDs = null
-        repeatsSong = false
-        shufflesSongs = false
+    }
+
+    fun beginCollection(orderedIDs: List<String>, requestedID: String?, shuffled: Boolean): String? {
+        val available = catalog.toHashSet()
+        val members = orderedIDs.distinct().filter(available::contains)
+        val target = when {
+            requestedID != null -> requestedID.takeIf(members::contains)
+            shuffled -> members.randomOrNull(random)
+            else -> members.firstOrNull()
+        } ?: return null
+        activeQueueIDs = members
+        shufflesSongs = shuffled
+        return target
     }
 
     val ids: List<String> get() {

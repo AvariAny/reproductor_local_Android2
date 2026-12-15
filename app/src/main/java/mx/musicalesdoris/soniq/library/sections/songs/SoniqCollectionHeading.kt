@@ -11,6 +11,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
@@ -18,7 +19,7 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 fun SoniqCollectionHeading(count: Int, filtered: Boolean, theme: PlayerTheme) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(if (filtered) R.string.search_results else R.string.full_collection),
-            color = theme.primaryText, fontWeight = FontWeight.Bold)
-        Text(pluralStringResource(R.plurals.song_count, count, count), color = theme.accent)
+            color = theme.primaryText, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp)
+        Text(pluralStringResource(R.plurals.song_count, count, count), color = theme.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }

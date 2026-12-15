@@ -80,6 +80,19 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
             putBoolean(NowPlayingController.KEEP_QUEUE, preservingQueue)
             putString(NowPlayingController.CONTEXT, contextTitle)
         }
+        sendSelection(extras)
+    }
+
+    fun playCollection(ids: List<String>, startingID: String?, shuffled: Boolean, contextTitle: String) {
+        sendSelection(Bundle().apply {
+            putString(NowPlayingController.SONG_ID, startingID)
+            putStringArrayList(NowPlayingController.COLLECTION_IDS, ArrayList(ids))
+            putBoolean(NowPlayingController.COLLECTION_SHUFFLE, shuffled)
+            putString(NowPlayingController.CONTEXT, contextTitle)
+        })
+    }
+
+    private fun sendSelection(extras: Bundle) {
         if (controller == null && !mutablePlayback.value.disconnected) pendingSelection = extras
         else send(NowPlayingController.selectCommand, extras)
     }

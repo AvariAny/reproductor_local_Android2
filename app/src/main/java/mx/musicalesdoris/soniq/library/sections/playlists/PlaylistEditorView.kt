@@ -1,0 +1,73 @@
+package mx.musicalesdoris.soniq.library.sections.playlists
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.platform.ui.*
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import java.io.IOException
+
+@Composable
+internal fun PlaylistEditorView(library: LibraryViewModel, theme: PlayerTheme, playlist: Playlist?, onFinish: () -> Unit) {
+    var name by rememberSaveable(playlist?.id) { mutableStateOf(playlist?.title.orEmpty()) }
+    var details by rememberSaveable(playlist?.id) { mutableStateOf(playlist?.description.orEmpty()) }
+    var removed by rememberSaveable(playlist?.id) { mutableStateOf(false) }
+    var selectedPhoto by rememberSaveable(playlist?.id) { mutableStateOf<String?>(null) }
+    var photoRevision by rememberSaveable { mutableIntStateOf(0) }
+    var preview by remember(playlist?.id) { mutableStateOf<ByteArray?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            loading = true
+            selectedPhoto = uri.toString()
+            photoRevision++
+        }
+    }
+    LaunchedEffect(selectedPhoto, photoRevision) {
+        val uri = selectedPhoto ?: return@LaunchedEffect
+        loading = true
+        error = null
+        try {
+            preview = library.preparePlaylistCover(Uri.parse(uri))
+            removed = false
+        } catch (_: IOException) {
+            error = "No se pudo abrir la imagen."
+        } catch (_: SecurityException) {
+            error = "No se pudo acceder a la imagen."
+        } finally {
+            loading = false
+        }
+    }
+    SoniqPlaylistEditorView(
+        name = name, onName = { name = limitPlaylistTitle(it) }, details = details, onDetails = { details = it },
+        playlist = if (removed) playlist?.copy(coverFileName = null) else playlist,
+        preview = preview, loading = loading, error = error, theme = theme,
+        canSave = !loading && !saving && playlistTitle(name) != null, saving = saving,
+        onChooseImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onRemoveCover = {
+            selectedPhoto = null
+            preview = null
+            removed = true
+            error = null
+            loading = false
+        },
+        onCancel = onFinish, onSave = {
+            saving = true
+            error = null
+            library.savePlaylist(playlist?.id, name, details, preview, removed) { success ->
+                saving = false
+                if (success) onFinish() else error = "No se pudo guardar la lista."
+            }
+        }
+    )
+}

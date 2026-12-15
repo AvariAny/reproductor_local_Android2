@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,32 +37,33 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 internal val queueRowEndPadding = 5.dp
 
 @Composable
-fun SoniqSongRow(song: Song, artworkCandidates: List<String>, selected: Boolean, theme: PlayerTheme, onSelect: () -> Unit) {
+internal fun SoniqSongRow(
+    song: Song, artworkCandidates: List<String>, selected: Boolean, theme: PlayerTheme,
+    onFavorite: () -> Unit, onDelete: () -> Unit, destructiveActionTitle: String = "Quitar de la biblioteca",
+    onSelect: () -> Unit
+) {
     val shape = RoundedCornerShape(13.dp)
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape)
-            .background(if (selected) Color(0xFFF5FAFF) else theme.surface)
-            .then(if (selected) Modifier.border(1.dp, theme.border, shape) else Modifier)
+    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape)
+        .then(if (selected) Modifier.background(Brush.verticalGradient(listOf(Color(0xFFF5FAFF), Color(0xFFD6EBFF))))
+            .border(1.dp, theme.border, shape) else Modifier)
+        .padding(horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f).heightIn(min = 60.dp)
             .soniqClickable(role = Role.Button, shape = shape, focusColor = theme.accent,
                 onClickLabel = stringResource(if (song.isAvailable) R.string.play_song else R.string.restore_song, song.title),
                 onClick = onSelect)
-            .semantics { this.selected = selected }
-            .padding(horizontal = 9.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SoniqSongArtwork(song, artworkCandidates)
-        Column(Modifier.weight(1f)) {
-            Text(song.title, color = if (selected) theme.accent else theme.primaryText,
-                fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-            Text(song.artistName ?: stringResource(R.string.unknown_artist),
-                color = theme.secondaryText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!song.isAvailable) {
-                Text(stringResource(R.string.unavailable_song), color = theme.accent, fontSize = 12.sp)
+            .semantics { this.selected = selected }.padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+            SoniqSongArtwork(song, artworkCandidates)
+            Column(Modifier.weight(1f)) {
+                Text(song.title, color = if (selected) theme.accent else theme.primaryText,
+                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(song.artistName ?: stringResource(R.string.unknown_artist),
+                    color = theme.secondaryText, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (!song.isAvailable) Text(stringResource(R.string.unavailable_song), color = theme.accent, fontSize = 11.sp)
             }
+            Text(song.displayDuration, color = theme.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 10.sp, lineHeight = 13.sp)
         }
-        Text(song.displayDuration, color = theme.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+        SongRowActions(song, theme, onFavorite, onDelete, destructiveActionTitle)
     }
 }
 

@@ -67,4 +67,31 @@ class PlaybackQueueTest {
         assertTrue(playback.select("d", preservingQueue = true))
         assertEquals(listOf("a", "d"), playback.ids)
     }
+
+    @Test fun collectionStartsAtRequestedTrackAndKeepsItsSnapshot() {
+        val queue = PlaybackQueue()
+        queue.updateCatalog(listOf("a", "b", "c", "d"))
+        val members = mutableListOf("c", "missing", "b", "c", "a")
+        val target = requireNotNull(queue.beginCollection(members, "b", false))
+        assertEquals("b", target)
+        assertTrue(queue.select(target, preservingQueue = true))
+        members.remove("a")
+        members.add("d")
+        queue.updateCatalog(listOf("a", "b", "c", "d"))
+        assertEquals(listOf("c", "b", "a"), queue.ids)
+        assertEquals("a", queue.nextSong())
+        assertNull(queue.beginCollection(members, "z", true))
+        assertEquals(listOf("c", "b", "a"), queue.ids)
+    }
+
+    @Test fun shufflingCollectionUsesMembersAndRegularSelectionRestoresLibrary() {
+        val queue = PlaybackQueue()
+        queue.updateCatalog(listOf("outside", "b", "c"))
+        val target = requireNotNull(queue.beginCollection(listOf("c", "b"), null, true))
+        assertTrue(queue.select(target, preservingQueue = true))
+        assertTrue(queue.shufflesSongs)
+        assertTrue(queue.nextSong() in listOf("b", "c") - target)
+        assertTrue(queue.select("outside", preservingQueue = false))
+        assertEquals(listOf("outside", "b", "c"), queue.ids)
+    }
 }

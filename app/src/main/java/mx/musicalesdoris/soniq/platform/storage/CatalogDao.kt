@@ -30,6 +30,9 @@ interface CatalogDao {
     @Update
     suspend fun update(song: SongEntity): Int
 
+    @Query("UPDATE songs SET favoritedAt = CASE WHEN favoritedAt IS NULL THEN :at ELSE NULL END WHERE id = :id")
+    suspend fun toggleFavorite(id: String, at: Long): Int
+
     @Query("UPDATE songs SET isAvailable = :available WHERE id = :songID AND isAvailable != :available")
     suspend fun updateAvailability(songID: String, available: Boolean)
 }

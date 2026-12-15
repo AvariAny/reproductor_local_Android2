@@ -1,0 +1,45 @@
+package mx.musicalesdoris.soniq.library.components.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import mx.musicalesdoris.soniq.library.LibrarySection
+import mx.musicalesdoris.soniq.platform.ui.soniqClickable
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+
+@Composable
+internal fun SoniqSectionNavigation(selection: LibrarySection, theme: PlayerTheme, scrollState: ScrollState, onSelect: (LibrarySection) -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFDEEDFC), Color(0xFFC7E0F7))))
+        .horizontalScroll(scrollState).padding(start = 8.dp, end = 8.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        LibrarySection.entries.forEach { section ->
+            val active = selection == section
+            val highlight = if (active) Modifier.background(Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.35f))))
+                .border(1.dp, theme.border, shape) else Modifier
+            Box(Modifier.height(42.dp).clip(shape).then(highlight)
+                .soniqClickable(role = Role.Tab, shape = shape, focusColor = theme.accent, onClick = { onSelect(section) })
+                .semantics { selected = active }.padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
+                Text(section.title, color = if (active) theme.primaryText else theme.secondaryText,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp)
+            }
+        }
+    }
+}

@@ -30,6 +30,8 @@ import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.platform.AppContainer
 import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.AFTER
+import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.COLLECTION_IDS
+import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.COLLECTION_SHUFFLE
 import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.CONTEXT
 import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.KEEP_QUEUE
 import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.QUEUE_IDS
@@ -116,6 +118,8 @@ class AudioPlayerService : MediaSessionService() {
             app.library.songs.collect { songs ->
                 val available = songs.filter(Song::isAvailable)
                 updateCatalog(available)
+                val selectedID = queue.selectedSongID
+                if (selectedID != null && songs.none { it.id == selectedID }) replaceDeletedSelection()
                 publishQueue()
                 val selected = catalog[queue.selectedSongID]
                 if (selected != null) publishMetadata(selected)
@@ -150,15 +154,19 @@ class AudioPlayerService : MediaSessionService() {
     }
 
     private fun select(args: Bundle): ListenableFuture<SessionResult> {
-        val id = args.getString(SONG_ID) ?: return result(false)
-        val preservingQueue = args.getBoolean(KEEP_QUEUE)
+        val id = args.getString(SONG_ID)
+        val collection = args.getStringArrayList(COLLECTION_IDS)
+        if (collection == null && id == null) return result(false)
+        val preservingQueue = collection != null || args.getBoolean(KEEP_QUEUE)
         val future = SettableFuture.create<SessionResult>()
         val revision = ++selectionRevision
         scope.launch {
             val songs = app.library.snapshot()
             val status = if (revision != selectionRevision) SessionError.INFO_CANCELLED else {
                 updateCatalog(songs)
-                if (selectFromCatalog(id, preservingQueue, autoplay = true, args.getString(CONTEXT))) {
+                val target = if (collection == null) id else
+                    queue.beginCollection(collection, id, args.getBoolean(COLLECTION_SHUFFLE))
+                if (target != null && selectFromCatalog(target, preservingQueue, autoplay = true, args.getString(CONTEXT))) {
                     SessionResult.RESULT_SUCCESS
                 } else SessionError.ERROR_BAD_VALUE
             }
@@ -167,6 +175,24 @@ class AudioPlayerService : MediaSessionService() {
             if (error != null) future.set(SessionResult(SessionError.ERROR_UNKNOWN))
         }
         return future
+    }
+
+    private fun replaceDeletedSelection() {
+        val replacement = queue.ids.firstOrNull { it in catalog } ?: catalog.keys.firstOrNull()
+        val title = getString(R.string.songs)
+        if (replacement != null) {
+            selectFromCatalog(replacement, preservingQueue = false, autoplay = false, contextTitle = title)
+        } else {
+            checkpointsEnabled = false
+            unvalidatedStartMs = null
+            metadataJob?.cancel()
+            externalMetadata = null
+            queue.clearSelection()
+            playbackContextTitle = title
+            player.pause()
+            player.clearMediaItems()
+            app.preferences.savePlaybackSelection(null, title, 0L)
+        }
     }
 
     private fun updateCatalog(songs: List<Song>) {

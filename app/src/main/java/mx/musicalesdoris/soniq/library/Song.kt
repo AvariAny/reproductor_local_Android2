@@ -21,8 +21,11 @@ data class Song(
     val trackNumber: Int?,
     val sourceFolder: FolderSource?,
     val artworkFileName: String?,
-    val isAvailable: Boolean
+    val isAvailable: Boolean,
+    val favoritedAt: Long? = null
 ) {
+    val isFavorite: Boolean get() = favoritedAt != null
+
     val fileFormat: String
         get() = fileName.substringAfterLast('.', "").uppercase(Locale.ROOT).ifBlank { "AUDIO" }
 
