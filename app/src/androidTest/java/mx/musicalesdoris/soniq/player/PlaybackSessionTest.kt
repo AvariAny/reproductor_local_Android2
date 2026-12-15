@@ -1,6 +1,8 @@
 package mx.musicalesdoris.soniq.player
 
+import android.app.ActivityManager
 import android.content.ComponentName
+import android.content.Intent
 import android.graphics.Rect
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -210,6 +212,206 @@ class PlaybackSessionTest {
         }
     }
 
+    @Test fun restoresPositionAfterRemovingTask() = withSession { controller, catalog ->
+        val song = catalog.single { it.title == "Tono FLAC SONIQ" }
+        val position = 12_347L
+        val title = "Contexto de prueba"
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            select(controller, song, contextTitle = title)
+            awaitPlayer(controller, "FLAC antes de retirar la tarea") {
+                currentMediaItem?.mediaId == song.id && isPlaying
+            }
+            onPlayer(controller) { pause(); seekTo(position) }
+            awaitPosition(controller, position)
+            scenario.onActivity { it.finishAndRemoveTask() }
+            awaitPlayer(controller, "sesión cerrada al retirar la tarea") { !isConnected }
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            withController { restored ->
+                awaitPlayer(restored, "misma pista, posición exacta y contexto en pausa") {
+                    currentMediaItem?.mediaId == song.id && playbackState == Player.STATE_READY &&
+                        !playWhenReady && !isPlaying && currentPosition == position &&
+                        sessionExtras.getString(NowPlayingController.CONTEXT) == title
+                }
+                bounds("0:12")
+                tap(bounds(context.getString(mx.musicalesdoris.soniq.R.string.open_player)))
+                bounds("0:12")
+                onPlayer(restored) { play() }
+                awaitPlayer(restored, "Play continúa desde la posición restaurada") {
+                    isPlaying && currentPosition >= position && currentPosition < position + 2_000
+                }
+                onPlayer(restored) { pause() }
+            }
+        }
+    }
+
+    @Test fun restoresPlayingAndImmediateSeekAcrossFormats() = withSession { controller, catalog ->
+        val mp3 = catalog.single { it.title == "Tono MP3 SONIQ" }
+        val m4a = catalog.single { it.title == "Tono M4A SONIQ" }
+        val nearEnd = 87_654L
+        val activePosition = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            select(controller, mp3)
+            awaitPlayer(controller, "MP3 listo") { currentMediaItem?.mediaId == mp3.id && isPlaying }
+            onPlayer(controller) { seekTo(16_234) }
+            awaitPlayer(controller, "MP3 avanza desde el salto") { isPlaying && currentPosition >= 16_234 }
+            val before = onPlayer(controller) { currentPosition }
+            removeTask(scenario, controller)
+            // The controller projects a position while playing. The service saves the engine's position.
+            val saved = withContext(Dispatchers.Main) { AppContainer.from(context).preferences.restorePlaybackSelection() }
+            assertEquals(mp3.id, saved.songID)
+            assertTrue(
+                "posición de cierre: " + before + " ms en el cliente, " + saved.positionMs + " ms guardados",
+                saved.positionMs in (before - 500)..(before + 1_500)
+            )
+            saved.positionMs
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            withController { restored ->
+                awaitRestoredPosition(restored, mp3, activePosition)
+                select(restored, m4a)
+                awaitPlayer(restored, "M4A listo") { currentMediaItem?.mediaId == m4a.id && isPlaying }
+                onPlayer(restored) { pause() }
+                scenario.onActivity {
+                    restored.seekTo(nearEnd)
+                    it.finishAndRemoveTask()
+                }
+                awaitPlayer(restored, "tarea retirada inmediatamente después del salto") { !isConnected }
+            }
+        }
+
+        repeat(2) {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                withController { restored -> awaitRestoredPosition(restored, m4a, nearEnd) }
+                scenario.onActivity { it.finishAndRemoveTask() }
+                awaitServiceStopped()
+            }
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            withController { current ->
+                awaitRestoredPosition(current, m4a, nearEnd)
+                select(current, mp3)
+                scenario.onActivity { it.finishAndRemoveTask() }
+            }
+            awaitServiceStopped()
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            withController { restored ->
+                awaitPlayer(restored, "la nueva pista no hereda los 87 654 ms") {
+                    currentMediaItem?.mediaId == mp3.id && playbackState == Player.STATE_READY &&
+                        !playWhenReady && currentPosition in 0..1_500
+                }
+            }
+        }
+    }
+
+    @Test fun naturalEndRestoresAtTheBeginning() = withSession { controller, catalog ->
+        val short = catalog.single { it.title == "Carátula secundaria" }
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            select(controller, short)
+            command(controller, NowPlayingController.clearCommand)
+            awaitPlayer(controller, "fin natural de la última pista") {
+                currentMediaItem?.mediaId == short.id && playbackState == Player.STATE_ENDED && !playWhenReady
+            }
+            removeTask(scenario, controller)
+        }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            withController { restored ->
+                awaitRestoredPosition(restored, short, 0L)
+                onPlayer(restored) { play() }
+                awaitPlayer(restored, "la pista terminada se puede volver a reproducir") { isPlaying }
+            }
+        }
+    }
+
+    @Test fun playbackCheckpointsAdvanceWithoutUserInput() = withSession { controller, catalog ->
+        val song = catalog.single { it.title == "Tono MP3 SONIQ" }
+        select(controller, song)
+        awaitPlayer(controller, "MP3 activo para comprobar el guardado periódico") {
+            currentMediaItem?.mediaId == song.id && isPlaying
+        }
+        onPlayer(controller) { seekTo(20_000) }
+        val preferences = AppContainer.from(context).preferences
+        awaitPlayer(controller, "avance durante el intervalo de guardado") { isPlaying && currentPosition >= 25_500 }
+        val saved = withContext(Dispatchers.Main) { preferences.restorePlaybackSelection() }
+        assertEquals(song.id, saved.songID)
+        assertTrue("posición persistida periódicamente", saved.positionMs >= 24_000)
+        onPlayer(controller) { pause() }
+    }
+
+    @Test fun restoresAfterAndroidRestart() = withSession { controller, catalog ->
+        val phase = InstrumentationRegistry.getArguments().getString("soniqRebootPhase")
+        assumeTrue("Requires a reboot of the isolated emulator between phases", phase == "write" || phase == "verify")
+        val song = catalog.single { it.title == "Tono M4A SONIQ" }
+        val position = 21_543L
+
+        if (phase == "write") {
+            select(controller, song)
+            awaitPlayer(controller, "M4A antes del reinicio") { currentMediaItem?.mediaId == song.id && isPlaying }
+            onPlayer(controller) { pause(); seekTo(position) }
+            awaitPosition(controller, position)
+            val preferences = AppContainer.from(context).preferences
+            val saved = withContext(Dispatchers.Main) { preferences.restorePlaybackSelection() }
+            assertEquals(song.id, saved.songID)
+            assertEquals(position, saved.positionMs)
+        } else {
+            awaitRestoredPosition(controller, song, position)
+        }
+    }
+
+    @Test fun unavailableTrackDoesNotDonateItsPosition() = withSession { controller, catalog ->
+        val mode = InstrumentationRegistry.getArguments().getString("soniqPositionSaf")
+        assumeTrue("Requires the isolated SAF fixture", mode == "revoke")
+        val song = catalog.single { it.title == "Horizonte FLAC" }
+        val position = 18_321L
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            select(controller, song)
+            awaitPlayer(controller, "pista SAF antes de retirar el permiso") {
+                currentMediaItem?.mediaId == song.id && isPlaying
+            }
+            onPlayer(controller) { pause(); seekTo(position) }
+            awaitPosition(controller, position)
+            removeTask(scenario, controller)
+        }
+
+        context.contentResolver.releasePersistableUriPermission(song.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        AppContainer.from(context).library.refreshCatalog(forceMetadata = false)
+        ActivityScenario.launch(MainActivity::class.java).use {
+            withController { restored ->
+                awaitPlayer(restored, "el reemplazo disponible se prepara desde cero") {
+                    currentMediaItem?.mediaId?.let { it != song.id } == true &&
+                        playbackState == Player.STATE_READY && !playWhenReady && currentPosition == 0L
+                }
+                bounds("Horizonte FLAC")
+            }
+        }
+    }
+
+    private suspend fun removeTask(scenario: ActivityScenario<MainActivity>, controller: MediaController) {
+        scenario.onActivity { it.finishAndRemoveTask() }
+        awaitPlayer(controller, "sesión cerrada al retirar la tarea") { !isConnected }
+    }
+
+    @Suppress("DEPRECATION") // Android still exposes this app's own services.
+    private suspend fun awaitServiceStopped() {
+        val manager = context.getSystemService(ActivityManager::class.java)
+        kotlinx.coroutines.withTimeout(8_000) {
+            while (manager.getRunningServices(Int.MAX_VALUE).any { it.service.className == AudioPlayerService::class.java.name }) {
+                delay(50)
+            }
+        }
+    }
+
+    private suspend fun awaitRestoredPosition(controller: MediaController, song: Song, positionMs: Long) =
+        awaitPlayer(controller, "posición guardada de " + song.title + " en pausa") {
+            currentMediaItem?.mediaId == song.id && playbackState == Player.STATE_READY &&
+                !playWhenReady && !isPlaying && currentPosition == positionMs
+        }
+
     private suspend fun handle(song: Song): Rect =
         bounds(context.getString(mx.musicalesdoris.soniq.R.string.reorder_song, song.title))
 
@@ -280,19 +482,26 @@ class PlaybackSessionTest {
     private fun withSession(block: suspend (MediaController, List<Song>) -> Unit) = runBlocking {
         assumeTrue("Requires the isolated catalog", InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
         val songs = AppContainer.from(context).library.snapshot()
+        withController { block(it, songs) }
+    }
+
+    private suspend fun withController(block: suspend (MediaController) -> Unit) {
         val token = SessionToken(context, ComponentName(context, AudioPlayerService::class.java))
         val future = MediaController.Builder(context, token).buildAsync()
         try {
-            block(future.get(15, TimeUnit.SECONDS), songs)
+            block(future.get(15, TimeUnit.SECONDS))
         } finally {
             withContext(Dispatchers.Main) { MediaController.releaseFuture(future) }
         }
     }
 
-    private suspend fun select(controller: MediaController, song: Song, keepingQueue: Boolean = false) {
+    private suspend fun select(
+        controller: MediaController, song: Song, keepingQueue: Boolean = false, contextTitle: String? = null
+    ) {
         command(controller, NowPlayingController.selectCommand, Bundle().apply {
             putString(NowPlayingController.SONG_ID, song.id)
             putBoolean(NowPlayingController.KEEP_QUEUE, keepingQueue)
+            putString(NowPlayingController.CONTEXT, contextTitle)
         })
     }
 
@@ -312,7 +521,8 @@ class PlaybackSessionTest {
         val diagnostic = onPlayer(controller) {
             "track=" + currentMediaItem?.mediaId + ", state=" + playbackState + ", position=" + currentPosition +
                 ", playing=" + isPlaying + ", requested=" + playWhenReady + ", error=" + playerError +
-                ", queue=" + sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)
+                ", queue=" + sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) +
+                ", contexto=" + sessionExtras.getString(NowPlayingController.CONTEXT)
         }
         assertTrue(message + ": " + diagnostic, matched == true)
     }

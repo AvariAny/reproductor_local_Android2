@@ -22,6 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
@@ -49,6 +51,9 @@ class AudioPlayerService : MediaSessionService() {
     private var metadataJob: Job? = null
     private var externalMetadata: ExternalMetadata? = null
     private var lastPublishedQueue: Pair<List<String>, String>? = null
+    private var checkpointJob: Job? = null
+    private var checkpointsEnabled = false
+    private var unvalidatedStartMs: Long? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -63,10 +68,40 @@ class AudioPlayerService : MediaSessionService() {
 
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED && player.playWhenReady) {
-                    scope.launch(Dispatchers.Main) {
-                        if (player.playbackState == Player.STATE_ENDED && player.playWhenReady) handleSongEnd()
+                if (playbackState == Player.STATE_ENDED) {
+                    checkpointPlayback()
+                    if (player.playWhenReady) {
+                        scope.launch(Dispatchers.Main) {
+                            if (player.playbackState == Player.STATE_ENDED && player.playWhenReady) handleSongEnd()
+                        }
                     }
+                }
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady) checkpointPlayback()
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int
+            ) {
+                if (unvalidatedStartMs == null &&
+                    (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT)
+                ) checkpointPlayback()
+            }
+
+            override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) {
+                    validateRestoredPosition()
+                }
+                if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+                    checkpointJob?.cancel()
+                    checkpointJob = if (player.isPlaying) scope.launch {
+                        while (isActive) {
+                            delay(PLAYBACK_CHECKPOINT_INTERVAL_MS)
+                            if (player.isPlaying) checkpointPlayback()
+                        }
+                    } else null
                 }
             }
 
@@ -101,9 +136,14 @@ class AudioPlayerService : MediaSessionService() {
             if (session === opened && selectionRevision == revision) {
                 playbackContextTitle = restored.contextTitle ?: getString(R.string.songs)
                 updateCatalog(songs)
-                val selected = songs.firstOrNull { it.id == restored.songID } ?: songs.firstOrNull()
-                if (selected != null) selectFromCatalog(selected.id, preservingQueue = false, autoplay = false)
-                else publishQueue()
+                val savedSong = songs.firstOrNull { it.id == restored.songID }
+                val selected = savedSong ?: songs.firstOrNull()
+                if (selected != null) {
+                    selectFromCatalog(
+                        selected.id, preservingQueue = false, autoplay = false,
+                        restorePositionMs = if (savedSong != null) restored.positionMs else 0L
+                    )
+                } else publishQueue()
             }
         }
         return opened
@@ -138,19 +178,46 @@ class AudioPlayerService : MediaSessionService() {
         id: String,
         preservingQueue: Boolean,
         autoplay: Boolean,
-        contextTitle: String? = null
+        contextTitle: String? = null,
+        restorePositionMs: Long? = null
     ): Boolean {
         val song = catalog[id] ?: return false
         if (!queue.select(id, preservingQueue)) return false
         if (contextTitle != null) playbackContextTitle = contextTitle
         externalMetadata = null
+        checkpointsEnabled = false
+        unvalidatedStartMs = restorePositionMs?.takeIf { it > 0 }
         player.playWhenReady = autoplay
-        player.setMediaItem(nowPlaying.mediaItem(song), 0)
+        player.setMediaItem(nowPlaying.mediaItem(song), restorePositionMs ?: 0L)
         player.prepare()
+        checkpointsEnabled = true
+        if (restorePositionMs == null) checkpointPlayback()
+        else validateRestoredPosition()
         publishQueue()
         publishMetadata(song)
-        app.preferences.savePlaybackSelection(id, playbackContextTitle)
         return true
+    }
+
+    private fun validateRestoredPosition() {
+        if (!checkpointsEnabled) return
+        val initial = unvalidatedStartMs ?: return
+        val duration = player.duration.takeIf { it > 0 } ?: return
+        unvalidatedStartMs = null
+        if (initial >= duration) {
+            player.seekTo(0)
+            checkpointPlayback()
+        }
+    }
+
+    private fun checkpointPlayback(): Job? {
+        if (!checkpointsEnabled || player.playerError != null) return null
+        val id = queue.selectedSongID ?: return null
+        if (id != player.currentMediaItem?.mediaId) return null
+        val position = (unvalidatedStartMs ?: player.currentPosition).coerceAtLeast(0)
+        val duration = player.duration
+        val resumeAt = if (player.playbackState == Player.STATE_ENDED || duration > 0 && position >= duration) 0L
+            else position
+        return app.preferences.savePlaybackSelection(id, playbackContextTitle, resumeAt)
     }
 
     private fun publishMetadata(song: Song) {
@@ -206,6 +273,7 @@ class AudioPlayerService : MediaSessionService() {
         if (queue.selectedSongID == null) return
         val previous = queue.previousSong(player.currentPosition)
         if (previous == null || !selectFromCatalog(previous, preservingQueue = true, autoplay = true)) {
+            unvalidatedStartMs = null
             player.seekTo(0)
         }
     }
@@ -220,14 +288,23 @@ class AudioPlayerService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        if (session == null) return
+        val finalWrite = checkpointPlayback()
+        checkpointsEnabled = false
+        unvalidatedStartMs = null
+        checkpointJob?.cancel()
         selectionRevision++
         metadataJob?.cancel()
         externalMetadata = null
-        pauseAllPlayersAndStopSelf()
+        player.pause()
         closeSession()
         player.clearMediaItems()
         queue.reset()
         lastPublishedQueue = null
+        scope.launch {
+            finalWrite?.join()
+            if (session == null) stopSelf()
+        }
     }
 
     private fun closeSession() {
@@ -242,6 +319,8 @@ class AudioPlayerService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        checkpointPlayback()
+        checkpointsEnabled = false
         scope.cancel()
         closeSession()
         player.release()
@@ -289,7 +368,10 @@ class AudioPlayerService : MediaSessionService() {
             when (seekCommand) {
                 Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> previousSong()
                 Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> nextSong()
-                else -> return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
+                else -> {
+                    unvalidatedStartMs = null
+                    return super.handleSeek(mediaItemIndex, positionMs, seekCommand)
+                }
             }
             return Futures.immediateVoidFuture()
         }
@@ -302,4 +384,8 @@ class AudioPlayerService : MediaSessionService() {
 
     private fun result(success: Boolean): ListenableFuture<SessionResult> =
         Futures.immediateFuture(SessionResult(if (success) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
+
+    companion object {
+        private const val PLAYBACK_CHECKPOINT_INTERVAL_MS = 5_000L
+    }
 }
