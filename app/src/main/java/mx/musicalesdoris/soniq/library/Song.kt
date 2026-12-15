@@ -3,7 +3,7 @@ package mx.musicalesdoris.soniq.library
 import android.net.Uri
 import java.util.Locale
 
-enum class MetadataSource { EMBEDDED, FILE_NAME }
+enum class MetadataSource { EMBEDDED, FILE_NAME, FLAC }
 
 data class Song(
     val id: String,
@@ -14,7 +14,14 @@ data class Song(
     val artistName: String?,
     val artistSource: MetadataSource?,
     val duration: Long?,
-    val sizeBytes: Long?
+    val sizeBytes: Long?,
+    val importedAt: Long,
+    val albumTitle: String?,
+    val genreName: String?,
+    val trackNumber: Int?,
+    val sourceFolder: FolderSource?,
+    val artworkFileName: String?,
+    val isAvailable: Boolean
 ) {
     val fileFormat: String
         get() = fileName.substringAfterLast('.', "").uppercase(Locale.ROOT).ifBlank { "AUDIO" }

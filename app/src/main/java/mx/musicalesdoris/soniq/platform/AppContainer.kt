@@ -5,15 +5,17 @@ import androidx.room.Room
 import mx.musicalesdoris.soniq.library.SongLibrary
 import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
 import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
+import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 import mx.musicalesdoris.soniq.platform.storage.SoniqPreferences
 import mx.musicalesdoris.soniq.themes.ThemeStore
 
 class AppContainer private constructor(context: Context) {
-    private val database = Room.databaseBuilder(context, SoniqDatabase::class.java, "soniq.db").build()
+    private val database = Room.databaseBuilder(context, SoniqDatabase::class.java, "soniq.db")
+        .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3).build()
     val preferences = SoniqPreferences(context)
     val themes = ThemeStore(preferences)
-    val library = SongLibrary(database.catalogDao(), AudioDocumentAccess(context), AudioMetadataAccess(context))
+    val library = SongLibrary(database.catalogDao(), AudioDocumentAccess(context), AudioMetadataAccess(context), ArtworkFiles(context))
 
     companion object {
         @Volatile private var instance: AppContainer? = null

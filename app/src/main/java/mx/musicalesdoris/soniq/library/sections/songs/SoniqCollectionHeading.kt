@@ -1,0 +1,24 @@
+package mx.musicalesdoris.soniq.library.sections.songs
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+
+@Composable
+fun SoniqCollectionHeading(count: Int, filtered: Boolean, theme: PlayerTheme) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(stringResource(if (filtered) R.string.search_results else R.string.full_collection),
+            color = theme.primaryText, fontWeight = FontWeight.Bold)
+        Text(pluralStringResource(R.plurals.song_count, count, count), color = theme.accent)
+    }
+}

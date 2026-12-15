@@ -1,6 +1,6 @@
 # Paridad iOS–Android de SONIQ
 
-Referencia estática del commit `35552f75e306ffefc939609d7c697998f6716a61`. El inventario se obtuvo de los archivos reales, se contrastó con el árbol de trabajo y se cruzó con la auditoría Swift. Los destinos se aprobaron en etapa 0. La columna de estado identifica el alcance implementado en etapa 1. [Informe y pruebas](STAGE_1_REPORT.md).
+Referencia estática del commit `35552f75e306ffefc939609d7c697998f6716a61`. El inventario se obtuvo de los archivos reales, se contrastó con el árbol de trabajo y se cruzó con la auditoría Swift. Los destinos se aprobaron en etapa 0. La columna de estado identifica el alcance implementado. En la etapa 2 hay 23 equivalentes Swift implementados y 10 auxiliares de producción. [Etapa 1](STAGE_1_REPORT.md) · [Etapa 2](STAGE_2_REPORT.md).
 
 ## Comparación de árboles
 
@@ -35,7 +35,7 @@ Los 141 archivos del árbol iOS incluyen 13 archivos de recursos, documentación
 |---|---|---|---|
 | MVVM ligero y navegación | Raíz SwiftUI, objetos compartidos, selector superior y modales | MainActivity y ContentView. ViewModels ligeros, stores compartidos y navegación por ID. Atrás e insets propios de Android | 1, 4, 5 |
 | Selección múltiple de audio | File importer, alcance de seguridad y bookmarks | SAF de archivos y lectura persistente donde el proveedor la autorice. URI de contenido en lugar de rutas de sandbox. [SAF](https://developer.android.com/training/data-storage/shared/documents-files) | 1 |
-| Referencias y disponibilidad | No disponible si falta permiso o archivo. Deduplicación por ruta resoluble | Identidad por proveedor y documento, con URI como respaldo. Mantener IDs y relaciones aunque el acceso falle. Las reglas de movilidad dependen del proveedor | 2 |
+| Referencias y disponibilidad | No disponible si falta permiso o archivo. Deduplicación por ruta resoluble | Identidad por proveedor y documento, con URI como respaldo. Mantener IDs y relaciones aunque el acceso falle. La recuperación explícita de una fila acepta la misma clave SAF o una coincidencia del contenido por SHA-256 para una URI alternativa. Las reglas de movilidad dependen del proveedor | 2 |
 | Selección de una raíz | Parcial. Escaneo y refresco existen, la selección no tiene entrada de UI | Posible selector SAF de árbol con restricciones del sistema y recursión sobre documentos. Su inclusión requiere confirmación. La agrupación de Carpetas mantiene valor propio | 2, 4 |
 | Catálogo y etiquetas | Archivo JSON, AVFoundation, lector FLAC, anotaciones opcionales y pistas legadas | Room, lectura vía ContentResolver y lector validado con corpus. Portadas privadas. La migración de librerías instaladas en iOS queda fuera de la paridad base | 2 |
 | Reproducción local y externa | AVPlayer, Now Playing y delegación a botones del sistema | ExoPlayer, MediaSessionService, MediaController. Controles externos renderizados por Android. [Media3](https://developer.android.com/media/media3/session/background-playback) | 1, 3 |
@@ -52,20 +52,20 @@ Los 141 archivos del árbol iOS incluyen 13 archivos de recursos, documentación
 
 Las rutas Kotlin de producción de esta tabla y de la matriz se resuelven desde `app/src/main/java/mx/musicalesdoris/soniq/`. Las entradas de infraestructura y prueba tienen su ruta completa en el árbol objetivo.
 
-| Ruta exclusiva | Motivo | Responsabilidad | Etapa inicial | Estado etapa 1 |
+| Ruta exclusiva | Motivo | Responsabilidad | Etapa inicial | Estado de implementación |
 |---|---|---|---|---|
 | `library/LibraryViewModel.kt` | MVVM Android | Expone estado observable de la biblioteca y acciones sobre SongLibrary. El análogo iOS combina @ObservedObject con estado de SwiftUI. | 1 | Implementado |
 | `platform/AppContainer.kt` | Composición de dependencias | Instancias de Room, DataStore y stores compartidas por la Activity y el servicio en el mismo proceso. | 1 | Implementado |
 | `platform/documents/AudioDocumentAccess.kt` | SAF | Selector a través de su contrato, permiso persistente de lectura, identidad de documento, apertura con ContentResolver y metadatos de procedencia. | 1 | Implementado |
 | `platform/media/MediaSessionConnection.kt` | Media3 | Conexión MediaController del cliente Compose con ciclo de vida. Libera la conexión propia sin controlar la vida del motor. | 1 | Implementado |
-| `platform/media/AudioMetadataAccess.kt` | Lectores Android | Duración y etiquetas comunes de archivo, mediante las API validadas con los archivos de prueba. SongLibrary usa el lector nativo para la carga inicial de título, artista y duración. El análisis FLAC avanzado queda en etapa 2. | 1 | Implementado |
+| `platform/media/AudioMetadataAccess.kt` | Lectores Android | Lector nativo de duración, título, artista, álbum, género, pista y portada común. | 1 | Ampliado en etapa 2 |
 | `platform/media/AudioOutputAction.kt` | Rutas de salida Android | Usa el selector de medios del sistema disponible para esa API y dispositivo. Su presentación en la app queda sujeta a la prueba de plataforma. | 3 | Pendiente |
 | `platform/storage/SoniqDatabase.kt` | Room | Instancia y esquema. Las tablas de listas se incorporan en su etapa. | 1 | Implementado |
 | `platform/storage/CatalogEntities.kt` | Room | Entidades de pista y entradas relacionales de listas en etapa 4. Conserva Song y Playlist como modelos del espejo. | 1 | Implementado |
 | `platform/storage/CatalogDao.kt` | Room | Consultas, escritura y observación de pistas. | 1 | Implementado |
 | `platform/storage/PlaylistDao.kt` | Room | Consultas y mutaciones transaccionales de listas y membresías. | 4 | Pendiente |
 | `platform/storage/SoniqPreferences.kt` | DataStore | Una instancia y sus claves. ThemeStore y LocalProfileStore conservan la lógica de sus preferencias. | 1 | Implementado |
-| `platform/storage/ArtworkFiles.kt` | Archivos privados Android | Escritura, lectura y limpieza de portadas y avatar fuera de la base de datos. | 2 | Pendiente |
+| `platform/storage/ArtworkFiles.kt` | Archivos privados Android | Escritura atómica y lectura de portadas privadas muestreadas. | 2 | Implementado en etapa 2 |
 
 ## Matriz Swift–Kotlin
 
@@ -73,25 +73,25 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 
 ### Raíz y catálogo
 
-| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
 | `ContentView.swift` | `ContentView.kt` | Directa | LibraryView, PlayerViewModel, SongLibrary, ThemeStore | — | Implementado en alcance de etapa 1 |
-| `Library/FLACMetadataReader.swift` | `library/FLACMetadataReader.kt` | Parcial | — | Conserva el punto de lectura y precedencia FLAC. Usa los datos expuestos por Android; añadir lectura de bloques solo si los archivos de prueba lo requieren. | Pendiente |
-| `Library/LibraryModels.swift` | `library/LibraryModels.kt` | Directa | — | — | Pendiente |
-| `Library/LibraryView.swift` | `library/LibraryView.kt` | Directa | AlbumsView, AppHeader, ArtistsView, EqualizerInfoView, FavoritesView, FoldersView, GenresView, LibrarySection, LibrarySectionNavigation, LocalProfileView, MiniPlayer, PlayerTheme, PlayerViewModel, PlaylistsView, SongLibrary, SongsView, ThemedPlayerView, ThemePickerView, ThemeStore | — | Implementado en alcance de etapa 1 |
-| `Library/Song.swift` | `library/Song.kt` | Directa | — | — | Implementado en alcance de etapa 1 |
-| `Library/SongLibrary.swift` | `library/SongLibrary.kt` | Parcial | AlbumSummary, ArtistSummary, FLACMetadataReader, FolderSummary, GenreSummary, Playlist, PlaylistSummary, Song, SongNameParser | Punto de entrada de catálogo, importación, favoritos y listas. Room, SAF, etiquetas e imágenes se delegan a auxiliares. La migración de copias antiguas de iOS queda fuera del alta inicial Android. | Implementado en alcance de etapa 1 |
+| `Library/FLACMetadataReader.swift` | `library/FLACMetadataReader.kt` | Parcial | — | Lector acotado de bloques FLAC. Complementa el lector nativo y conserva comentarios múltiples, respaldo ALBUMARTIST y orden de imágenes. | Implementado en alcance de etapa 2 |
+| `Library/LibraryModels.swift` | `library/LibraryModels.kt` | Directa | — | — | Implementado en alcance de etapa 2 |
+| `Library/LibraryView.swift` | `library/LibraryView.kt` | Directa | AlbumsView, AppHeader, ArtistsView, EqualizerInfoView, FavoritesView, FoldersView, GenresView, LibrarySection, LibrarySectionNavigation, LocalProfileView, MiniPlayer, PlayerTheme, PlayerViewModel, PlaylistsView, SongLibrary, SongsView, ThemedPlayerView, ThemePickerView, ThemeStore | — | Implementado en alcance de etapa 2 |
+| `Library/Song.swift` | `library/Song.kt` | Directa | — | — | Implementado en alcance de etapa 2 |
+| `Library/SongLibrary.swift` | `library/SongLibrary.kt` | Parcial | AlbumSummary, ArtistSummary, FLACMetadataReader, FolderSummary, GenreSummary, Playlist, PlaylistSummary, Song, SongNameParser | Punto de entrada de catálogo, importación, favoritos y listas. Room, SAF, etiquetas e imágenes se delegan a auxiliares. La migración de copias antiguas de iOS queda fuera del alta inicial Android. | Implementado en alcance de etapa 2 |
 | `Library/SongNameParser.swift` | `library/SongNameParser.kt` | Directa | — | — | Implementado en alcance de etapa 1 |
 | `MyApp.swift` | `MainActivity.kt` | Parcial | ContentView | Entrada nativa y ciclo de vida de Activity. ContentView.kt conserva la raíz Compose. | Implementado en alcance de etapa 1 |
 
 ### Componentes de biblioteca
 
-| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
 | `Library/Components/Album/AlbumCard.swift` | `library/components/album/AlbumCard.kt` | Directa | AlbumSummary, AuroraAlbumCard, ComponentVariantID, NeonAlbumCard, PlayerTheme, SoniqAlbumCard | — | Pendiente |
 | `Library/Components/Album/AlbumCoverImage.swift` | `library/components/album/AlbumCoverImage.kt` | Directa | — | — | Pendiente |
 | `Library/Components/Album/AuroraAlbumCard.swift` | `library/components/album/AuroraAlbumCard.kt` | Directa | AlbumCoverImage, AlbumSummary, PlayerTheme | — | Pendiente |
-| `Library/Components/Album/EmbeddedArtworkView.swift` | `library/components/album/EmbeddedArtworkView.kt` | Directa | AlbumCoverImage | — | Pendiente |
+| `Library/Components/Album/EmbeddedArtworkView.swift` | `library/components/album/EmbeddedArtworkView.kt` | Directa | AlbumCoverImage | — | Implementado en alcance de etapa 2 |
 | `Library/Components/Album/NeonAlbumCard.swift` | `library/components/album/NeonAlbumCard.kt` | Directa | AlbumCoverImage, AlbumSummary, PlayerTheme | — | Pendiente |
 | `Library/Components/Album/SoniqAlbumArtwork.swift` | `library/components/album/SoniqAlbumArtwork.kt` | Directa | AlbumSummary, EmbeddedArtworkView | — | Pendiente |
 | `Library/Components/Album/SoniqAlbumCard.swift` | `library/components/album/SoniqAlbumCard.kt` | Directa | AlbumSummary, PlayerTheme, SoniqAlbumArtwork | — | Pendiente |
@@ -134,12 +134,12 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Components/Song/NeonSongRow.swift` | `library/components/song/NeonSongRow.kt` | Directa | EmbeddedArtworkView, PlayerTheme, Song, SongRowActions | — | Pendiente |
 | `Library/Components/Song/SongRow.swift` | `library/components/song/SongRow.kt` | Directa | AuroraSongRow, ComponentVariantID, NeonSongRow, PlayerTheme, Song, SoniqSongRow | — | Pendiente |
 | `Library/Components/Song/SongRowActions.swift` | `library/components/song/SongRowActions.kt` | Directa | PlayerTheme, Song | — | Pendiente |
-| `Library/Components/Song/SoniqSongArtwork.swift` | `library/components/song/SoniqSongArtwork.kt` | Directa | EmbeddedArtworkView, Song | — | Implementado en alcance de etapa 1 |
-| `Library/Components/Song/SoniqSongRow.swift` | `library/components/song/SoniqSongRow.kt` | Directa | PlayerTheme, Song, SoniqSongArtwork | — | Implementado en alcance de etapa 1 |
+| `Library/Components/Song/SoniqSongArtwork.swift` | `library/components/song/SoniqSongArtwork.kt` | Directa | EmbeddedArtworkView, Song | — | Implementado en alcance de etapa 2 |
+| `Library/Components/Song/SoniqSongRow.swift` | `library/components/song/SoniqSongRow.kt` | Directa | PlayerTheme, Song, SoniqSongArtwork | — | Implementado en alcance de etapa 2 |
 
 ### Secciones y detalles
 
-| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
 | `Library/Sections/Albums/AlbumDetailView.swift` | `library/sections/albums/AlbumDetailView.kt` | Directa | AlbumSummary, ComponentVariantID, MiniPlayer, PlayerTheme, PlayerViewModel, Song, SongLibrary, SoniqAlbumDetailView, StandardAlbumDetailView, ThemedPlayerView | — | Pendiente |
 | `Library/Sections/Albums/AlbumsView.swift` | `library/sections/albums/AlbumsView.kt` | Directa | AlbumDetailView, AlbumSummary, ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqAlbumsView, StandardAlbumsView | — | Pendiente |
@@ -190,15 +190,15 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Sections/Profile/SoniqProfileView.swift` | `library/sections/profile/SoniqProfileView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | — | Pendiente |
 | `Library/Sections/Profile/StandardProfileView.swift` | `library/sections/profile/StandardProfileView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | — | Pendiente |
 | `Library/Sections/Songs/SongsView.swift` | `library/sections/songs/SongsView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqSongsView, StandardSongsView | — | Pendiente |
-| `Library/Sections/Songs/SoniqCollectionHeading.swift` | `library/sections/songs/SoniqCollectionHeading.kt` | Directa | — | — | Pendiente |
-| `Library/Sections/Songs/SoniqLibraryStatsCard.swift` | `library/sections/songs/SoniqLibraryStatsCard.kt` | Directa | Song | — | Implementado en alcance de etapa 1 |
-| `Library/Sections/Songs/SoniqSongSearchField.swift` | `library/sections/songs/SoniqSongSearchField.kt` | Directa | — | — | Pendiente |
-| `Library/Sections/Songs/SoniqSongsView.swift` | `library/sections/songs/SoniqSongsView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqCollectionHeading, SoniqLibraryStatsCard, SoniqSongSearchField | — | Implementado en alcance de etapa 1 |
+| `Library/Sections/Songs/SoniqCollectionHeading.swift` | `library/sections/songs/SoniqCollectionHeading.kt` | Directa | — | — | Implementado en alcance de etapa 2 |
+| `Library/Sections/Songs/SoniqLibraryStatsCard.swift` | `library/sections/songs/SoniqLibraryStatsCard.kt` | Directa | Song | — | Implementado en alcance de etapa 2 |
+| `Library/Sections/Songs/SoniqSongSearchField.swift` | `library/sections/songs/SoniqSongSearchField.kt` | Directa | — | — | Implementado en alcance de etapa 2 |
+| `Library/Sections/Songs/SoniqSongsView.swift` | `library/sections/songs/SoniqSongsView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqCollectionHeading, SoniqLibraryStatsCard, SoniqSongSearchField | — | Implementado en alcance de etapa 2 |
 | `Library/Sections/Songs/StandardSongsView.swift` | `library/sections/songs/StandardSongsView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
 
 ### Reproducción
 
-| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
 | `Player/AirPlayRoutePicker.swift` | — | Excluida | — | AVRoutePickerView y receptores AirPlay son específicos de iOS. Las salidas disponibles en Android van por platform/media/AudioOutputAction.kt. | Fuera de alcance |
 | `Player/AudioPlayerService.swift` | `player/AudioPlayerService.kt` | Parcial | — | El equivalente Android es el MediaSessionService. Además de poseer el motor, recibe las reglas de cola y transporte que iOS coloca en PlayerViewModel. | Implementado en alcance de etapa 1 |
@@ -216,7 +216,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 
 ### Temas
 
-| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado etapa 1 |
+| Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
 | `Themes/LibraryComponent.swift` | `themes/LibraryComponent.kt` | Directa | — | — | Pendiente |
 | `Themes/PlayerTheme.swift` | `themes/PlayerTheme.kt` | Directa | ComponentVariantID, LibraryComponent | — | Implementado en alcance de etapa 1 |

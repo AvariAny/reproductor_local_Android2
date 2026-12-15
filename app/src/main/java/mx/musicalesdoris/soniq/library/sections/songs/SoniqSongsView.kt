@@ -7,7 +7,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
+import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.library.components.song.SoniqSongRow
 import mx.musicalesdoris.soniq.library.sections.LibraryEmptySectionView
@@ -15,23 +24,30 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 fun SoniqSongsView(
-    songs: List<Song>,
+    catalog: CatalogSnapshot,
     selectedSongID: String?,
     theme: PlayerTheme,
     onSelect: (Song) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val songs = remember(catalog, query) { catalog.search(query) }
     LazyColumn(
         modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        item { SoniqLibraryStatsCard(songs, theme) }
+        item { SoniqLibraryStatsCard(catalog, theme) }
+        item { SoniqSongSearchField(query, { query = it }) }
         if (songs.isEmpty()) {
-            item { LibraryEmptySectionView(theme) }
+            item {
+                if (query.isBlank()) LibraryEmptySectionView(theme)
+                else Text(stringResource(R.string.no_search_results), color = theme.secondaryText)
+            }
         } else {
+            item { SoniqCollectionHeading(songs.size, query.isNotBlank(), theme) }
             items(songs, key = Song::id) { song ->
-                SoniqSongRow(song, song.id == selectedSongID, theme) { onSelect(song) }
+                SoniqSongRow(song, catalog.artworkCandidates(song), song.id == selectedSongID, theme) { onSelect(song) }
             }
         }
     }

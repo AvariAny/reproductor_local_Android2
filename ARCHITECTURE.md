@@ -1,6 +1,6 @@
 # Arquitectura de SONIQ para Android
 
-**Estado · arquitectura aprobada, etapa 1 implementada y verificada.** La arquitectura espejo de Reproductor_Local_iOS es el criterio principal para mantener ambos proyectos. La referencia es el commit `35552f75e306ffefc939609d7c697998f6716a61`. Kotlin, Jetpack Compose, MVVM ligero, Media3, Room, DataStore y SAF son las tecnologías aprobadas.
+**Estado · arquitectura aprobada, etapas 1 y 2 implementadas.** La arquitectura espejo de Reproductor_Local_iOS es el criterio principal para mantener ambos proyectos. La referencia es el commit `35552f75e306ffefc939609d7c697998f6716a61`. Kotlin, Jetpack Compose, MVVM ligero, Media3, Room, DataStore y SAF son las tecnologías aprobadas.
 
 ## Regla del espejo
 
@@ -35,9 +35,9 @@ La UI recibe estado inmutable y emite acciones. Los ViewModels de AndroidX expon
 
 ### Biblioteca y persistencia
 
-`SongLibrary.kt` conserva catálogo, importación, favoritos, listas y resúmenes como frontera pública. Implementa sus operaciones y delega el acceso técnico a DAO de Room, SAF y archivos privados. `Song.kt` y `LibraryModels.kt` siguen identificando los modelos. Las entidades Room representan el almacenamiento, con IDs de canción propios, identidad de documento por proveedor, duración y etiquetas opcionales, membresías únicas y orden persistente. `SongNameParser.kt` y `FLACMetadataReader.kt` conservan sus responsabilidades. El lector de plataforma expone etiquetas comunes y duración. El lector FLAC aprovecha los metadatos disponibles y se amplía si los archivos de prueba revelan faltantes. [Formatos de ExoPlayer](https://developer.android.com/media/media3/exoplayer/supported-formats).
+`SongLibrary.kt` conserva catálogo, importación, favoritos, listas y resúmenes como frontera pública. Implementa sus operaciones y delega el acceso técnico a DAO de Room, SAF y archivos privados. `Song.kt` y `LibraryModels.kt` siguen identificando los modelos. Las entidades Room representan el almacenamiento, con IDs de canción propios, identidad de documento por proveedor, duración y etiquetas opcionales, membresías únicas y orden persistente. `SongNameParser.kt` y `FLACMetadataReader.kt` conservan sus responsabilidades. El lector de plataforma expone etiquetas comunes y duración. El lector FLAC acotado conserva comentarios múltiples y prioriza la portada frontal. Room migra de 1 a 3 mediante dos migraciones aditivas, conservando UUID, URI y fecha. La búsqueda y la verificación SAF consumen el catálogo reactivo. [Informe de etapa 2](STAGE_2_REPORT.md). [Formatos de ExoPlayer](https://developer.android.com/media/media3/exoplayer/supported-formats).
 
-SAF conserva permiso de lectura donde lo conceda el proveedor. Si el documento deja de abrirse, se conserva su registro y sus relaciones. Al reimportar, la comparación de identidad del archivo regular permite reconocer alias del mismo documento en Descargas. Se abre cada alias con su autorización SAF y no se guardan números de inodo. La ruta de procedencia se limita a lo que exponga el proveedor. La selección persistente de una raíz y las exclusiones de reescaneo son un alcance pendiente. [Acceso a documentos de Android](https://developer.android.com/training/data-storage/shared/documents-files).
+SAF conserva permiso de lectura donde lo conceda el proveedor. Si el documento deja de abrirse, se conserva su registro y sus relaciones. Al reimportar, la comparación de identidad del archivo regular permite reconocer alias del mismo documento en Descargas. Se abre cada alias con su autorización SAF y no se guardan números de inodo. Si se pierde el permiso y el usuario recupera una fila, una URI alternativa solo se vincula por coincidencia de SHA-256 completo con el contenido previo. El cálculo se limita a archivos de hasta 64 MiB. La ruta de procedencia se limita a lo que exponga el proveedor. La selección persistente de una raíz y las exclusiones de reescaneo son un alcance pendiente. [Acceso a documentos de Android](https://developer.android.com/training/data-storage/shared/documents-files).
 
 `ThemeStore.kt` resuelve el tema y las variantes. `LocalProfileStore.kt` guarda nombre y avatar. Ambos usan el auxiliar de DataStore o los archivos privados según el dato. La selección y el contexto de reproducción pueden persistir en DataStore. Las posiciones, modos y cola activa pertenecen a la sesión viva. Las portadas y el avatar se almacenan fuera de Room. La referencia a la imagen se confirma antes de retirar la antigua. [Selector de fotos de Android](https://developer.android.com/training/data-storage/shared/photo-picker).
 
@@ -62,7 +62,7 @@ Los 12 auxiliares Kotlin de producción quedan en la [tabla de archivos exclusiv
 
 ## Árbol objetivo de Android
 
-Árbol planificado con namespace y application ID `mx.musicalesdoris.soniq` y Android mínimo API 26. Consulta el [informe de etapa 1](STAGE_1_REPORT.md) para ver el árbol implementado. El árbol incluye los documentos, los archivos de soporte y pruebas previstos y los archivos con equivalente Swift. Se materializa por etapa según la funcionalidad autorizada. La integración de la salida de audio desde la app depende de la prueba por versión y dispositivo.
+Árbol planificado con namespace y application ID `mx.musicalesdoris.soniq` y Android mínimo API 26. Consulta el [informe de etapa 2](STAGE_2_REPORT.md#árbol-de-android2) para ver el árbol implementado. El árbol incluye los documentos, los archivos de soporte y pruebas previstos y los archivos con equivalente Swift. Se materializa por etapa según la funcionalidad autorizada. La integración de la salida de audio desde la app depende de la prueba por versión y dispositivo.
 
 ```text
 reproductor_local_Android2/

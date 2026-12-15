@@ -30,25 +30,28 @@ import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
-fun SoniqSongRow(song: Song, selected: Boolean, theme: PlayerTheme, onSelect: () -> Unit) {
+fun SoniqSongRow(song: Song, artworkCandidates: List<String>, selected: Boolean, theme: PlayerTheme, onSelect: () -> Unit) {
     val shape = RoundedCornerShape(13.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape)
             .background(if (selected) Color(0xFFF5FAFF) else theme.surface)
             .then(if (selected) Modifier.border(1.dp, theme.border, shape) else Modifier)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.play_song, song.title), onClick = onSelect)
+            .clickable(role = Role.Button, onClickLabel = stringResource(if (song.isAvailable) R.string.play_song else R.string.restore_song, song.title), onClick = onSelect)
             .semantics { this.selected = selected }
             .padding(horizontal = 9.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SoniqSongArtwork(song)
+        SoniqSongArtwork(song, artworkCandidates)
         Column(Modifier.weight(1f)) {
             Text(song.title, color = if (selected) theme.accent else theme.primaryText,
                 fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
             Text(song.artistName ?: stringResource(R.string.unknown_artist),
                 color = theme.secondaryText, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!song.isAvailable) {
+                Text(stringResource(R.string.unavailable_song), color = theme.accent, fontSize = 12.sp)
+            }
         }
         Text(song.displayDuration, color = theme.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
     }

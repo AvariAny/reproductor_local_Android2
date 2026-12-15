@@ -10,11 +10,16 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import java.io.IOException
+import java.io.InputStream
+import java.security.MessageDigest
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import mx.musicalesdoris.soniq.library.FolderSource
 
 class AudioDocumentAccess(private val context: Context) {
     private val resolver = context.contentResolver
 
-    data class Document(val fileName: String, val sizeBytes: Long?)
+    data class Document(val fileName: String, val sizeBytes: Long?, val folder: FolderSource?)
     data class FileIdentity(val device: Long, val inode: Long)
 
     fun fileIdentity(uri: Uri): FileIdentity? {
@@ -67,6 +72,54 @@ class AudioDocumentAccess(private val context: Context) {
         val size = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
             cursor.getLong(sizeColumn).takeIf { it >= 0 }
         } else null
-        Document(fileName, size)
+        Document(fileName, size, sourceFolder(uri))
+    }
+    fun openStream(uri: Uri): InputStream? = resolver.openInputStream(uri)
+
+    suspend fun contentSha256(uri: Uri, sizeBytes: Long?): String? {
+        val limit = 64L * 1024 * 1024
+        if (sizeBytes != null && sizeBytes > limit) return null
+        val stream = openStream(uri) ?: return null
+        val digest = MessageDigest.getInstance("SHA-256")
+        stream.use {
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val count = stream.read(buffer)
+                if (count <= 0) break
+                total += count
+                if (total > limit) return null
+                digest.update(buffer, 0, count)
+            }
+            if (total == 0L || sizeBytes != null && total != sizeBytes) return null
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+
+    fun canOpen(uri: Uri): Boolean {
+        if (!hasReadAccess(uri)) return false
+        return try {
+            resolver.openFileDescriptor(uri, "r")?.use { true } ?: false
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
+    private fun sourceFolder(uri: Uri): FolderSource? {
+        if (uri.authority != "com.android.externalstorage.documents") return null
+        if (!DocumentsContract.isDocumentUri(context, uri)) return null
+        // This provider exposes a volume and relative path in its document IDs.
+        val documentId = DocumentsContract.getDocumentId(uri)
+        val volume = documentId.substringBefore(':', "")
+        val relative = documentId.substringAfter(':', "")
+        if (volume.isBlank() || relative.isBlank() || relative.startsWith('/')) return null
+        val parent = relative.substringBeforeLast('/', "")
+        val label = parent.substringAfterLast('/').takeIf(String::isNotBlank) ?: return null
+        return FolderSource("${uri.authority}/$volume:$parent", label)
     }
 }
