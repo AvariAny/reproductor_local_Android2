@@ -1,7 +1,8 @@
 package mx.musicalesdoris.soniq.player
 
+import android.content.Intent
 import android.os.Bundle
-import android.util.Log
+import android.os.Process
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -16,15 +17,12 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
-import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
@@ -45,7 +43,7 @@ class AudioPlayerService : MediaSessionService() {
     private lateinit var player: ExoPlayer
     private lateinit var sessionPlayer: SessionPlayer
     private lateinit var nowPlaying: NowPlayingController
-    private lateinit var session: MediaSession
+    private var session: MediaSession? = null
     private lateinit var playbackContextTitle: String
     private var selectionRevision = 0L
     private var metadataJob: Job? = null
@@ -61,8 +59,7 @@ class AudioPlayerService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL).build()
         sessionPlayer = SessionPlayer()
-        nowPlaying = NowPlayingController(this, ::select, ::moveUpcoming, ::clearUpcomingQueue)
-        session = nowPlaying.createSession(sessionPlayer)
+        nowPlaying = NowPlayingController(this, app.artworkFiles, ::select, ::moveUpcoming, ::clearUpcomingQueue)
 
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -79,16 +76,7 @@ class AudioPlayerService : MediaSessionService() {
                 ) player.pause()
             }
         })
-        scope.launch {
-            val restored = app.preferences.playbackSelection.first()
-            val songs = app.library.snapshot()
-            if (selectionRevision == 0L) {
-                playbackContextTitle = restored.contextTitle ?: playbackContextTitle
-                updateCatalog(songs)
-                val selected = songs.firstOrNull { it.id == restored.songID } ?: songs.firstOrNull()
-                if (selected != null) selectFromCatalog(selected.id, preservingQueue = false, autoplay = false)
-            }
-        }
+        openSession()
         scope.launch {
             app.library.songs.collect { songs ->
                 val available = songs.filter(Song::isAvailable)
@@ -100,7 +88,26 @@ class AudioPlayerService : MediaSessionService() {
         }
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
+        session ?: if (controllerInfo.uid == Process.myUid()) openSession() else null
+
+    private fun openSession(): MediaSession {
+        val opened = nowPlaying.createSession(sessionPlayer)
+        session = opened
+        val revision = selectionRevision
+        scope.launch {
+            val restored = app.preferences.restorePlaybackSelection()
+            val songs = app.library.snapshot()
+            if (session === opened && selectionRevision == revision) {
+                playbackContextTitle = restored.contextTitle ?: getString(R.string.songs)
+                updateCatalog(songs)
+                val selected = songs.firstOrNull { it.id == restored.songID } ?: songs.firstOrNull()
+                if (selected != null) selectFromCatalog(selected.id, preservingQueue = false, autoplay = false)
+                else publishQueue()
+            }
+        }
+        return opened
+    }
 
     private fun select(args: Bundle): ListenableFuture<SessionResult> {
         val id = args.getString(SONG_ID) ?: return result(false)
@@ -142,14 +149,7 @@ class AudioPlayerService : MediaSessionService() {
         player.prepare()
         publishQueue()
         publishMetadata(song)
-        val currentContext = playbackContextTitle
-        scope.launch {
-            try {
-                app.preferences.savePlaybackSelection(id, currentContext)
-            } catch (error: IOException) {
-                Log.w(TAG, "No se pudo guardar la canción seleccionada", error)
-            }
-        }
+        app.preferences.savePlaybackSelection(id, playbackContextTitle)
         return true
     }
 
@@ -162,7 +162,7 @@ class AudioPlayerService : MediaSessionService() {
         externalMetadata = newMetadata
         metadataJob?.cancel()
         metadataJob = scope.launch {
-            val artwork = withContext(Dispatchers.IO) { nowPlaying.artworkData(newMetadata.artworkCandidates) }
+            val artwork = nowPlaying.artworkData(newMetadata.artworkCandidates)
             val item = player.currentMediaItem ?: return@launch
             if (item.mediaId != song.id || externalMetadata != newMetadata) return@launch
             // A document URI change takes effect the next time the service opens that song.
@@ -172,10 +172,11 @@ class AudioPlayerService : MediaSessionService() {
     }
 
     private fun publishQueue() {
+        val currentSession = session ?: return
         val state = queue.ids to playbackContextTitle
         if (state != lastPublishedQueue) {
             lastPublishedQueue = state
-            session.setSessionExtras(Bundle().apply {
+            currentSession.setSessionExtras(Bundle().apply {
                 putStringArrayList(QUEUE_IDS, ArrayList(state.first))
                 putString(CONTEXT, state.second)
             })
@@ -218,9 +219,31 @@ class AudioPlayerService : MediaSessionService() {
         }
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        selectionRevision++
+        metadataJob?.cancel()
+        externalMetadata = null
+        pauseAllPlayersAndStopSelf()
+        closeSession()
+        player.clearMediaItems()
+        queue.reset()
+        lastPublishedQueue = null
+    }
+
+    private fun closeSession() {
+        val closing = session ?: return
+        session = null
+        if (closing in sessions) {
+            removeSession(closing)
+            // Media3 drops the foreground notification when the session is no longer registered.
+            onUpdateNotification(closing, false)
+        }
+        closing.release()
+    }
+
     override fun onDestroy() {
         scope.cancel()
-        session.release()
+        closeSession()
         player.release()
         super.onDestroy()
     }
@@ -279,8 +302,4 @@ class AudioPlayerService : MediaSessionService() {
 
     private fun result(success: Boolean): ListenableFuture<SessionResult> =
         Futures.immediateFuture(SessionResult(if (success) SessionResult.RESULT_SUCCESS else SessionError.ERROR_BAD_VALUE))
-
-    companion object {
-        private const val TAG = "AudioPlayerService"
-    }
 }

@@ -4,12 +4,51 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.AtomicFile
+import android.util.LruCache
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 internal class ArtworkFiles(context: Context) {
     private val directory = File(context.filesDir, "album_artwork")
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val decoding = Dispatchers.IO.limitedParallelism(2)
+    private data class ThumbnailKey(val name: String, val edge: Int)
+    private val cache = object : LruCache<ThumbnailKey, Bitmap>(8 * 1024 * 1024) {
+        override fun sizeOf(key: ThumbnailKey, value: Bitmap): Int = value.allocationByteCount
+    }
+
+    sealed interface Artwork {
+        data object Loading : Artwork
+        data class Available(val bitmap: Bitmap) : Artwork
+        data object Missing : Artwork
+        data object ReadError : Artwork
+    }
+
+    fun cachedArtwork(candidates: List<String>, edge: Int): Artwork? {
+        val name = candidates.firstOrNull() ?: return Artwork.Missing
+        return cache.get(ThumbnailKey(name, edge))?.let(Artwork::Available)
+    }
+
+    suspend fun loadArtwork(candidates: List<String>, edge: Int): Artwork {
+        cachedArtwork(candidates, edge)?.let { return it }
+        return withContext(decoding) {
+            val bitmap = candidates.firstNotNullOfOrNull { name ->
+                ensureActive()
+                val key = ThumbnailKey(name, edge)
+                cache.get(key) ?: thumbnail(name, edge)?.also { decoded ->
+                    synchronized(cache) {
+                        if (file(name)?.isFile == true) cache.put(key, decoded)
+                    }
+                }
+            }
+            bitmap?.let(Artwork::Available) ?: Artwork.ReadError
+        }
+    }
 
     fun store(songID: String, data: ByteArray): String? {
         if (data.isEmpty() || data.size > 12_000_000) return null
@@ -49,12 +88,23 @@ internal class ArtworkFiles(context: Context) {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path.path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        return BitmapFactory.decodeFile(path.path, BitmapFactory.Options().apply {
+        val decoded = BitmapFactory.decodeFile(path.path, BitmapFactory.Options().apply {
             inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, edge)
-        })
+        }) ?: return null
+        val longest = maxOf(decoded.width, decoded.height)
+        if (longest <= edge) return decoded
+        val scaled = Bitmap.createScaledBitmap(decoded, (decoded.width * edge / longest).coerceAtLeast(1),
+            (decoded.height * edge / longest).coerceAtLeast(1), true)
+        if (scaled !== decoded) decoded.recycle()
+        return scaled
     }
 
-    fun discard(name: String?) { name?.let(::file)?.delete() }
+    fun discard(name: String?) {
+        synchronized(cache) {
+            name?.let(::file)?.delete()
+            cache.snapshot().keys.filter { it.name == name }.forEach(cache::remove)
+        }
+    }
 
     private fun file(name: String): File? =
         name.takeIf { fileName.matches(it) }?.let { File(directory, it) }

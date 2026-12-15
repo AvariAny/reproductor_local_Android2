@@ -1,6 +1,5 @@
 package mx.musicalesdoris.soniq.player.soniq
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
+import mx.musicalesdoris.soniq.platform.ui.soniqClickable
 import mx.musicalesdoris.soniq.player.PlayerViewModel
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
@@ -61,7 +61,8 @@ private fun SoniqModeButton(
     enabled: Boolean, theme: PlayerTheme, onClick: () -> Unit
 ) {
     Box(Modifier.size(48.dp).clip(CircleShape).alpha(if (enabled) 1f else 0.5f)
-        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .soniqClickable(enabled = enabled, role = Role.Button, shape = CircleShape, focusColor = theme.accent,
+            onClick = onClick)
         .semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
         val ink: Color = if (selected) theme.accent else theme.primaryText
         SoniqIcon(symbol, ink, 20.dp)

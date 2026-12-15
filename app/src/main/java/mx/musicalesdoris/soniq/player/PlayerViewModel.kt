@@ -34,8 +34,8 @@ class PlayerViewModel(private val connection: MediaSessionConnection) : ViewMode
     }
     fun toggleRepeat() = connection.toggleRepeat()
     fun toggleShuffle() = connection.toggleShuffle()
-    fun moveUpcoming(songID: String, targetID: String, after: Boolean) =
-        connection.moveUpcoming(songID, targetID, after)
+    fun moveUpcoming(songID: String, targetID: String, after: Boolean, onResult: (Boolean) -> Unit = {}) =
+        connection.moveUpcoming(songID, targetID, after, onResult)
     fun clearUpcomingQueue() = connection.clearUpcomingQueue()
 
     override fun onCleared() {

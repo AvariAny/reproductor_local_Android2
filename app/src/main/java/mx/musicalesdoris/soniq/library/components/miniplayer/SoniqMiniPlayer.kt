@@ -2,7 +2,6 @@ package mx.musicalesdoris.soniq.library.components.miniplayer
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
+import mx.musicalesdoris.soniq.platform.ui.soniqClickable
 import mx.musicalesdoris.soniq.player.playbackTimeString
 import mx.musicalesdoris.soniq.player.soniq.SoniqChromeButtonStyle
 import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
@@ -63,7 +63,7 @@ internal fun SoniqMiniPlayer(
                 SoniqChromeButtonStyle(
                     if (playback.isPlaying) SoniqSymbol.Pause else SoniqSymbol.Play,
                     stringResource(if (playback.isPlaying) R.string.pause else R.string.play), chromeInk, 48.dp, 25.dp,
-                    song != null, colors = chromeColors, border = chromeBorder, onClick = onTogglePlayback
+                    song != null, colors = chromeColors, border = chromeBorder, pressedAlpha = 0.75f, onClick = onTogglePlayback
                 )
                 Text(format, Modifier.background(Color(0xFF0A2940), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
                     color = theme.secondaryAccent, fontSize = 8.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold,
@@ -72,7 +72,7 @@ internal fun SoniqMiniPlayer(
             DigitalDisplay(song, playback, Modifier.weight(1f), onOpenPlayer)
             Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 SoniqChromeButtonStyle(SoniqSymbol.Next, stringResource(R.string.next_song), chromeInk, 42.dp, 19.dp,
-                    playback.canAdvance, colors = chromeColors, border = chromeBorder, onClick = onNext)
+                    playback.canAdvance, colors = chromeColors, border = chromeBorder, pressedAlpha = 0.75f, onClick = onNext)
                 SoniqIcon(SoniqSymbol.Note, theme.secondaryText, 12.dp)
             }
         }
@@ -93,7 +93,8 @@ private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, 
     Column(modifier.heightIn(min = 77.dp).clip(shape).background(
         Brush.verticalGradient(listOf(Color(0xFF08172B), Color(0xFF030D1F))))
         .border(0.8.dp, Color(0xFF4F80AB), shape)
-        .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpenPlayer)
+        .soniqClickable(role = Role.Button, shape = shape, focusColor = Color(0xFF7DD6FA),
+            onClickLabel = openLabel, onClick = onOpenPlayer)
         .semantics { contentDescription = openLabel }
         .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.SpaceBetween) {

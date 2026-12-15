@@ -18,6 +18,8 @@ import androidx.media3.session.SessionResult
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import java.io.ByteArrayOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import mx.musicalesdoris.soniq.MainActivity
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.Song
@@ -26,12 +28,11 @@ import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 @OptIn(UnstableApi::class)
 internal class NowPlayingController(
     private val context: Context,
+    private val artworkFiles: ArtworkFiles,
     private val selectSong: (Bundle) -> ListenableFuture<SessionResult>,
     private val moveUpcoming: (Bundle) -> ListenableFuture<SessionResult>,
     private val clearUpcoming: () -> ListenableFuture<SessionResult>
 ) : MediaSession.Callback {
-    private val artworkFiles = ArtworkFiles(context)
-
     fun createSession(player: Player): MediaSession {
         val openApp = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
@@ -53,13 +54,11 @@ internal class NowPlayingController(
         .setArtworkData(cover, MediaMetadata.PICTURE_TYPE_FRONT_COVER.takeIf { cover != null })
         .build()
 
-    fun artworkData(candidates: List<String>): ByteArray? {
-        val bitmap = candidates.firstNotNullOfOrNull { artworkFiles.thumbnail(it, 192) } ?: return null
-        try {
+    suspend fun artworkData(candidates: List<String>): ByteArray? {
+        val artwork = artworkFiles.loadArtwork(candidates, 192) as? ArtworkFiles.Artwork.Available ?: return null
+        return withContext(Dispatchers.IO) {
             val output = ByteArrayOutputStream()
-            return if (bitmap.compress(Bitmap.CompressFormat.JPEG, 78, output)) output.toByteArray() else null
-        } finally {
-            bitmap.recycle()
+            if (artwork.bitmap.compress(Bitmap.CompressFormat.JPEG, 78, output)) output.toByteArray() else null
         }
     }
 

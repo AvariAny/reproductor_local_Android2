@@ -53,7 +53,8 @@ internal fun PlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, theme
             }
             Box(Modifier.widthIn(max = if (neon) 490.dp else 360.dp).fillMaxWidth().aspectRatio(1f)
                 .clip(RoundedCornerShape(if (neon) 28.dp else 36.dp))) {
-                EmbeddedArtworkView(song?.let(catalog::artworkCandidates).orEmpty(), stringResource(R.string.player_artwork), 640) {
+                EmbeddedArtworkView(song?.let(catalog::artworkCandidates).orEmpty(), stringResource(R.string.player_artwork),
+                    edge = 640, retainWhileLoading = true) {
                     Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(theme.topGlow, theme.bottomGlow, theme.background))))
                 }
             }

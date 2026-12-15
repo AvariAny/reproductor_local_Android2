@@ -98,24 +98,31 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
         controller?.let { it.repeatMode = if (it.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE }
     }
 
-    fun moveUpcoming(songID: String, targetID: String, after: Boolean) {
+    fun moveUpcoming(songID: String, targetID: String, after: Boolean, onResult: (Boolean) -> Unit) {
         send(NowPlayingController.moveCommand, Bundle().apply {
             putString(NowPlayingController.SONG_ID, songID)
             putString(NowPlayingController.TARGET_ID, targetID)
             putBoolean(NowPlayingController.AFTER, after)
-        })
+        }, onResult)
     }
 
     fun clearUpcomingQueue() = send(NowPlayingController.clearCommand, Bundle.EMPTY)
 
-    private fun send(command: SessionCommand, extras: Bundle) {
-        val connected = controller ?: return
+    private fun send(command: SessionCommand, extras: Bundle, onResult: (Boolean) -> Unit = {}) {
+        val connected = controller
+        if (connected == null) {
+            onResult(false)
+            return
+        }
         val result = connected.sendCustomCommand(command, extras)
         result.addListener({
-            if (!closed && controller === connected) {
+            val isCurrent = !closed && controller === connected
+            val success = if (isCurrent) {
                 val code = runCatching { result.get().resultCode }.getOrDefault(SessionResult.RESULT_ERROR_UNKNOWN)
                 if (code < 0) mutablePlayback.value = mutablePlayback.value.copy(failed = true)
-            }
+                code == SessionResult.RESULT_SUCCESS
+            } else false
+            onResult(success)
         }, executor)
     }
 

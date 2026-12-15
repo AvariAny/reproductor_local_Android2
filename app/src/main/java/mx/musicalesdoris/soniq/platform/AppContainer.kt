@@ -15,7 +15,8 @@ class AppContainer private constructor(context: Context) {
         .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3).build()
     val preferences = SoniqPreferences(context)
     val themes = ThemeStore(preferences)
-    val library = SongLibrary(database.catalogDao(), AudioDocumentAccess(context), AudioMetadataAccess(context), ArtworkFiles(context))
+    internal val artworkFiles = ArtworkFiles(context)
+    val library = SongLibrary(database.catalogDao(), AudioDocumentAccess(context), AudioMetadataAccess(context), artworkFiles)
 
     companion object {
         @Volatile private var instance: AppContainer? = null

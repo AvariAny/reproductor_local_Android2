@@ -1,6 +1,5 @@
 package mx.musicalesdoris.soniq.library.components.miniplayer
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
+import mx.musicalesdoris.soniq.platform.ui.soniqClickable
 import mx.musicalesdoris.soniq.player.soniq.SoniqChromeButtonStyle
 import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
@@ -29,8 +29,8 @@ internal fun MiniPlayerContent(song: Song?, playback: Playback, theme: PlayerThe
     onTogglePlayback: () -> Unit, onOpenPlayer: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = stringResource(R.string.open_player),
-            onClick = onOpenPlayer), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.weight(1f).soniqClickable(role = Role.Button, focusColor = theme.accent,
+            onClickLabel = stringResource(R.string.open_player), onClick = onOpenPlayer), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             SoniqIcon(SoniqSymbol.Note, theme.accent, 27.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

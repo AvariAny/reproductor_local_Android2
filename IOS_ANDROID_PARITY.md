@@ -57,15 +57,16 @@ Las rutas Kotlin de producción de esta tabla y de la matriz se resuelven desde 
 | `library/LibraryViewModel.kt` | MVVM Android | Expone estado observable de la biblioteca y acciones sobre SongLibrary. El análogo iOS combina @ObservedObject con estado de SwiftUI. | 1 | Implementado |
 | `platform/AppContainer.kt` | Composición de dependencias | Instancias de Room, DataStore y stores compartidas por la Activity y el servicio en el mismo proceso. | 1 | Implementado |
 | `platform/documents/AudioDocumentAccess.kt` | SAF | Selector a través de su contrato, permiso persistente de lectura, identidad de documento, apertura con ContentResolver y metadatos de procedencia. | 1 | Implementado |
-| `platform/media/MediaSessionConnection.kt` | Media3 | Conexión MediaController del cliente Compose con ciclo de vida. Libera la conexión propia sin controlar la vida del motor. | 1 | Ampliado en etapa 3 |
+| `platform/media/MediaSessionConnection.kt` | Media3 | Conexión MediaController del cliente Compose con ciclo de vida. Libera la conexión propia y confirma los comandos de reordenamiento a la vista. | 1 | Ampliado en etapa 3.1 |
 | `platform/media/AudioMetadataAccess.kt` | Lectores Android | Lector nativo de duración, título, artista, álbum, género, pista y portada común. | 1 | Ampliado en etapa 2 |
 | `platform/media/AudioOutputAction.kt` | Rutas de salida Android | Selector del sistema desde API 34 y ajustes Bluetooth como respaldo. | 3 | Implementado |
 | `platform/storage/SoniqDatabase.kt` | Room | Instancia y esquema. Las tablas de listas se incorporan en su etapa. | 1 | Implementado |
 | `platform/storage/CatalogEntities.kt` | Room | Entidades de pista y entradas relacionales de listas en etapa 4. Conserva Song y Playlist como modelos del espejo. | 1 | Implementado |
 | `platform/storage/CatalogDao.kt` | Room | Consultas, escritura y observación de pistas. | 1 | Implementado |
 | `platform/storage/PlaylistDao.kt` | Room | Consultas y mutaciones transaccionales de listas y membresías. | 4 | Pendiente |
-| `platform/storage/SoniqPreferences.kt` | DataStore | Una instancia y sus claves. ThemeStore y LocalProfileStore conservan la lógica de sus preferencias. | 1 | Implementado |
-| `platform/storage/ArtworkFiles.kt` | Archivos privados Android | Escritura atómica y lectura de portadas privadas muestreadas. | 2 | Implementado en etapa 2 |
+| `platform/storage/SoniqPreferences.kt` | DataStore | Una instancia y sus claves. El alcance de la app completa las escrituras de selección al cerrarse el servicio. ThemeStore y LocalProfileStore conservan la lógica de sus preferencias. | 1 | Ampliado en etapa 3.1 |
+| `platform/storage/ArtworkFiles.kt` | Archivos privados Android | Escritura atómica y caché acotada de portadas muestreadas. Complementa EmbeddedArtworkView.swift y la publicación de arte en NowPlayingController.swift. | 2 | Ampliado en etapa 3.1 |
+| `platform/ui/SoniqClickable.kt` | Interacción Compose | Aplica la opacidad de pulsación de los estilos Swift en SoniqPlayerHeader.swift, SoniqTransportControls.swift y SoniqMiniPlayer.swift, y añade un indicador de foco para teclado. | 3.1 | Implementado |
 | `player/PlaybackQueue.kt` | Reglas del servicio | Orden, anterior, aleatorio, repetición y edición. Las reglas proceden de PlayerViewModel.swift y la instancia pertenece a AudioPlayerService. | 3 | Implementado |
 
 ## Matriz Swift–Kotlin
@@ -83,7 +84,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Song.swift` | `library/Song.kt` | Directa | — | — | Implementado en alcance de etapa 2 |
 | `Library/SongLibrary.swift` | `library/SongLibrary.kt` | Parcial | AlbumSummary, ArtistSummary, FLACMetadataReader, FolderSummary, GenreSummary, Playlist, PlaylistSummary, Song, SongNameParser | Punto de entrada de catálogo, importación, favoritos y listas. Room, SAF, etiquetas e imágenes se delegan a auxiliares. La migración de copias antiguas de iOS queda fuera del alta inicial Android. | Implementado en alcance de etapa 2 |
 | `Library/SongNameParser.swift` | `library/SongNameParser.kt` | Directa | — | — | Implementado en alcance de etapa 1 |
-| `MyApp.swift` | `MainActivity.kt` | Parcial | ContentView | Entrada nativa y ciclo de vida de Activity. ContentView.kt conserva la raíz Compose. | Implementado en alcance de etapa 1 |
+| `MyApp.swift` | `MainActivity.kt` | Parcial | ContentView | Entrada nativa y ciclo de vida de Activity. ContentView.kt conserva la raíz Compose. El manifiesto declara orientación vertical. | Implementado en alcance de etapa 1, orientación en 3.1 |
 
 ### Componentes de biblioteca
 
@@ -92,7 +93,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Components/Album/AlbumCard.swift` | `library/components/album/AlbumCard.kt` | Directa | AlbumSummary, AuroraAlbumCard, ComponentVariantID, NeonAlbumCard, PlayerTheme, SoniqAlbumCard | — | Pendiente |
 | `Library/Components/Album/AlbumCoverImage.swift` | `library/components/album/AlbumCoverImage.kt` | Directa | — | — | Pendiente |
 | `Library/Components/Album/AuroraAlbumCard.swift` | `library/components/album/AuroraAlbumCard.kt` | Directa | AlbumCoverImage, AlbumSummary, PlayerTheme | — | Pendiente |
-| `Library/Components/Album/EmbeddedArtworkView.swift` | `library/components/album/EmbeddedArtworkView.kt` | Directa | AlbumCoverImage | — | Implementado en alcance de etapa 2 |
+| `Library/Components/Album/EmbeddedArtworkView.swift` | `library/components/album/EmbeddedArtworkView.kt` | Directa | AlbumCoverImage | La lectura asíncrona usa la caché de ArtworkFiles y distingue carga, ausencia y error. | Ajustado en etapa 3.1 |
 | `Library/Components/Album/NeonAlbumCard.swift` | `library/components/album/NeonAlbumCard.kt` | Directa | AlbumCoverImage, AlbumSummary, PlayerTheme | — | Pendiente |
 | `Library/Components/Album/SoniqAlbumArtwork.swift` | `library/components/album/SoniqAlbumArtwork.kt` | Directa | AlbumSummary, EmbeddedArtworkView | — | Pendiente |
 | `Library/Components/Album/SoniqAlbumCard.swift` | `library/components/album/SoniqAlbumCard.kt` | Directa | AlbumSummary, PlayerTheme, SoniqAlbumArtwork | — | Pendiente |
@@ -202,7 +203,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
 | `Player/AirPlayRoutePicker.swift` | — | Excluida | — | AVRoutePickerView y receptores AirPlay son específicos de iOS. Las salidas disponibles en Android van por platform/media/AudioOutputAction.kt. | Fuera de alcance |
-| `Player/AudioPlayerService.swift` | `player/AudioPlayerService.kt` | Parcial | — | El equivalente Android es el MediaSessionService. Además de poseer el motor, recibe las reglas de cola y transporte que iOS coloca en PlayerViewModel. | Etapa 3 · parcial por integración Media3 |
+| `Player/AudioPlayerService.swift` | `player/AudioPlayerService.kt` | Parcial | — | El equivalente Android es el MediaSessionService. Recibe las reglas de cola y transporte que iOS coloca en PlayerViewModel y cierra la sesión al quitar la tarea de Recientes. | Etapa 3.1 · parcial por integración Media3 |
 | `Player/NowPlayingController.swift` | `player/NowPlayingController.kt` | Parcial | PlayerViewModel, Song | Construye y configura la única sesión por encargo del servicio. Publica metadatos y conecta los comandos externos con el mismo transporte. Android dibuja los controles. | Etapa 3 · parcial por integración Media3 |
 | `Player/PlaybackProgressSlider.swift` | `player/PlaybackProgressSlider.kt` | Directa | — | — | Etapa 3 · implementado en SONIQ |
 | `Player/PlayerView.swift` | `player/PlayerView.kt` | Directa | AirPlayRoutePicker, EmbeddedArtworkView, PlaybackProgressSlider, PlayerTheme, PlayerViewModel, SongLibrary, ThemeArtworkView | — | Etapa 3 · base estándar; validación visual de temas en etapa 5 |
@@ -211,7 +212,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Player/Soniq/SoniqPlayerHeader.swift` | `player/soniq/SoniqPlayerHeader.kt` | Directa | PlayerTheme | — | Etapa 3 · implementado en SONIQ |
 | `Player/Soniq/SoniqPlayerView.swift` | `player/soniq/SoniqPlayerView.kt` | Directa | AirPlayRoutePicker, PlaybackProgressSlider, PlayerTheme, PlayerViewModel, SoniqPlayerArtwork, SoniqPlayerHeader, SoniqQueueCard, SoniqQueueView, SoniqTransportControls | — | Etapa 3 · implementado en SONIQ |
 | `Player/Soniq/SoniqQueueCard.swift` | `player/soniq/SoniqQueueCard.kt` | Directa | — | — | Etapa 3 · implementado en SONIQ |
-| `Player/Soniq/SoniqQueueView.swift` | `player/soniq/SoniqQueueView.kt` | Directa | EmbeddedArtworkView, PlayerTheme, PlayerViewModel, Song, SongRow, SoniqChromeButtonStyle | — | Etapa 3 · implementado en SONIQ |
+| `Player/Soniq/SoniqQueueView.swift` | `player/soniq/SoniqQueueView.kt` | Directa | EmbeddedArtworkView, PlayerTheme, PlayerViewModel, Song, SongRow, SoniqChromeButtonStyle | El asa inicia el arrastre en el contenedor de Compose y confirma el movimiento entre IDs en AudioPlayerService. | Ajustado en etapa 3.1 |
 | `Player/Soniq/SoniqTransportControls.swift` | `player/soniq/SoniqTransportControls.kt` | Directa | PlayerTheme, PlayerViewModel | — | Etapa 3 · implementado en SONIQ |
 | `Player/ThemedPlayerView.swift` | `player/ThemedPlayerView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerView, PlayerViewModel, SoniqPlayerView | — | Etapa 3 · implementado en SONIQ |
 

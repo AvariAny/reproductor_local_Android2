@@ -1,10 +1,15 @@
 package mx.musicalesdoris.soniq.player
 
 import android.content.ComponentName
+import android.graphics.Rect
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -153,6 +158,125 @@ class PlaybackSessionTest {
         }
     }
 
+    @Test fun aShortDragOnTheHandleReordersTheLiveQueue() = withSession { controller, catalog ->
+        val flac = catalog.single { it.title == "Tono FLAC SONIQ" }
+        val ids = catalog.map(Song::id)
+        val selection = ids.indexOf(flac.id)
+        val first = catalog[selection + 1]
+        val second = catalog[selection + 2]
+        val changed = ids.toMutableList().apply { removeAt(selection + 2); add(selection + 1, second.id) }
+        val (openPlayer, openQueue) = with(context.resources) {
+            getString(mx.musicalesdoris.soniq.R.string.open_player) to getString(mx.musicalesdoris.soniq.R.string.playback_queue)
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            select(controller, flac)
+            awaitPlayer(controller, "pista actual activa") { currentMediaItem?.mediaId == flac.id && isPlaying }
+            tap(bounds(openPlayer))
+            tap(bounds(openQueue))
+
+            onPlayer(controller) { repeatMode = Player.REPEAT_MODE_ONE; shuffleModeEnabled = true }
+            val before = onPlayer(controller) { seekTo(4_000); currentPosition }
+            val (upper, lower) = orderedHandles(first, second)
+            swipe(lower, upper.centerY() - upper.height() / 4)
+            awaitPlayer(controller, "arrastre ascendente en Media3") {
+                sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == changed &&
+                    currentMediaItem?.mediaId == flac.id && isPlaying && currentPosition >= before &&
+                    repeatMode == Player.REPEAT_MODE_ONE && shuffleModeEnabled
+            }
+
+            val (secondAfterMove, firstAfterMove) = orderedHandles(second, first)
+            swipe(secondAfterMove, firstAfterMove.centerY() + firstAfterMove.height() / 4)
+            awaitPlayer(controller, "arrastre descendente en Media3") {
+                sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == ids && currentMediaItem?.mediaId == flac.id
+            }
+
+            val (firstAgain, secondAgain) = orderedHandles(first, second)
+            swipe(secondAgain, firstAgain.centerY() - firstAgain.height() / 4)
+            awaitPlayer(controller, "orden antes del avance") {
+                sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == changed
+            }
+            onPlayer(controller) {
+                shuffleModeEnabled = false
+                repeatMode = Player.REPEAT_MODE_OFF
+                seekToNext()
+            }
+            awaitPlayer(controller, "el avance usa el nuevo orden") { currentMediaItem?.mediaId == second.id && isPlaying }
+            command(controller, NowPlayingController.clearCommand)
+            awaitPlayer(controller, "limpieza de la cola reordenada") {
+                sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == changed.take(selection + 2)
+            }
+            onPlayer(controller) { pause() }
+        }
+    }
+
+    private suspend fun handle(song: Song): Rect =
+        bounds(context.getString(mx.musicalesdoris.soniq.R.string.reorder_song, song.title))
+
+    private suspend fun orderedHandles(first: Song, second: Song): Pair<Rect, Rect> {
+        val order = kotlinx.coroutines.withTimeoutOrNull(5_000) {
+            var handles = handle(first) to handle(second)
+            while (handles.first.centerY() >= handles.second.centerY()) {
+                delay(50)
+                handles = handle(first) to handle(second)
+            }
+            handles
+        }
+        return requireNotNull(order) { "Las asas de ${first.title} y ${second.title} no aparecen en ese orden" }
+    }
+
+    private suspend fun bounds(label: String): Rect {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        return kotlinx.coroutines.withTimeout(5_000) {
+            var found: Rect? = null
+            while (found == null) {
+                found = automation.rootInActiveWindow?.let { findBounds(it, label) }
+                if (found == null) delay(50)
+            }
+            found
+        }
+    }
+
+    private fun findBounds(node: AccessibilityNodeInfo, label: String): Rect? {
+        if (label == node.contentDescription?.toString() || label == node.text?.toString()) {
+            // The same lazy item keeps its accessibility ID after moving. Query fresh screen bounds.
+            if (!node.refresh() || !node.isVisibleToUser) return null
+            return Rect().also(node::getBoundsInScreen)
+        }
+        return (0 until node.childCount).firstNotNullOfOrNull { index ->
+            node.getChild(index)?.let { findBounds(it, label) }
+        }
+    }
+
+    private fun tap(rect: Rect) {
+        val downTime = SystemClock.uptimeMillis()
+        inject(downTime, MotionEvent.ACTION_DOWN, rect.centerX(), rect.centerY())
+        inject(downTime, MotionEvent.ACTION_UP, rect.centerX(), rect.centerY())
+    }
+
+    private suspend fun swipe(handle: Rect, destinationY: Int) {
+        val downTime = SystemClock.uptimeMillis()
+        val x = handle.centerX()
+        val start = handle.centerY()
+        inject(downTime, MotionEvent.ACTION_DOWN, x, start)
+        // Cross the touch slop immediately, as with a finger drag without a long press.
+        for (step in 1..10) {
+            delay(14)
+            inject(downTime, MotionEvent.ACTION_MOVE, x, start + (destinationY - start) * step / 10)
+        }
+        inject(downTime, MotionEvent.ACTION_UP, x, destinationY)
+    }
+
+    private fun inject(downTime: Long, action: Int, x: Int, y: Int) {
+        val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x.toFloat(), y.toFloat(), 0)
+        try {
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            assertTrue(InstrumentationRegistry.getInstrumentation().uiAutomation.injectInputEvent(event, true))
+        } finally {
+            event.recycle()
+        }
+    }
+
     private fun withSession(block: suspend (MediaController, List<Song>) -> Unit) = runBlocking {
         assumeTrue("Requires the isolated catalog", InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
         val songs = AppContainer.from(context).library.snapshot()
@@ -187,7 +311,8 @@ class PlaybackSessionTest {
         }
         val diagnostic = onPlayer(controller) {
             "track=" + currentMediaItem?.mediaId + ", state=" + playbackState + ", position=" + currentPosition +
-                ", playing=" + isPlaying + ", requested=" + playWhenReady + ", error=" + playerError
+                ", playing=" + isPlaying + ", requested=" + playWhenReady + ", error=" + playerError +
+                ", queue=" + sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)
         }
         assertTrue(message + ": " + diagnostic, matched == true)
     }

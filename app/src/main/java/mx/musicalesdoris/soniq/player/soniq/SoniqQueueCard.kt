@@ -1,7 +1,6 @@
 package mx.musicalesdoris.soniq.player.soniq
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,12 +24,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.platform.ui.soniqClickable
 
 @Composable
 internal fun SoniqQueueCard(count: Int, onOpen: () -> Unit) {
     val title = stringResource(R.string.playback_queue)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF0A1A30))
-        .clickable(role = Role.Button, onClick = onOpen).semantics { contentDescription = title }
+    val shape = RoundedCornerShape(18.dp)
+    Row(Modifier.fillMaxWidth().clip(shape).background(Color(0xFF0A1A30))
+        .soniqClickable(role = Role.Button, shape = shape, focusColor = Color(0xFF59C4F5), onClick = onOpen)
+        .semantics { contentDescription = title }
         .heightIn(min = 72.dp).padding(horizontal = 17.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
         SoniqIcon(SoniqSymbol.Queue, Color(0xFF59C4F5), 27.dp)

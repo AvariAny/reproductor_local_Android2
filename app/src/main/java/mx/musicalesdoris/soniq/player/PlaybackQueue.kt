@@ -12,6 +12,14 @@ internal class PlaybackQueue(private val random: Random = Random.Default) {
     var selectedSongID: String? = null
         private set
 
+    fun reset() {
+        selectedSongID = null
+        unavailableSelectionIndex = -1
+        activeQueueIDs = null
+        repeatsSong = false
+        shufflesSongs = false
+    }
+
     val ids: List<String> get() {
         activeQueueIDs?.let { return it }
         val selected = selectedSongID ?: return catalog

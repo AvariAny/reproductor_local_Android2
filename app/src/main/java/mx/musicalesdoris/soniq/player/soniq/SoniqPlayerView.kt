@@ -15,8 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,8 +32,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
+import mx.musicalesdoris.soniq.platform.AppContainer
 import mx.musicalesdoris.soniq.platform.media.AudioOutputAction
 import mx.musicalesdoris.soniq.player.PlaybackProgressSlider
 import mx.musicalesdoris.soniq.player.PlayerSheet
@@ -45,6 +49,19 @@ internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, 
     val song = catalog.songs.firstOrNull { it.id == playback.selectedSongID }
     val artwork = song?.let(catalog::artworkCandidates).orEmpty()
     val context = LocalContext.current
+    val nearbyArtwork = remember(catalog, playback.selectedSongID, playback.queueIDs) {
+        val index = playback.queueIDs.indexOf(playback.selectedSongID)
+        if (index < 0) emptyList() else listOfNotNull(
+            playback.queueIDs.getOrNull(index + 1),
+            playback.queueIDs.getOrNull(index - 1)
+        ).mapNotNull { id ->
+            catalog.songs.firstOrNull { it.id == id }?.let(catalog::artworkCandidates)
+        }.filter { it.isNotEmpty() && it != artwork }.distinct()
+    }
+    LaunchedEffect(nearbyArtwork, context) {
+        val files = AppContainer.from(context).artworkFiles
+        nearbyArtwork.forEach { candidates -> launch { files.loadArtwork(candidates, SONIQ_ARTWORK_EDGE) } }
+    }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var outputFailed by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

@@ -2,7 +2,6 @@ package mx.musicalesdoris.soniq.library.components.song
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,9 +28,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.Song
+import mx.musicalesdoris.soniq.platform.ui.soniqClickable
 import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+
+internal val queueRowEndPadding = 5.dp
 
 @Composable
 fun SoniqSongRow(song: Song, artworkCandidates: List<String>, selected: Boolean, theme: PlayerTheme, onSelect: () -> Unit) {
@@ -40,7 +42,9 @@ fun SoniqSongRow(song: Song, artworkCandidates: List<String>, selected: Boolean,
         Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape)
             .background(if (selected) Color(0xFFF5FAFF) else theme.surface)
             .then(if (selected) Modifier.border(1.dp, theme.border, shape) else Modifier)
-            .clickable(role = Role.Button, onClickLabel = stringResource(if (song.isAvailable) R.string.play_song else R.string.restore_song, song.title), onClick = onSelect)
+            .soniqClickable(role = Role.Button, shape = shape, focusColor = theme.accent,
+                onClickLabel = stringResource(if (song.isAvailable) R.string.play_song else R.string.restore_song, song.title),
+                onClick = onSelect)
             .semantics { this.selected = selected }
             .padding(horizontal = 9.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -62,11 +66,16 @@ fun SoniqSongRow(song: Song, artworkCandidates: List<String>, selected: Boolean,
 }
 
 @Composable
-internal fun SoniqQueueSongRow(song: Song, theme: PlayerTheme, onSelect: () -> Unit, handle: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 63.dp).padding(start = 10.dp, end = 5.dp),
+internal fun SoniqQueueSongRow(
+    song: Song, theme: PlayerTheme, onSelect: () -> Unit, interactive: Boolean = true,
+    handle: @Composable () -> Unit = {}
+) {
+    val interaction = if (interactive) {
+        Modifier.soniqClickable(enabled = song.isAvailable, role = Role.Button, focusColor = theme.accent, onClick = onSelect)
+    } else Modifier
+    Row(Modifier.fillMaxWidth().heightIn(min = 63.dp).padding(start = 10.dp, end = queueRowEndPadding),
         verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).heightIn(min = 63.dp)
-            .clickable(enabled = song.isAvailable, role = Role.Button, onClick = onSelect)
+        Row(Modifier.weight(1f).heightIn(min = 63.dp).then(interaction)
             .padding(vertical = 6.dp, horizontal = 3.dp),
             horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).background(Color(0xFFDBE8FC), RoundedCornerShape(10.dp)),

@@ -28,13 +28,15 @@ import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.library.components.album.EmbeddedArtworkView
 
+internal const val SONIQ_ARTWORK_EDGE = 640
+
 @Composable
 internal fun SoniqPlayerArtwork(song: Song?, candidates: List<String>, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(7.dp)
     Box(modifier.shadow(18.dp, shape).clip(shape).border(1.dp, Color.White.copy(alpha = 0.25f), shape)) {
         EmbeddedArtworkView(candidates,
             if (song == null) stringResource(R.string.player_artwork) else stringResource(R.string.album_artwork, song.title),
-            edge = 640, placeholder = { SoniqOrbitArtwork() })
+            edge = SONIQ_ARTWORK_EDGE, retainWhileLoading = true, placeholder = { SoniqOrbitArtwork() })
         if (song != null) {
             Text(song.fileFormat,
                 Modifier.align(Alignment.BottomEnd).padding(14.dp)

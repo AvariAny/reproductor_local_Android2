@@ -1,13 +1,22 @@
 package mx.musicalesdoris.soniq.platform.storage
 
 import android.content.Context
+import android.util.Log
+import androidx.annotation.MainThread
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 private val Context.soniqPreferences by preferencesDataStore("soniq")
 
@@ -22,13 +31,29 @@ class SoniqPreferences(context: Context) {
         if (error is IOException) emit(emptyPreferences()) else throw error
     }
 
-    val playbackSelection = data.map { PlaybackSelection(it[selectedSongKey], it[playbackContextKey]) }
+    private val selectionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var selectionWrite: Job? = null
     val selectedThemeID = data.map { it[selectedThemeKey] }
 
-    suspend fun savePlaybackSelection(id: String, contextTitle: String) {
-        dataStore.edit {
-            it[selectedSongKey] = id
-            it[playbackContextKey] = contextTitle
+    @MainThread
+    internal suspend fun restorePlaybackSelection(): PlaybackSelection {
+        selectionWrite?.join()
+        val saved = data.first()
+        return PlaybackSelection(saved[selectedSongKey], saved[playbackContextKey])
+    }
+
+    @MainThread
+    internal fun savePlaybackSelection(id: String, contextTitle: String) {
+        // DataStore orders these edits. The app owns the write so removing the service cannot cancel it.
+        selectionWrite = selectionScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                dataStore.edit {
+                    it[selectedSongKey] = id
+                    it[playbackContextKey] = contextTitle
+                }
+            } catch (error: IOException) {
+                Log.w("SoniqPreferences", "No se pudo guardar la canción seleccionada", error)
+            }
         }
     }
 }

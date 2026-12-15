@@ -3,7 +3,6 @@ package mx.musicalesdoris.soniq.player.soniq
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.platform.ui.soniqClickable
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
@@ -84,12 +84,13 @@ internal fun SoniqChromeButtonStyle(
     symbol: SoniqSymbol, description: String, ink: Color, diameter: Dp,
     edge: Dp = 21.dp, enabled: Boolean = true, elevation: Dp = 0.dp,
     colors: List<Color> = listOf(Color(0xEBFFFFFF), Color(0xFFD1E0F2)),
-    border: Color = Color(0xFFA1B8CF),
+    border: Color = Color(0xFFA1B8CF), pressedAlpha: Float = if (elevation > 0.dp) 0.70f else 0.72f,
     onClick: () -> Unit
 ) {
     Box(
         Modifier.size(maxOf(diameter, 48.dp)).alpha(if (enabled) 1f else 0.5f)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .soniqClickable(enabled = enabled, role = Role.Button, shape = CircleShape,
+                pressedAlpha = pressedAlpha, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
