@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -19,6 +21,7 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 fun SoniqCollectionHeading(count: Int, filtered: Boolean, theme: PlayerTheme) {
     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(stringResource(if (filtered) R.string.search_results else R.string.full_collection),
+            modifier = if (filtered) Modifier else Modifier.testTag(SoniqUiTags.FULL_COLLECTION),
             color = theme.primaryText, fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp)
         Text(pluralStringResource(R.plurals.song_count, count, count), color = theme.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }

@@ -12,7 +12,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.media3.session.SessionResult
-import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -28,11 +27,13 @@ import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.player.AudioPlayerService
 import mx.musicalesdoris.soniq.player.NowPlayingController
 import mx.musicalesdoris.soniq.platform.AppContainer
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import mx.musicalesdoris.soniq.themes.PlayerThemeID
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -40,6 +41,13 @@ import org.junit.runner.RunWith
 class SoniqNavigationTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val automation = instrumentation.uiAutomation
+
+    @Before fun prepareUiFixture() = runBlocking {
+        val arguments = InstrumentationRegistry.getArguments()
+        if (arguments.getString("soniqPlayback") == "true" || arguments.getString("soniqTree") == "true") {
+            prepareSoniqUiFixture()
+        }
+    }
 
     @Test
     @OptIn(UnstableApi::class)
@@ -71,8 +79,8 @@ class SoniqNavigationTest {
             }
         }
         try {
-            ActivityScenario.launch(MainActivity::class.java).use {
-                await("Colección completa")
+            withSoniqActivity {
+                awaitFullCollection()
                 val result = withContext(Dispatchers.Main) {
                     controller.sendCustomCommand(NowPlayingController.selectCommand, Bundle().apply {
                         putString(NowPlayingController.SONG_ID, tone.id)
@@ -118,12 +126,18 @@ class SoniqNavigationTest {
                     if (name == "Neón") click("Atrás") else input("keyevent KEYCODE_BACK")
                     await("Elige un tema")
                 }
-                withContext(Dispatchers.Main) { controller.pause() }
-                assertTrue(withTimeoutOrNull(5_000) {
-                    while (withContext(Dispatchers.Main) { controller.isPlaying }) delay(40)
+                val pausedAt = 2_000L
+                withContext(Dispatchers.Main) {
+                    controller.pause()
+                    controller.seekTo(pausedAt)
+                }
+                assertTrue("La sesión confirma pausa y posición exacta antes de abrir la demostración", withTimeoutOrNull(5_000) {
+                    while (!withContext(Dispatchers.Main) {
+                            !controller.isPlaying && !controller.playWhenReady && controller.currentPosition == pausedAt
+                        }) delay(40)
                     true
                 } == true)
-                val pausedAt = verifyTrack(false)
+                assertEquals(pausedAt, verifyTrack(false))
                 click(waitFor("Neón") { it.text?.toString()?.startsWith("Neón") == true })
                 await("Demostración visual")
                 click("Atrás")
@@ -155,8 +169,8 @@ class SoniqNavigationTest {
             .buildAsync()
         val controller = future.get(15, TimeUnit.SECONDS)
         try {
-            ActivityScenario.launch(MainActivity::class.java).use {
-                await("Colección completa")
+            withSoniqActivity {
+                awaitFullCollection()
                 val result = withContext(Dispatchers.Main) {
                     controller.sendCustomCommand(NowPlayingController.selectCommand, Bundle().apply {
                         putString(NowPlayingController.SONG_ID, tone.id)
@@ -192,7 +206,7 @@ class SoniqNavigationTest {
                 await("Los controles de audio estarán disponibles en una próxima versión.")
                 verifySession()
                 click("Cerrar")
-                await("Colección completa")
+                awaitFullCollection()
                 println("PR-02 · perfil, selector y ecualizador preservaron la pista activa, el orden y el minirreproductor")
             }
         } finally {
@@ -206,12 +220,18 @@ class SoniqNavigationTest {
     @Test fun opensSevenSectionsAndReturnsFromDetailsWithTheSameMiniPlayer() = runBlocking<Unit> {
         assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
         val library = AppContainer.from(instrumentation.targetContext).library
-        val fixture = library.snapshot().single { it.title == "Horizonte FLAC" }
+        val snapshot = CatalogSnapshot(library.snapshot())
+        val fixture = snapshot.songs.single { it.title == "Horizonte FLAC" }
+        // A recovered single document may have no verifiable parent, unlike a track from the SAF tree.
+        val navigableFolders = snapshot.folders.filter { folder -> folder.songs.any(Song::isAvailable) }
+        val folder = requireNotNull(navigableFolders.firstOrNull { it.source.label == "SONIQ-51" }
+            ?: navigableFolders.firstOrNull()) { "El entorno necesita una carpeta con pistas disponibles" }
+        val folderSong = folder.songs.last(Song::isAvailable)
         val list = requireNotNull(library.createPlaylist("Biblioteca de navegación", "", null))
         try {
             assertTrue(library.addSongs(list, listOf(fixture.id)))
-            ActivityScenario.launch(MainActivity::class.java).use {
-                await("Colección completa")
+            withSoniqActivity {
+                awaitFullCollection()
                 val initialMini = miniPlayerBounds()
                 openTab("Favoritos", "Tus canciones")
                 openTab("Listas", "Tus listas")
@@ -235,13 +255,13 @@ class SoniqNavigationTest {
                 await("Canciones del género")
                 click("Géneros")
                 openTab("Carpetas", "Tus carpetas")
-                val folderLabel = requireNotNull(fixture.sourceFolder).label
+                val folderLabel = folder.source.label
                 clickInScrollableCollection(folderLabel)
                 await("Canciones de la carpeta")
                 val mini = miniPlayerBounds()
                 val contentTop = Rect().also(await("Canciones de la carpeta")::getBoundsInScreen).top
-                val songOptions = "Opciones de " + fixture.title
-                if (automation.rootInActiveWindow?.let { search(it) { node -> node.matches(songOptions) } } == null) {
+                val songOptions = "Opciones de " + folderSong.title
+                if (SoniqUiEvidence.appRoot()?.let { search(it) { node -> node.matches(songOptions) } } == null) {
                     val x = mini.centerX()
                     val y = mini.top - 40
                     input("swipe $x $y $x $contentTop 430")
@@ -297,9 +317,9 @@ class SoniqNavigationTest {
             withContext(Dispatchers.Main) { controller.pause() }
         }
         try {
-            ActivityScenario.launch(MainActivity::class.java).use {
-                await("Colección completa")
-                await("Abrir reproductor")
+            withSoniqActivity {
+                awaitFullCollection()
+                awaitMiniPlayer()
                 for ((section, title, songs) in collections) {
                     val sectionHeading = if (section == "Géneros") "Tus géneros" else "Tus carpetas"
                     openTab(section, sectionHeading)
@@ -336,8 +356,8 @@ class SoniqNavigationTest {
         val title = "Lista con un título largo para la cabecera de SONIQ Android"
         val playlist = requireNotNull(library.createPlaylist(title, "", null))
         try {
-            ActivityScenario.launch(MainActivity::class.java).use {
-                await("Colección completa")
+            withSoniqActivity {
+                awaitFullCollection()
                 val expected = Rect().also(await("Configuración")::getBoundsInScreen)
                 fun verify(label: String) {
                     val bounds = Rect().also(await(label)::getBoundsInScreen)
@@ -382,7 +402,7 @@ class SoniqNavigationTest {
             }
             val settle = SystemClock.uptimeMillis() + 1_500
             while (SystemClock.uptimeMillis() < settle) {
-                val root = automation.rootInActiveWindow
+                val root = SoniqUiEvidence.appRoot()
                 if (root != null && search(root) { it.matches(heading) } != null) return
                 SystemClock.sleep(120)
             }
@@ -401,7 +421,7 @@ class SoniqNavigationTest {
 
     private fun inScrollableCollection(label: String): AccessibilityNodeInfo {
         repeat(8) {
-            val root = requireNotNull(automation.rootInActiveWindow)
+            val root = waitFor("ventana de SONIQ para $label") { it.parent == null }
             val visible = search(root) { it.matches(label) && !Rect().also(it::getBoundsInScreen).isEmpty }
             if (visible != null) return visible
             val collection = search(root) {
@@ -422,7 +442,17 @@ class SoniqNavigationTest {
         SystemClock.sleep(170)
     }
 
-    private fun miniPlayerBounds() = Rect().also(await("Abrir reproductor")::getBoundsInScreen)
+    private fun miniPlayerBounds() = Rect().also(awaitMiniPlayer()::getBoundsInScreen)
+    private fun awaitFullCollection() = waitFor("Colección completa") {
+        SoniqUiEvidence.hasTag(it, SoniqUiTags.FULL_COLLECTION) &&
+            it.text?.toString() == instrumentation.targetContext.getString(R.string.full_collection)
+    }
+
+    private fun awaitMiniPlayer() = waitFor("Abrir reproductor") {
+        SoniqUiEvidence.hasTag(it, SoniqUiTags.OPEN_PLAYER) &&
+            SoniqUiEvidence.hasDescription(it, instrumentation.targetContext.getString(R.string.open_player))
+    }
+
     private fun await(label: String) = waitFor(label) { it.matches(label) }
     private fun click(label: String) = click(await(label))
 
@@ -444,7 +474,7 @@ class SoniqNavigationTest {
     private fun waitFor(label: String = "barra horizontal", predicate: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo {
         val end = SystemClock.uptimeMillis() + 8_000
         while (SystemClock.uptimeMillis() < end) {
-            automation.rootInActiveWindow?.let { search(it, predicate) }?.let { return it }
+            SoniqUiEvidence.appRoot()?.let { search(it, predicate) }?.let { return it }
             SystemClock.sleep(60)
         }
         error("Elemento ausente: $label")

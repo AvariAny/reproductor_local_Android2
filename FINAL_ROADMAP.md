@@ -1,7 +1,7 @@
 
 # Plan definitivo de finalización · SONIQ Android2
 
-Plan resultante de la auditoría 4.1 del 15 de diciembre de 2026. El alcance autorizado llega a la etapa 5.3. La auditoría final requiere autorización explícita. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
+Plan originado en la auditoría 4.1 del 15 de diciembre de 2026. La etapa original 13 incluye el diagnóstico 6.1 A y la implementación arquitectónica y de QA de 6.1 B. La validación física del usuario, 6.1 C, 6.2 y 6.3 conservan sus puertas de autorización. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
 
 ## Alcance aprobado
 
@@ -27,8 +27,8 @@ Las etiquetas provienen del checklist de 14 etapas que compartiste en «Auditar 
 | 9 · Listas, géneros y carpetas | Cierre funcional propuesto | 4, 5.1 y 5.1.1 | CRUD y relaciones presentes, procedencia y orden visible compartido con el reproductor. Compatibilidad SAF, almacenamiento extraíble y cobertura NV-02 quedan por validar. |
 | 10 · Reproductor completo | Completada | 3, 3.1, 3.2 y 4 | SONIQ muestra arte, progreso, corazón, cola y selector nativo. Bluetooth/cable y comparación final por dispositivo quedan en RP-03/VS-01. |
 | 11 · Perfil y configuración | Cierre funcional aceptado | 4 y 5.2 | Perfil, avatar, datos Room, temas, importación, permisos y ecualizador informativo. Aceptación física de 5.2 registrada en PR-01/02. |
-| 12 · Temas Neon y Aurora | Cierre funcional del alcance reducido | 5.3 | Dos demostraciones visuales desde el selector. SONIQ sigue como tema operativo y Standard queda diferido. Validación física específica pendiente. TH-01. |
-| 13 · Auditoría final | Pendiente de autorización | Diagnóstico previo en 4.1 | Restan compatibilidad por API y proveedor, auditoría física, rendimiento, accesibilidad y dictamen de distribución. |
+| 12 · Temas Neon y Aurora | Cierre funcional aceptado del alcance reducido | 5.3 | Dos demostraciones visuales desde el selector. SONIQ sigue como tema operativo y Standard queda diferido. El usuario informó 12 comprobaciones físicas satisfactorias. TH-01. |
+| 13 · Auditoría final | Diagnóstico 6.1 A y cambios 6.1 B entregados. Validación física y bloques posteriores pendientes | 6.1 arquitectura y fidelidad, 6.2 rendimiento, 6.3 validación final | [Auditoría 6.1](STAGE_6_1_AUDIT_REPORT.md) · [Plan de correcciones](STAGE_6_1_CORRECTION_PLAN.md). Restan correcciones y validación de compatibilidad, hardware, accesibilidad, rendimiento y distribución. |
 
 ## Corrección 5.1.1
 
@@ -46,7 +46,21 @@ Al autorizar 5.3, el usuario marcó **21 comprobaciones físicas satisfactorias*
 
 Dos demostraciones visuales en la etapa original 12. Las vistas usan la paleta y la portada de iOS y conservan la sesión activa de SONIQ. [Informe de etapa 5.3](STAGE_5_3_REPORT.md) · [Pendientes de auditoría](PENDING_TASKS.md#pendientes-consolidados-para-la-auditoría-final).
 
-## Secuencia tras autorización
+El usuario informó **12 comprobaciones físicas satisfactorias** de 5.3 al autorizar la auditoría 6.1. La aceptación se conserva separada de la instrumentación actual y de las aceptaciones físicas de 5.1.1 (**17**) y 5.2 (**21**). [Informe histórico de 5.3](STAGE_5_3_REPORT.md).
+
+## Etapa original 13 · Seguimiento desde 6.1
+
+| Bloque de implementación | Estado y condición de avance |
+| --- | --- |
+| 6.1 · Diagnóstico y plan | Cotejo 128 Swift y 123 Kotlin, 78/127 y 74/92 nominales, 32/6/0 funcionales. Los 18 faltantes del alcance reducido tienen decisión individual. [Matriz](FINAL_ARCHITECTURE_MATRIX.md) · [Cobertura](FINAL_FUNCTIONAL_COVERAGE.md) · [Visual](FINAL_VISUAL_AUDIT.md). |
+| 6.1 B · Arquitectura y QA | Once componentes recuperados, siete delegaciones justificadas, 85/92. Se aprobaron **tres pasadas consecutivas** de la suite general sobre el APK de entrega. [Informe](STAGE_6_1_B_REPORT.md) · [Resultado QA-01](STAGE_6_1_B_QA_REPORT.md). |
+| 6.1 C · Correcciones visuales | Pendiente de validación física del usuario y de autorización. Legibilidad ampliada, fidelidad y formularios se mantienen en su propio bloque. [Plan](STAGE_6_1_CORRECTION_PLAN.md). |
+| 6.2 · Rendimiento | Pendiente de autorización. PF-01 a PF-03, corpus de 500, 2.000 y 10.000 canciones, presión de arte y memoria, IPC y energía. |
+| 6.3 · Validación final | Pendiente de autorización. API, dependencias de proveedor, accesibilidad, hardware, datos, privacidad y candidata de distribución. |
+
+## Secuencia A–E resultante de la auditoría 4.1
+
+Esta tabla preserva la secuencia histórica que organizó las etapas anteriores. Para el estado vigente y las nuevas puertas se usa el seguimiento de la etapa original 13.
 
 | Bloque | Prioridad y dependencias | Entrega | Puerta de aceptación |
 |---|---|---|---|

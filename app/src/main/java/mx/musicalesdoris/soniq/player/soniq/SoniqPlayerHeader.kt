@@ -101,7 +101,7 @@ internal fun SoniqChromeButtonStyle(
     edge: Dp = 21.dp, enabled: Boolean = true, elevation: Dp = 0.dp,
     colors: List<Color> = listOf(Color(0xEBFFFFFF), Color(0xFFD1E0F2)),
     border: Color = Color(0xFFA1B8CF), pressedAlpha: Float = if (elevation > 0.dp) 0.70f else 0.72f,
-    onClick: () -> Unit
+    modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
     val interaction = if (enabled) {
         Modifier.soniqClickable(role = Role.Button, shape = CircleShape, pressedAlpha = pressedAlpha, onClick = onClick)
@@ -113,7 +113,7 @@ internal fun SoniqChromeButtonStyle(
     }
     val opacity = if (enabled) 1f else 0.55f
     Box(
-        Modifier.size(maxOf(diameter, 48.dp)).then(interaction)
+        modifier.size(maxOf(diameter, 48.dp)).then(interaction)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {

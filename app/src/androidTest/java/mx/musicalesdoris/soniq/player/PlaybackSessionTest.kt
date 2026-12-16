@@ -39,6 +39,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import mx.musicalesdoris.soniq.MainActivity
+import mx.musicalesdoris.soniq.SoniqUiEvidence
+import mx.musicalesdoris.soniq.prepareSoniqUiFixture
+import mx.musicalesdoris.soniq.withSoniqActivity
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.platform.AppContainer
 import org.junit.Assert.assertEquals
@@ -191,7 +195,7 @@ class PlaybackSessionTest {
                 putString(NowPlayingController.CONTEXT, title)
             })
         }
-        val modified = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        val modified = withSoniqActivity { scenario ->
             begin()
             awaitPlayer(controller, "primera secuencia") {
                 isPlaying && sessionExtras.getString(NowPlayingController.CONTEXT) == title &&
@@ -222,7 +226,7 @@ class PlaybackSessionTest {
             removeTask(scenario, controller)
             ordered
         }
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withSoniqActivity {
             withController { restored ->
                 awaitPlayer(restored, "secuencia exacta y posición al reabrir") {
                     !playWhenReady && currentMediaItem?.mediaId == modified[1] && currentPosition == 7_001L &&
@@ -248,15 +252,10 @@ class PlaybackSessionTest {
         }
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val label = context.getString(mx.musicalesdoris.soniq.R.string.next_song)
-        suspend fun waitForButton(enabled: Boolean): AccessibilityNodeInfo =
-            requireNotNull(kotlinx.coroutines.withTimeoutOrNull(8_000) {
-                var button: AccessibilityNodeInfo? = null
-                while (button == null) {
-                    button = automation.rootInActiveWindow?.let { findNext(it, label, enabled) }
-                    if (button == null) delay(40)
-                }
-                button
-            }) { "Estado habilitado=$enabled ausente en Siguiente" }
+        suspend fun waitForButton(tag: String, enabled: Boolean): AccessibilityNodeInfo =
+            awaitUiNode("Estado habilitado=$enabled de $tag") {
+                SoniqUiEvidence.hasTag(it, tag) && it.contentDescription?.toString() == label && it.isEnabled == enabled
+            }
 
         fun capture(name: String) {
             if (InstrumentationRegistry.getArguments().getString("soniqEvidence") != "true") return
@@ -265,22 +264,22 @@ class PlaybackSessionTest {
             image.recycle()
         }
 
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withSoniqActivity {
             start(members.take(1))
             awaitPlayer(controller, "una pista sin Siguiente") {
                 currentMediaItem?.mediaId == members.first() && isPlaying && !isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT)
             }
             onPlayer(controller) { pause() }
             awaitPlayer(controller, "pausa para verificar pulsación") { !playWhenReady }
-            val mini = waitForButton(false)
+            val mini = waitForButton(SoniqUiTags.MINI_NEXT, false)
             capture("siguiente-mini-511.png")
             tap(Rect().also(mini::getBoundsInScreen))
             assertEquals(members.first(), onPlayer(controller) { currentMediaItem?.mediaId })
             assertFalse(onPlayer(controller) { playWhenReady })
 
-            tap(bounds(context.getString(mx.musicalesdoris.soniq.R.string.open_player)))
+            tap(openPlayerBounds())
             bounds(context.getString(mx.musicalesdoris.soniq.R.string.previous_song))
-            val full = waitForButton(false)
+            val full = waitForButton(SoniqUiTags.PLAYER_NEXT, false)
             capture("siguiente-completo-511.png")
             tap(Rect().also(full::getBoundsInScreen))
             assertFalse(onPlayer(controller) { playWhenReady })
@@ -289,15 +288,8 @@ class PlaybackSessionTest {
             awaitPlayer(controller, "Siguiente vuelve a estar disponible") {
                 currentMediaItem?.mediaId == members.first() && isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT)
             }
-            waitForButton(true)
+            waitForButton(SoniqUiTags.PLAYER_NEXT, true)
             onPlayer(controller) { pause() }
-        }
-    }
-
-    private fun findNext(node: AccessibilityNodeInfo, label: String, enabled: Boolean): AccessibilityNodeInfo? {
-        if (node.isVisibleToUser && node.contentDescription?.toString() == label && node.isEnabled == enabled) return node
-        return (0 until node.childCount).firstNotNullOfOrNull { index ->
-            node.getChild(index)?.let { findNext(it, label, enabled) }
         }
     }
 
@@ -392,7 +384,7 @@ class PlaybackSessionTest {
 
     @Test fun activityCanCloseAndReopenDuringPlayback() = withSession { controller, catalog ->
         val flac = catalog.single { it.title == "Tono FLAC SONIQ" }
-        val position = ActivityScenario.launch(MainActivity::class.java).use {
+        val position = withSoniqActivity {
             select(controller, flac)
             awaitPlayer(controller, "FLAC activo con Activity") { currentMediaItem?.mediaId == flac.id && isPlaying }
             onPlayer(controller) { currentPosition }
@@ -400,7 +392,7 @@ class PlaybackSessionTest {
         awaitPlayer(controller, "FLAC avanza con Activity destruida") {
             currentMediaItem?.mediaId == flac.id && isPlaying && currentPosition > position + 500
         }
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withSoniqActivity {
             awaitPlayer(controller, "Activity nueva conserva sesión") {
                 currentMediaItem?.mediaId == flac.id && isPlaying && currentPosition > position + 500
             }
@@ -410,14 +402,12 @@ class PlaybackSessionTest {
 
     @Test fun aShortDragOnTheHandleReordersTheLiveQueue() = withSession { controller, catalog ->
         val flac = catalog.single { it.title == "Tono FLAC SONIQ" }
-        val (openPlayer, openQueue) = with(context.resources) {
-            getString(mx.musicalesdoris.soniq.R.string.open_player) to getString(mx.musicalesdoris.soniq.R.string.playback_queue)
-        }
+        val openQueue = context.getString(mx.musicalesdoris.soniq.R.string.playback_queue)
 
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withSoniqActivity {
             select(controller, flac)
             awaitPlayer(controller, "pista actual activa") { currentMediaItem?.mediaId == flac.id && isPlaying }
-            tap(bounds(openPlayer))
+            tap(openPlayerBounds())
             tap(bounds(openQueue))
 
             onPlayer(controller) { repeatMode = Player.REPEAT_MODE_ONE; shuffleModeEnabled = true }
@@ -465,7 +455,7 @@ class PlaybackSessionTest {
         val position = 12_347L
         val title = "Contexto de prueba"
 
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        withSoniqActivity { scenario ->
             select(controller, song, contextTitle = title)
             awaitPlayer(controller, "FLAC antes de retirar la tarea") {
                 currentMediaItem?.mediaId == song.id && isPlaying
@@ -476,16 +466,16 @@ class PlaybackSessionTest {
             awaitPlayer(controller, "sesión cerrada al retirar la tarea") { !isConnected }
         }
 
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withSoniqActivity {
             withController { restored ->
                 awaitPlayer(restored, "misma pista, posición exacta y contexto en pausa") {
                     currentMediaItem?.mediaId == song.id && playbackState == Player.STATE_READY &&
                         !playWhenReady && !isPlaying && currentPosition == position &&
                         sessionExtras.getString(NowPlayingController.CONTEXT) == title
                 }
-                bounds("0:12")
-                tap(bounds(context.getString(mx.musicalesdoris.soniq.R.string.open_player)))
-                bounds("0:12")
+                elapsedBounds(SoniqUiTags.MINI_ELAPSED, "0:12")
+                tap(openPlayerBounds())
+                elapsedBounds(SoniqUiTags.PLAYER_ELAPSED, "0:12")
                 onPlayer(restored) { play() }
                 awaitPlayer(restored, "Play continúa desde la posición restaurada") {
                     isPlaying && currentPosition >= position && currentPosition < position + 2_000
@@ -499,7 +489,7 @@ class PlaybackSessionTest {
         val mp3 = catalog.single { it.title == "Tono MP3 SONIQ" }
         val m4a = catalog.single { it.title == "Tono M4A SONIQ" }
         var observedNearEnd: Long? = null
-        val activePosition = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        val activePosition = withSoniqActivity { scenario ->
             select(controller, mp3)
             awaitPlayer(controller, "MP3 listo") { currentMediaItem?.mediaId == mp3.id && isPlaying }
             onPlayer(controller) { seekTo(16_234) }
@@ -516,7 +506,7 @@ class PlaybackSessionTest {
             saved.positionMs
         }
 
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        withSoniqActivity { scenario ->
             withController { restored ->
                 awaitRestoredPosition(restored, mp3, activePosition)
                 select(restored, m4a)
@@ -536,14 +526,14 @@ class PlaybackSessionTest {
 
         val nearEnd = requireNotNull(observedNearEnd)
         repeat(2) {
-            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            withSoniqActivity { scenario ->
                 withController { restored -> awaitRestoredPosition(restored, m4a, nearEnd) }
                 scenario.onActivity { it.finishAndRemoveTask() }
                 awaitServiceStopped()
             }
         }
 
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        withSoniqActivity { scenario ->
             withController { current ->
                 awaitRestoredPosition(current, m4a, nearEnd)
                 select(current, mp3)
@@ -552,7 +542,7 @@ class PlaybackSessionTest {
             awaitServiceStopped()
         }
 
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withSoniqActivity {
             withController { restored ->
                 awaitPlayer(restored, "la nueva pista no hereda el salto del M4A") {
                     currentMediaItem?.mediaId == mp3.id && playbackState == Player.STATE_READY &&
@@ -564,7 +554,7 @@ class PlaybackSessionTest {
 
     @Test fun naturalEndRestoresAtTheBeginning() = withSession { controller, catalog ->
         val short = catalog.single { it.title == "Carátula secundaria" }
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        withSoniqActivity { scenario ->
             onPlayer(controller) { repeatMode = Player.REPEAT_MODE_OFF }
             select(controller, short)
             command(controller, NowPlayingController.clearCommand)
@@ -573,7 +563,7 @@ class PlaybackSessionTest {
             }
             removeTask(scenario, controller)
         }
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withSoniqActivity {
             withController { restored ->
                 awaitRestoredPosition(restored, short, 0L)
                 onPlayer(restored) { play() }
@@ -648,7 +638,7 @@ class PlaybackSessionTest {
         val song = catalog.single { it.title == "Horizonte FLAC" }
         val position = minOf(18_321L, requireNotNull(song.duration) / 2)
         assertTrue(position > 0)
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        withSoniqActivity { scenario ->
             select(controller, song)
             awaitPlayer(controller, "pista SAF antes de retirar el permiso") {
                 currentMediaItem?.mediaId == song.id && isPlaying
@@ -660,17 +650,16 @@ class PlaybackSessionTest {
 
         context.contentResolver.releasePersistableUriPermission(song.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         AppContainer.from(context).library.refreshCatalog(forceMetadata = false)
-        ActivityScenario.launch(MainActivity::class.java).use {
+        withSoniqActivity {
             withController { restored ->
                 awaitPlayer(restored, "el reemplazo disponible se prepara desde cero") {
                     currentMediaItem?.mediaId?.let { it != song.id } == true &&
                         playbackState == Player.STATE_READY && !playWhenReady && currentPosition == 0L
                 }
-                val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
                 val search = kotlinx.coroutines.withTimeoutOrNull(5_000) {
                     var editable: AccessibilityNodeInfo? = null
                     while (editable == null) {
-                        editable = automation.rootInActiveWindow?.let(::findEditable)
+                        editable = SoniqUiEvidence.appRoot()?.let(::findEditable)
                         if (editable == null) delay(50)
                     }
                     editable
@@ -721,34 +710,44 @@ class PlaybackSessionTest {
         return requireNotNull(order) { "Las asas de ${first.title} y ${second.title} no aparecen en ese orden" }
     }
 
-    private suspend fun bounds(label: String): Rect {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        return kotlinx.coroutines.withTimeoutOrNull(5_000) {
-            var found: Rect? = null
-            while (found == null) {
-                found = automation.rootInActiveWindow?.let { findBounds(it, label) }
-                if (found == null) delay(50)
-            }
-            found
-        } ?: error("Elemento ausente en reproducción: $label")
+    private suspend fun openPlayerBounds(): Rect {
+        val label = context.getString(mx.musicalesdoris.soniq.R.string.open_player)
+        return Rect().also(awaitUiNode(label) {
+            SoniqUiEvidence.hasTag(it, SoniqUiTags.OPEN_PLAYER) && SoniqUiEvidence.hasDescription(it, label)
+        }::getBoundsInScreen)
     }
+
+    private suspend fun elapsedBounds(tag: String, expected: String): Rect =
+        Rect().also(awaitUiNode("$tag muestra $expected") {
+            SoniqUiEvidence.hasTag(it, tag) && it.text?.toString() == expected
+        }::getBoundsInScreen)
+
+    private suspend fun bounds(label: String): Rect =
+        Rect().also(awaitUiNode(label) {
+            label == it.contentDescription?.toString() || label == it.text?.toString()
+        }::getBoundsInScreen)
+
+    private suspend fun awaitUiNode(
+        label: String, predicate: (AccessibilityNodeInfo) -> Boolean
+    ): AccessibilityNodeInfo = kotlinx.coroutines.withTimeoutOrNull(5_000) {
+        var node: AccessibilityNodeInfo? = null
+        while (node == null) {
+            node = SoniqUiEvidence.appRoot()?.let { root ->
+                SoniqUiEvidence.find(root) { candidate ->
+                    predicate(candidate) && candidate.refresh() && candidate.isVisibleToUser &&
+                        !Rect().also(candidate::getBoundsInScreen).isEmpty
+                }
+            }
+            if (node == null) delay(50)
+        }
+        node
+    } ?: error("Elemento ausente en reproducción: $label")
 
     private fun findEditable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         val setText = AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT
         if (node.isVisibleToUser && setText in node.actionList) return node
         return (0 until node.childCount).firstNotNullOfOrNull { index ->
             node.getChild(index)?.let(::findEditable)
-        }
-    }
-
-    private fun findBounds(node: AccessibilityNodeInfo, label: String): Rect? {
-        if (label == node.contentDescription?.toString() || label == node.text?.toString()) {
-            // The same lazy item keeps its accessibility ID after moving. Query fresh screen bounds.
-            if (!node.refresh() || !node.isVisibleToUser) return null
-            return Rect().also(node::getBoundsInScreen)
-        }
-        return (0 until node.childCount).firstNotNullOfOrNull { index ->
-            node.getChild(index)?.let { findBounds(it, label) }
         }
     }
 
@@ -783,6 +782,7 @@ class PlaybackSessionTest {
 
     private fun withSession(block: suspend (MediaController, List<Song>) -> Unit) = runBlocking {
         assumeTrue("Requires the isolated catalog", InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
+        prepareSoniqUiFixture()
         val songs = AppContainer.from(context).library.snapshot()
         withController { block(it, songs) }
     }

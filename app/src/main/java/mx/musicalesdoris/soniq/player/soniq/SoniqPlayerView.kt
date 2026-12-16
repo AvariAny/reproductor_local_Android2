@@ -21,11 +21,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,6 +49,7 @@ import mx.musicalesdoris.soniq.player.PlayerViewModel
 import mx.musicalesdoris.soniq.player.playbackTimeString
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, theme: PlayerTheme, onFavorite: (Song) -> Unit, onDismiss: () -> Unit) {
     val playback by player.playback.collectAsStateWithLifecycle()
@@ -65,7 +71,7 @@ internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, 
     }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var outputFailed by rememberSaveable { mutableStateOf(false) }
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, contentAlignment = Alignment.TopCenter) {
         val artworkMaximum = (maxHeight - 432.dp).coerceIn(192.dp, 440.dp)
         Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 5.dp, bottom = 24.dp),
@@ -104,7 +110,8 @@ internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, 
             Spacer(Modifier.height(8.dp))
             PlaybackProgressSlider(playback.currentTime, playback.duration, Color(0xFF199CE8), player::seek)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                PlayerLabel(playbackTimeString(playback.currentTime), theme.secondaryText, tracking = false)
+                PlayerLabel(playbackTimeString(playback.currentTime), theme.secondaryText, tracking = false,
+                    modifier = Modifier.testTag(SoniqUiTags.PLAYER_ELAPSED))
                 PlayerLabel(playbackTimeString(playback.duration ?: 0), theme.secondaryText, tracking = false)
             }
             Spacer(Modifier.height(17.dp))
@@ -122,8 +129,8 @@ internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, 
 }
 
 @Composable
-internal fun PlayerLabel(value: String, color: Color, tracking: Boolean = true) {
-    Text(value, color = color, fontSize = if (tracking) 9.sp else 11.sp, fontFamily = FontFamily.Monospace,
+internal fun PlayerLabel(value: String, color: Color, tracking: Boolean = true, modifier: Modifier = Modifier) {
+    Text(value, modifier, color = color, fontSize = if (tracking) 9.sp else 11.sp, fontFamily = FontFamily.Monospace,
         lineHeight = if (tracking) 12.sp else 15.sp, fontWeight = FontWeight.Medium,
         letterSpacing = if (tracking) 1.2.sp else 0.sp, maxLines = 1)
 }

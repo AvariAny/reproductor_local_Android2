@@ -17,6 +17,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -26,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,7 +75,7 @@ internal fun SoniqMiniPlayer(
             DigitalDisplay(song, playback, Modifier.weight(1f), onOpenPlayer)
             Column(Modifier.width(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 SoniqChromeButtonStyle(SoniqSymbol.Next, stringResource(R.string.next_song), chromeInk, 42.dp, 19.dp,
-                    playback.canAdvance, colors = chromeColors, border = chromeBorder, pressedAlpha = 0.75f, onClick = onNext)
+                    playback.canAdvance, colors = chromeColors, border = chromeBorder, pressedAlpha = 0.75f, modifier = Modifier.testTag(SoniqUiTags.MINI_NEXT), onClick = onNext)
                 SoniqIcon(SoniqSymbol.Note, theme.secondaryText, 12.dp)
             }
         }
@@ -95,7 +98,10 @@ private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, 
         .border(0.8.dp, Color(0xFF4F80AB), shape)
         .soniqClickable(role = Role.Button, shape = shape, focusColor = Color(0xFF7DD6FA),
             onClickLabel = openLabel, onClick = onOpenPlayer)
-        .semantics { contentDescription = openLabel }
+        .semantics {
+            testTag = SoniqUiTags.OPEN_PLAYER
+            contentDescription = openLabel
+        }
         .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.SpaceBetween) {
         Text("DIGITAL AUDIO PLAYER", Modifier.align(Alignment.CenterHorizontally), color = Color(0xFF6B8FB5),
@@ -108,7 +114,7 @@ private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, 
         Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = muted,
             fontFamily = FontFamily.Monospace, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(playbackTimeString(playback.currentTime), color = muted, fontFamily = FontFamily.Monospace, fontSize = 8.sp, lineHeight = 10.sp)
+            Text(playbackTimeString(playback.currentTime), Modifier.testTag(SoniqUiTags.MINI_ELAPSED), color = muted, fontFamily = FontFamily.Monospace, fontSize = 8.sp, lineHeight = 10.sp)
             Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(Color(0xFF0D3052))) {
                 Box(Modifier.fillMaxWidth(playback.progress).height(4.dp).background(Color(0xFF52C9FA)))
             }

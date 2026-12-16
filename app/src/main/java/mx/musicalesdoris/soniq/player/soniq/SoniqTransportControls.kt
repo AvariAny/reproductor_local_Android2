@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -43,7 +45,8 @@ internal fun SoniqTransportControls(player: PlayerViewModel, playback: Playback,
         }
         Box(Modifier.weight(1.18f), contentAlignment = Alignment.Center) {
             SoniqChromeButtonStyle(SoniqSymbol.Next, stringResource(R.string.next_song), theme.primaryText,
-                57.dp, enabled = playback.canAdvance, elevation = 5.dp, onClick = player::nextSong)
+                57.dp, enabled = playback.canAdvance, elevation = 5.dp,
+                modifier = Modifier.testTag(SoniqUiTags.PLAYER_NEXT), onClick = player::nextSong)
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             SoniqModeButton(

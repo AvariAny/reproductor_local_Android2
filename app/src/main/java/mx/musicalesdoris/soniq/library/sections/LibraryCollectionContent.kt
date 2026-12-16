@@ -12,9 +12,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.components.header.LibraryHeaderOptions
 import mx.musicalesdoris.soniq.library.components.song.SoniqSongRow
 import mx.musicalesdoris.soniq.platform.ui.*
+import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+
+// Each destination owns its content and supplies actions to the shared library chrome.
+internal typealias LibraryDestinationLayout = @Composable (LibraryHeaderOptions?, @Composable () -> Unit) -> Unit
+
+@Composable
+internal fun MissingCollection(theme: PlayerTheme) {
+    LibraryEmpty("Colección no disponible", SoniqSymbol.Grid, theme)
+}
+
+@Composable
+internal fun rememberCollectionOrder(songs: List<Song>, newestFirst: Boolean): List<Song> =
+    remember(songs, newestFirst) {
+        if (newestFirst) songs.sortedByDescending(Song::importedAt) else songs.sortedBy(Song::importedAt)
+    }
 
 /** Actions delegated to the existing activity ViewModels. */
 internal class LibrarySongActions(
@@ -24,6 +40,16 @@ internal class LibrarySongActions(
     val favorite: (Song) -> Unit,
     val delete: (Song) -> Unit
 ) {
+    fun collectionHeader(
+        title: String, songs: List<Song>, sort: Pair<String, () -> Unit>? = null
+    ): LibraryHeaderOptions? {
+        if (songs.none(Song::isAvailable)) return null
+        return LibraryHeaderOptions("Opciones de $title", listOf(
+            "Reproducir" to { play(songs, null, false, title) },
+            "Aleatorio" to { play(songs, null, true, title) }
+        ) + listOfNotNull(sort))
+    }
+
     fun select(song: Song, songs: List<Song>, title: String) {
         if (song.isAvailable) play(songs, song, false, title) else recover(song)
     }

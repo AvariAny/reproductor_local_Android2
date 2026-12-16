@@ -150,7 +150,7 @@ Al autorizar 5.3, el usuario confirmó **21 comprobaciones físicas satisfactori
 
 | ID | Estado y alcance | Evidencia |
 |---|---|---|
-| TH-01 | Etapa original 12 implementada con dos vistas previas, transporte ilustrativo y selección operativa SONIQ. Standard y las variantes funcionales de Neón y Aurora quedan diferidos. | [Capturas, retorno y sesión activa](STAGE_5_3_REPORT.md). La aceptación física específica de 5.3 queda pendiente. |
+| TH-01 | Etapa original 12 implementada con dos vistas previas, transporte ilustrativo y selección operativa SONIQ. Standard y las variantes funcionales de Neón y Aurora quedan diferidos. | [Capturas, retorno y sesión activa](STAGE_5_3_REPORT.md). El usuario informó 12 comprobaciones físicas satisfactorias al autorizar 6.1. |
 | PR-01 / PR-02 | Cierre funcional de la etapa original 11. Perfil, avatar y configuración aceptados en el checklist físico de 5.2. | [Informe histórico](STAGE_5_2_REPORT.md) · [Regresiones 5.3](STAGE_5_3_REPORT.md). |
 | NV-01 / NV-02 | Cierre por equivalencia de la etapa original 7. Orden de catálogo en Canciones y orden reversible de incorporación en Favoritos. | [Roadmap original](FINAL_ROADMAP.md#evaluación-del-checklist-original-del-0-al-13). Se conservan las verificaciones transversales de navegación en tamaños y corpus variados. |
 
@@ -161,5 +161,39 @@ Al autorizar 5.3, el usuario confirmó **21 comprobaciones físicas satisfactori
 | Compatibilidad y datos | QA-01, IM-01–06. Probar API 26, 32 y 33, más la versión reciente de referencia. Cubrir instalación nueva y actualización física, permisos, proveedores SAF y de fotos, almacenamiento extraíble, formatos y errores parciales de acceso. |
 | Reproducción | RP-01–03, NV-01/02. Matriz física de bloqueo, Recientes, foco, Bluetooth y cable. Disposición de controles, cambios de catálogo, largas colas y recorridos de navegación y orden. |
 | Rendimiento | PF-01–03. Corpus de 500, 2.000 y 10.000 pistas, arranque/importación y recomposición, percentiles, PSS, trazas de arte y decodificación, IPC y consumo con audio activo. |
-| Fidelidad y accesibilidad | VS-01/02, QA-02. Contraste, TalkBack, teclado externo, escalas 1,3× y 2×, estados largos/vacíos, portadas durante cambios y validación física de 5.3. |
-| Candidata y documentación | QA-03, AR-01, DOC-01/02. Permisos, respaldo/privacidad, firma y actualización de candidata, evidencia histórica y revisión de avisos de lint. La auditoría final comienza tras autorización. |
+| Fidelidad y accesibilidad | VS-01/02, QA-02. Contraste, TalkBack, teclado externo, escalas 1,3× y 2×, estados largos/vacíos y portadas durante cambios. Las 12 comprobaciones físicas comunicadas por el usuario se registran en la aceptación de 5.3. |
+| Candidata y documentación | QA-03, AR-01, DOC-01/02. Permisos, respaldo/privacidad, firma y actualización de candidata, evidencia histórica y revisión de avisos de lint. El diagnóstico 6.1 de la etapa original 13 se completó. La aprobación de correcciones y los bloques 6.2 y 6.3 quedan pendientes. |
+
+## Registro actual de la auditoría 6.1
+
+Los números históricos de 4.1 quedan preservados: **21 implementadas, 13 parciales, 4 ausentes**. La revisión de CF-01 a CF-38 sobre el código de 5.3 y la evidencia de 6.1 da **32 implementadas en el alcance aprobado, 6 parciales y 0 ausentes**. La implementación, las ejecuciones automatizadas y la aceptación física de usuario se registran por separado. 5.1.1 suma 17, 5.2 suma 21 y 5.3 suma 12 comprobaciones físicas comunicadas. [Cobertura por identificador](FINAL_FUNCTIONAL_COVERAGE.md) · [Ejecuciones actuales](STAGE_6_1_AUDIT_REPORT.md#ejecuciones-actuales).
+
+| ID | Evidencia 6.1 | Estado pendiente |
+| --- | --- | --- |
+| AR-01 | 128 Swift contrastados con 108 Kotlin de producción y 15 de prueba. 18 archivos estructuralmente ausentes en alcance reducido. 11 propuestas de recuperación y 7 delegaciones justificadas. [Matriz](FINAL_ARCHITECTURE_MATRIX.md#los-18-archivos-sin-par-estructural). | Diagnóstico entregado. Esperar revisión independiente y autorización de implementación. |
+| NV-01 | Siete secciones, navegación anidada, última fila sobre el mini, cabecera y título largo en la segunda corrida y capturas. [Instrumentación](build/stage6.1/instrumentacion-repeticion.log). | Restauración de scroll y orden en recreación, detalle eliminado y formatos compactos restantes. |
+| NV-02 | Evidencia actual para Géneros y Carpetas: ambos órdenes, botón, aleatorio y fila con igual conjunto de UUID elegibles. [Comparación de IDs](build/stage6.1/sesion-y-navegacion-repeticion.log). | Proteger la misma proyección al redistribuir el orden y ampliar cabecera/ausentes/homónimos según el criterio original. |
+| VS-01 / VS-02 | 15 pares originales y capturas Android adicionales. Cabecera de 80 dp verificada. Borrador de lista conservado/descartado con IME en 1,3×; defecto reproducido de tarjeta Canciones a 2×. [Auditoría visual](FINAL_VISUAL_AUDIT.md). | Hoja de edición, disyuntivas de geometría, IME/foco en variantes y corpus comparable. |
+| QA-01 | APK debug y test reconstruidos, 16 unitarias pasadas, 22/8/8 instrumentadas inicialmente y 30/0/8 en la repetición. Los ocho casos condicionados se ejecutaron de forma dedicada con fases satisfactorias. [Árbol en AVD vacío](build/stage6.1/arbol-dedicado.log). [Informe](STAGE_6_1_AUDIT_REPORT.md#ejecuciones-actuales). | Reproducción con precondiciones controladas. API 26 y versión reciente, actualización física, repetibilidad de fixture y proveedores. |
+| QA-02 | Contraste y TalkBack quedan abiertos. El texto de estado del resumen de Canciones se quiebra letra por letra a 2× en compacto y desplaza el buscador debajo del primer viewport. [Captura 2×](build/stage6.1/capturas/compacto-canciones-20.png). | Corrección específica 6.1 tras autorización y recorridos físicos de accesibilidad en 6.3. |
+| IM-01–06 | MediaStore dedicado, observador, SAF de revocación/recuperación y fases de árbol en un AVD vacío ejecutados. En código se examinó huella completa, grants compartidos y transacciones. [SAF](build/stage6.1/saf-dedicada.log) · [MediaStore](build/stage6.1/mediastore.log). | Proveedores, archivo parcial, árbol con homónimos, permisos compartidos y fallo temporal bajo combinaciones controladas. |
+| RP-01 / RP-02 / RP-03 | Reinicio del AVD y recuperación de sesión/orden/posición; revocación de pista y reemplazo a cero. [Reinicio](build/stage6.1/reinicio.log) · [Revocación](build/stage6.1/posicion-permiso.log). | Hardware y rutas, presión de cola, controles con app en segundo plano y chequeo físico. |
+| TH-01 / PR-01 / PR-02 | Capturas modernas de demos/perfil/configuración y prueba dedicada de SONIQ y avatar tras reinicio. Aceptaciones de usuario separadas por etapa. [Reinicio](build/stage6.1/reinicio.log) · [Visual](FINAL_VISUAL_AUDIT.md). | Compatibilidad por versión y accesibilidad. Ámbito funcional aprobado se mantiene. |
+| DOC-01 / DOC-02 | Nuevos registros y cotejo de enlaces locales. Las capturas viejas y los informes históricos permanecen identificados. [Verificación](build/stage6.1/enlaces-documentacion.log). | Incorporar decisiones 6.1 aprobadas a documentos operativos y conservar evidencias de la candidata. |
+| QA-03 / PF-01–03 | Siete avisos de lint clasificados. Se repitió el caso preliminar de 100 archivos. Se conservan las mediciones 100/1.000 de 5.1. [Lint](build/stage6.1/lint.txt). | 6.2 perfil formal 500/2.000/10.000; 6.3 candidata, privacidad, rutas físicas y validación definitiva. |
+
+[Plan por incidencia](STAGE_6_1_CORRECTION_PLAN.md). La etapa 6.1 A queda preservada como diagnóstico. El estado actual sigue a continuación.
+
+## Registro de 6.1 B
+
+| ID | Resultado y estado restante |
+| --- | --- |
+| AR-01 | Once responsables recuperados. **85/92** en el alcance reducido. Las siete delegaciones se documentan por separado. La aceptación física sigue pendiente. [Matriz 6.1 B](FINAL_ARCHITECTURE_MATRIX.md#los-18-archivos-sin-par-estructural). |
+| QA-01 | Se aprobaron **tres pasadas consecutivas** de la suite general sobre el APK de entrega. 8/8 casos condicionados aprobados. Las corridas de diagnóstico y los fallos iniciales permanecen disponibles. Persisten la matriz de API/proveedores y verificación física. [QA-01](STAGE_6_1_B_QA_REPORT.md). |
+| NV-01 / NV-02 | Una pila, estado por destino y la misma proyección de pistas desde filas, botones y menú. [Ejecuciones](STAGE_6_1_B_QA_REPORT.md). |
+| VS-01 / VS-02 / QA-02 | 6.1 C queda pendiente de autorización. Se conserva el defecto visual al 200 % de 6.1 A para tratar en esa fase. |
+| IM-01–06 / RP-01–03 | Contratos de identidad, persistencia y motor preservados. Los detalles de las ejecuciones dedicadas constan en QA-01. Siguen pendientes los ensayos físicos por proveedor y hardware. |
+| DOC-01 / DOC-02 | Los informes de 6.1 B, el árbol y la matriz se vinculan a evidencia local. Se conservan los informes de auditoría y etapas anteriores. |
+| PF-01–03 / QA-03 | Auditoría formal a escala en 6.2 y candidata física en 6.3. Ambos bloques esperan autorización. |
+
+[Informe y APK de 6.1 B](STAGE_6_1_B_REPORT.md).

@@ -1,0 +1,24 @@
+package mx.musicalesdoris.soniq.library.sections.artists
+
+import androidx.compose.runtime.Composable
+import mx.musicalesdoris.soniq.library.CatalogSnapshot
+import mx.musicalesdoris.soniq.library.sections.LibraryDestinationLayout
+import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.library.AlbumSummary
+import mx.musicalesdoris.soniq.library.sections.MissingCollection
+
+@Composable
+internal fun ArtistDetailView(
+    id: String, catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions,
+    onOpenAlbum: (AlbumSummary) -> Unit, layout: LibraryDestinationLayout
+) {
+    val artist = catalog.artists.firstOrNull { it.id == id }
+    if (artist == null) {
+        layout(null) { MissingCollection(theme) }
+        return
+    }
+    layout(actions.collectionHeader(artist.name, artist.songs)) {
+        SoniqArtistDetailView(artist, catalog, theme, actions, onOpenAlbum)
+    }
+}
