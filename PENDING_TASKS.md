@@ -3,6 +3,8 @@
 
 Fecha de corte 15 de diciembre de 2026. [Auditoría 4.1](FINAL_AUDIT_REPORT.md) · [Matriz de archivos](IOS_ANDROID_PARITY_FINAL_AUDIT.md) · [Plan definitivo](FINAL_ROADMAP.md).
 
+Las tablas de prioridad y cobertura conservan la línea de base de la auditoría 4.1. Cada seguimiento posterior registra la implementación y la aceptación por el mismo ID. [Estado de 5.2](#seguimiento-de-la-etapa-52).
+
 **Crítica** bloquea por integridad de datos. **Alta** bloquea el recorrido SONIQ o la aceptación de la candidata. **Media** exige corrección o decisión documentada según evidencia. **Baja** mejora mantenibilidad y mantenimiento del inventario con las funciones ya verificadas. Los IDs enlazan el plan con la evidencia. Los archivos Kotlin se nombran por su responsabilidad y sus rutas completas constan en la matriz.
 
 ## Crítica
@@ -126,3 +128,18 @@ Las tablas anteriores conservan los criterios originales y la medición de 4.1 c
 | QA-01 / IM-02 / IM-03 | Actualización Room, SAF y MediaStore en un catálogo, con pruebas de reproducción y recuperación. | [Suite y regresiones en API 37](STAGE_5_1_1_REPORT.md#validación). La matriz física, las otras API y los proveedores de terceros siguen pendientes. |
 
 [Resultados y pruebas de la corrección](STAGE_5_1_1_REPORT.md). Los criterios anteriores y los informes de 4.1 y 5.1 siguen como línea de base histórica.
+
+## Seguimiento de la etapa 5.2
+
+La autorización de 5.2 registra **17 pruebas físicas satisfactorias** para la corrección 5.1.1. Las referencias y condiciones del informe histórico se conservan. La matriz de compatibilidad requiere pruebas por API y proveedor. [Informe 5.1.1](STAGE_5_1_1_REPORT.md).
+
+| ID | Resultado de 5.2 | Aceptación restante |
+|---|---|---|
+| PR-01 | Perfil local con 60 grafemas y avatar privado centrado a 512 × 512 px. Selector, reemplazo, eliminación y edición. | Matriz de dispositivos, otros proveedores de fotos y presión de memoria PF-02. |
+| PR-02 | Configuración, perfil, estadísticas desde Room y ecualizador informativo. El menú mantiene SAF y MediaStore. | Validación física de los recorridos nuevos y de los estados ampliados de accesibilidad. |
+| TH-01 | SONIQ activo y persistente. Fichas Neón y Aurora con rótulo y sin acción de selección. | Demostraciones de la etapa original 12 mediante autorización explícita. |
+| IM-01–06 / NV-02 | Propuesta de cierre funcional para las etapas originales 3 y 9 con la aceptación agregada de 5.1.1. | API 26, 32 y 33, proveedores SAF, almacenamiento extraíble y escenarios de compatibilidad. |
+| VS-02 / QA-02 | Editor y diálogos desplazables con etiquetas, roles y botones con estado de accesibilidad. | TalkBack, teclado externo y cobertura física. |
+| Etapa original 7 | Orden cotejado con Swift. Canciones mantiene el orden de catálogo y Favoritos el orden reversible por incorporación. | Escenarios de QA-02 y NV-01 existentes. |
+
+[Pruebas y evidencia por criterio de 5.2](STAGE_5_2_REPORT.md).

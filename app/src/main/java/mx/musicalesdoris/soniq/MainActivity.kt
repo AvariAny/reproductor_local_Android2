@@ -23,6 +23,6 @@ class MainActivity : ComponentActivity() {
         })
         val library = models[LibraryViewModel::class]
         val player = models[PlayerViewModel::class]
-        setContent { ContentView(library, player, app.themes) }
+        setContent { ContentView(library, player, app.themes, app.profile) }
     }
 }

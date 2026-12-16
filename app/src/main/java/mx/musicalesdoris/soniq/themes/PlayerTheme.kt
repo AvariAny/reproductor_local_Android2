@@ -14,8 +14,15 @@ data class PlayerTheme(
     val primaryText: Color,
     val secondaryText: Color,
     val surface: Color,
-    val border: Color
+    val border: Color,
+    val name: String,
+    val description: String,
+    val artwork: Artwork,
+    val componentDefaults: Map<LibraryComponent, ComponentVariantID>,
+    val isOperational: Boolean = false
 ) {
+    enum class Artwork { Orbit, Sunset, Wave }
+
     companion object {
         val soniq = PlayerTheme(
             id = PlayerThemeID.soniq,
@@ -27,7 +34,24 @@ data class PlayerTheme(
             primaryText = Color(0xFF172638),
             secondaryText = Color(0xFF465B73),
             surface = Color.White.copy(alpha = 0.66f),
-            border = Color(0xFF8CADD0)
+            border = Color(0xFF8CADD0),
+            name = "SONIQ",
+            description = "Azul claro con reproductor digital",
+            artwork = Artwork.Orbit,
+            componentDefaults = LibraryComponent.entries.associateWith { ComponentVariantID.soniq },
+            isOperational = true
         )
+
+        val neon = PlayerTheme(PlayerThemeID.neon, Color(0xFF090E26), Color(0xFF8C33E8),
+            Color(0xFFFA45AD), Color(0xFFFA45AD), Color(0xFF8C33E8), Color.White,
+            Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.12f),
+            "Neón", "Rosa y violeta sobre un atardecer", Artwork.Sunset, emptyMap())
+
+        val aurora = PlayerTheme(PlayerThemeID.aurora, Color(0xFF061C26), Color(0xFF24B89E),
+            Color(0xFF2E66C7), Color(0xFF4DE0BF), Color(0xFF458FEB), Color.White,
+            Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.14f),
+            "Aurora", "Verde y azul con estilo sereno", Artwork.Wave, emptyMap())
+
+        val all = listOf(soniq, neon, aurora)
     }
 }

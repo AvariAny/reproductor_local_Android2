@@ -4,7 +4,7 @@ El código Swift equivalente es la fuente de verdad para colores, dimensiones, c
 
 ## Catálogo y colores
 
-IDs persistentes `neon`, `aurora`, `soniq`. La pantalla Temas permite elegir el conjunto completo. iOS presenta los temas en ese orden y arranca con Neón si falta una preferencia válida. Android usa SONIQ en la etapa 1. Neón será el tema inicial cuando esté implementado. Los IDs de los tres temas se conservan. Los valores RGB hexadecimales redondean los decimales de iOS a 8 bits.
+IDs persistentes `neon`, `aurora`, `soniq`. iOS presenta los temas en ese orden y arranca con Neón si falta una preferencia válida. Android presenta SONIQ primero como tema predeterminado y operativo, seguido de las fichas rotuladas «Demostración visual» de Neón y Aurora. Standard permanece diferido. Los valores RGB hexadecimales redondean los decimales de iOS a 8 bits.
 
 | Token | SONIQ claro | Neón oscuro | Aurora oscuro |
 |---|---|---|---|
@@ -38,6 +38,12 @@ La regla de paridad visual es un archivo Kotlin independiente por componente y v
 En la etapa 3 se usan las referencias [reproductor](design-reference/ios/soniq/01-player.webp), [minirreproductor](design-reference/ios/soniq/02-mini-player.webp), [salida](design-reference/ios/soniq/03-audio-output.webp), [canciones](design-reference/ios/soniq/04-songs.webp) y [cola](design-reference/ios/soniq/11-queue.webp). El reproductor SONIQ usa margen horizontal de 20 pt, portada de radio 7 pt, botones circulares de 57/78 pt y tarjeta de cola de 72 pt. La cola usa margen 22 pt, tarjeta actual de radio 21 pt y filas futuras de 63 pt. El control de salida usa las superficies de Android.
 
 En `library/components/song/` quedan `SongRow.kt`, `SoniqSongRow.kt`, `NeonSongRow.kt`, `AuroraSongRow.kt`, `SongRowActions.kt` y `SoniqSongArtwork.kt`. `SongRow.kt` selecciona la variante y le entrega el mismo estado y acciones. Aplicar ese patrón a álbumes, artistas, listas, géneros, carpetas, favoritos, navegación, cabeceras, perfil y reproductores. Las variantes comparten texto procedente del modelo, datos, permisos y callbacks. Dentro de una lista la acción quita una membresía. En las demás secciones la acción quita una entrada del catálogo.
+
+## Perfil, configuración y temas en 5.2
+
+- Perfil conserva el gradiente azul hielo, avatar circular a 112 dp, título y tres indicadores cromados. Comparte los 80 dp de la cabecera de biblioteca. «Tu espacio» conserva Temas, Biblioteca local y Carpetas de música, con accesos directos y recuentos de Álbumes, Artistas y Géneros. El avatar del editor mide 104 dp. Las filas crecen con texto ampliado. Los indicadores pasan a una columna cuando el ancho disponible resulta insuficiente.
+- Configuración conserva Perfil, Ecualizador e Importar en un menú cromado único, con las acciones nativas de archivos, árbol y permiso de música. El minirreproductor digital se monta una sola vez en la biblioteca y el perfil.
+- Temas reutiliza las ilustraciones de iOS a tamaño de miniatura, con tarjeta de 22 dp y arte de 80 dp. Aurora usa la onda sobre un degradado. El estado seleccionado pertenece a SONIQ. El selector y los diálogos respetan los insets nativos de Android.
 
 ## Tipografía, imágenes y accesibilidad
 

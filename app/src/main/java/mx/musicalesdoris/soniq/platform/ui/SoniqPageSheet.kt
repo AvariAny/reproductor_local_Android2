@@ -1,0 +1,67 @@
+package mx.musicalesdoris.soniq.platform.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+
+@Composable
+internal fun SoniqPageSheet(
+    title: String, theme: PlayerTheme, onClose: () -> Unit, closeLabel: String = "Cerrar",
+    canClose: Boolean = true, action: @Composable (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(onDismissRequest = { if (canClose) onClose() },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
+            contentAlignment = Alignment.BottomCenter) {
+            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.94f)
+                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
+                .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background, theme.bottomGlow)))) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onClose, enabled = canClose) { Text(closeLabel) }
+                    Text(title, Modifier.weight(1f).semantics { heading() }, color = theme.primaryText,
+                        textAlign = TextAlign.Center, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    if (action != null) action() else Spacer(Modifier.width(58.dp))
+                }
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SoniqInformationSheet(
+    title: String, message: String, symbol: SoniqSymbol, theme: PlayerTheme, onClose: () -> Unit
+) {
+    SoniqPageSheet(title, theme, onClose) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                SoniqIcon(symbol, theme.accent, 54.dp)
+                Text(message, color = theme.secondaryText, textAlign = TextAlign.Center, fontSize = 16.sp)
+            }
+        }
+    }
+}

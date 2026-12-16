@@ -19,14 +19,16 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 private val headerTop = 18.dp
 private val headerBottom = 15.dp
+internal val soniqHeaderHeight = soniqHeaderIconEdge + headerTop + headerBottom
+internal val soniqHeaderPadding = PaddingValues(start = 18.dp, end = 18.dp, top = headerTop, bottom = headerBottom)
 
 @Composable
 internal fun SoniqAppHeader(
     title: String, theme: PlayerTheme, onBack: (() -> Unit)?, settings: @Composable () -> Unit
 ) {
-    Row(Modifier.fillMaxWidth().height(soniqHeaderIconEdge + headerTop + headerBottom)
+    Row(Modifier.fillMaxWidth().height(soniqHeaderHeight)
         .background(Brush.verticalGradient(listOf(theme.topGlow, Color(0xFFDEEDFC))))
-        .padding(start = 18.dp, end = 18.dp, top = headerTop, bottom = headerBottom),
+        .padding(soniqHeaderPadding),
         horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
             if (onBack == null) {

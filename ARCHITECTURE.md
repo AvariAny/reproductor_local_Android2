@@ -1,6 +1,6 @@
 # Arquitectura de SONIQ para Android
 
-**Estado · arquitectura aprobada, corrección 5.1.1 incorporada con validación registrada.** La arquitectura espejo de Reproductor_Local_iOS es el criterio principal para mantener ambos proyectos. La referencia es el commit `35552f75e306ffefc939609d7c697998f6716a61`. Kotlin, Jetpack Compose, MVVM ligero, Media3, Room, DataStore y SAF son las tecnologías aprobadas.
+**Estado · arquitectura aprobada, etapa 5.2 incorporada.** La arquitectura espejo de Reproductor_Local_iOS es el criterio principal para mantener ambos proyectos. La referencia es el commit `35552f75e306ffefc939609d7c697998f6716a61`. Kotlin, Jetpack Compose, MVVM ligero, Media3, Room, DataStore y SAF son las tecnologías aprobadas.
 
 ## Regla del espejo
 
@@ -39,7 +39,13 @@ La UI recibe estado inmutable y emite acciones. Los ViewModels de AndroidX expon
 
 SAF mantiene permisos de lectura según la capacidad del proveedor. Si un documento deja de abrirse, el catálogo conserva su registro y relaciones. La aplicación abre el archivo original por su URI. Solo el arte derivado usa almacenamiento privado. [Acceso a documentos de Android](https://developer.android.com/training/data-storage/shared/documents-files).
 
-`ThemeStore.kt` resuelve SONIQ como tema operativo. El diseño de finalización prevé dos demos breves con datos estáticos para Neón y Aurora. Standard queda diferido. El futuro `LocalProfileStore.kt` conservará nombre y avatar mediante DataStore y archivos privados. La posición de reanudación en milisegundos se guarda en DataStore junto al UUID de la pista y el contexto. El checkpoint guarda la secuencia efectiva, una copia del orden secuencial, el historial de la última permutación por colección y los modos de aleatorio y repetición. Las portadas se almacenan fuera de Room. Las listas copian el resultado del selector nativo a una imagen privada acotada y conservan su nombre de archivo en Room. La referencia a la imagen se confirma antes de retirar la antigua. [Selector de fotos de Android](https://developer.android.com/training/data-storage/shared/photo-picker).
+`ThemeStore.kt` resuelve SONIQ como tema predeterminado y operativo. `LibraryComponent.kt` conserva IDs de componentes. Las fichas de Neón y Aurora en `ThemePickerView.kt`, con arte de `ThemeArtworkView.kt`, representan sus paletas y anticipan las demostraciones. Standard queda diferido. `LocalProfileStore.kt` conserva el nombre y la referencia al JPEG de perfil mediante las mismas preferencias DataStore. La posición de reanudación en milisegundos se guarda en DataStore junto al UUID de la pista y el contexto. El checkpoint guarda la secuencia efectiva, una copia del orden secuencial, el historial de la última permutación por colección y los modos de aleatorio y repetición. Las portadas se almacenan fuera de Room. Las listas copian el resultado del selector nativo a una imagen privada acotada y conservan su nombre de archivo en Room. La referencia a la imagen se confirma antes de retirar la antigua. [Selector de fotos de Android](https://developer.android.com/training/data-storage/shared/photo-picker).
+
+### Perfil y configuración
+
+`LocalProfileView.kt` coordina editor, Temas y Acerca de SONIQ. `SoniqProfileView.kt` recibe el mismo `CatalogSnapshot` que las secciones y usa sus agrupaciones, duración y tamaño. `LibraryView.kt` conserva la navegación y monta una sola instancia del minirreproductor para ambas rutas. El menú SONIQ enlaza perfil, ecualizador informativo y los flujos aprobados de importación. El player y su cola se administran desde la misma sesión.
+
+`ProfilePhotoAccess.kt` lee la URI entregada por Photo Picker o por el selector de documentos del sistema. Decodifica la región central con muestreo, corrige la orientación EXIF y produce 512 × 512 px fuera del hilo principal. El store escribe y confirma un archivo privado nuevo antes de publicar nombre y referencia en la misma edición de DataStore. Después retira el JPEG sustituido o eliminado. [Informe 5.2](STAGE_5_2_REPORT.md) · [Photo Picker](https://developer.android.com/training/data-storage/shared/photo-picker).
 
 ### Identidad, permisos y reescaneo SAF
 

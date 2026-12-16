@@ -117,7 +117,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Components/Header/LibraryHeaderMenu.swift` | `library/components/header/LibraryHeaderMenu.kt` | Directa | ComponentVariantID, PlayerTheme, SoniqSettingsMenu | — | Pendiente |
 | `Library/Components/Header/NeonAppHeader.swift` | `library/components/header/NeonAppHeader.kt` | Directa | ComponentVariantID, LibraryHeaderMenu, PlayerTheme | — | Pendiente |
 | `Library/Components/Header/SoniqAppHeader.swift` | `library/components/header/SoniqAppHeader.kt` | Directa | ComponentVariantID, LibraryHeaderMenu, PlayerTheme | — | Implementado en alcance de etapa 4 |
-| `Library/Components/Header/SoniqSettingsMenu.swift` | `library/components/header/SoniqSettingsMenu.kt` | Directa | PlayerTheme | Menú SONIQ con archivos, carpeta, reescaneo, desvinculación, reproductor y refresco. Perfil, selector de tema y ecualizador pendientes. | Ampliado en 5.1 |
+| `Library/Components/Header/SoniqSettingsMenu.swift` | `library/components/header/SoniqSettingsMenu.kt` | Directa | PlayerTheme | Perfil, ecualizador e importación en el menú SONIQ. Acciones de Android para carpeta, permiso, cola y metadatos. | Implementado en 5.2 |
 | `Library/Components/MiniPlayer/AuroraMiniPlayer.swift` | `library/components/miniplayer/AuroraMiniPlayer.kt` | Directa | MiniPlayerContent, PlayerTheme, PlayerViewModel | — | Etapa 3 · portátil; activación visual de temas en etapa 5 |
 | `Library/Components/MiniPlayer/MiniPlayer.swift` | `library/components/miniplayer/MiniPlayer.kt` | Directa | AuroraMiniPlayer, ComponentVariantID, NeonMiniPlayer, PlayerTheme, PlayerViewModel, SoniqMiniPlayer | — | Etapa 3 · implementado en SONIQ |
 | `Library/Components/MiniPlayer/MiniPlayerContent.swift` | `library/components/miniplayer/MiniPlayerContent.kt` | Directa | PlayerTheme, PlayerViewModel | — | Etapa 3 · portátil; activación visual de temas en etapa 5 |
@@ -157,7 +157,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Sections/Artists/SoniqArtistsView.swift` | `library/sections/artists/SoniqArtistsView.kt` | Directa | ArtistRow, ArtistSummary, ComponentVariantID, LibraryEmptySectionView, PlayerTheme, SongLibrary | — | Implementado en alcance de etapa 4 |
 | `Library/Sections/Artists/StandardArtistDetailView.swift` | `library/sections/artists/StandardArtistDetailView.kt` | Directa | AlbumCard, AlbumSummary, ArtistAvatar, ArtistSummary, ComponentVariantID, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
 | `Library/Sections/Artists/StandardArtistsView.swift` | `library/sections/artists/StandardArtistsView.kt` | Directa | ArtistRow, ArtistSummary, ComponentVariantID, LibraryEmptySectionView, PlayerTheme, SongLibrary | — | Pendiente |
-| `Library/Sections/EqualizerInfoView.swift` | `library/sections/EqualizerInfoView.kt` | Directa | PlayerTheme | — | Pendiente |
+| `Library/Sections/EqualizerInfoView.swift` | `library/sections/EqualizerInfoView.kt` | Directa | PlayerTheme | Mismo mensaje informativo de Swift y cierre del diálogo. | Implementado en 5.2 |
 | `Library/Sections/Favorites/FavoritesView.swift` | `library/sections/favorites/FavoritesView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqFavoritesView, StandardFavoritesView | — | Pendiente |
 | `Library/Sections/Favorites/SoniqFavoritesActions.swift` | `library/sections/favorites/SoniqFavoritesActions.kt` | Directa | — | — | Implementado en alcance de etapa 4 |
 | `Library/Sections/Favorites/SoniqFavoritesCover.swift` | `library/sections/favorites/SoniqFavoritesCover.kt` | Directa | — | — | Implementado en alcance de etapa 4 |
@@ -178,7 +178,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Sections/Genres/StandardGenreDetailView.swift` | `library/sections/genres/StandardGenreDetailView.kt` | Directa | ComponentVariantID, GenreSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
 | `Library/Sections/Genres/StandardGenresView.swift` | `library/sections/genres/StandardGenresView.kt` | Directa | ComponentVariantID, GenreRow, GenreSummary, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, SongLibrary | — | Pendiente |
 | `Library/Sections/LibraryEmptySectionView.swift` | `library/sections/LibraryEmptySectionView.kt` | Directa | PlayerTheme | — | Implementado en alcance de etapa 1 |
-| `Library/Sections/LocalProfileView.swift` | `library/sections/LocalProfileView.kt` | Directa | LibrarySection, LocalProfileStore, MiniPlayer, PlayerTheme, PlayerViewModel, ProfileEditorView, SongLibrary, SoniqProfileView, StandardProfileView, ThemedPlayerView, ThemePickerView, ThemeStore | — | Pendiente |
+| `Library/Sections/LocalProfileView.swift` | `library/sections/LocalProfileView.kt` | Directa | LibrarySection, LocalProfileStore, MiniPlayer, PlayerTheme, PlayerViewModel, ProfileEditorView, SongLibrary, SoniqProfileView, StandardProfileView, ThemedPlayerView, ThemePickerView, ThemeStore | Coordina perfil SONIQ, editor, temas, información y regreso a la biblioteca. | Implementado en 5.2 |
 | `Library/Sections/Playlists/PlaylistDetailView.swift` | `library/sections/playlists/PlaylistDetailView.kt` | Directa | ComponentVariantID, MiniPlayer, PlayerTheme, PlayerViewModel, Playlist, PlaylistEditorView, Song, SongLibrary, SoniqPlaylistDetailView, StandardPlaylistDetailView, ThemedPlayerView | Detalle SONIQ y selector Compose de canciones. Variantes adicionales pendientes. | Implementado en alcance de etapa 4 |
 | `Library/Sections/Playlists/PlaylistEditorView.swift` | `library/sections/playlists/PlaylistEditorView.kt` | Directa | ComponentVariantID, PlayerTheme, Playlist, SongLibrary, SoniqPlaylistEditorView, StandardPlaylistEditorView | Selector nativo de fotos, imagen privada y validación por grafemas. Variantes adicionales pendientes. | Implementado en alcance de etapa 4 |
 | `Library/Sections/Playlists/PlaylistsView.swift` | `library/sections/playlists/PlaylistsView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, Playlist, PlaylistDetailView, PlaylistEditorView, SongLibrary, SoniqPlaylistsView, StandardPlaylistsView | — | Pendiente |
@@ -188,10 +188,10 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Sections/Playlists/StandardPlaylistDetailView.swift` | `library/sections/playlists/StandardPlaylistDetailView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Playlist, PlaylistCoverImage, Song, SongLibrary, SongRow | — | Pendiente |
 | `Library/Sections/Playlists/StandardPlaylistEditorView.swift` | `library/sections/playlists/StandardPlaylistEditorView.kt` | Directa | PlaylistEditorCoverPreview | — | Pendiente |
 | `Library/Sections/Playlists/StandardPlaylistsView.swift` | `library/sections/playlists/StandardPlaylistsView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, Playlist, PlaylistRow, SongLibrary | — | Pendiente |
-| `Library/Sections/Profile/LocalProfileStore.swift` | `library/sections/profile/LocalProfileStore.kt` | Directa | — | — | Pendiente |
-| `Library/Sections/Profile/ProfileAvatar.swift` | `library/sections/profile/ProfileAvatar.kt` | Directa | PlayerTheme | — | Pendiente |
-| `Library/Sections/Profile/ProfileEditorView.swift` | `library/sections/profile/ProfileEditorView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | — | Pendiente |
-| `Library/Sections/Profile/SoniqProfileView.swift` | `library/sections/profile/SoniqProfileView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | — | Pendiente |
+| `Library/Sections/Profile/LocalProfileStore.swift` | `library/sections/profile/LocalProfileStore.kt` | Directa | — | Nombre y JPEG de 512 × 512 px. DataStore registra ambos valores en la misma edición. | Implementado en 5.2 |
+| `Library/Sections/Profile/ProfileAvatar.swift` | `library/sections/profile/ProfileAvatar.kt` | Directa | PlayerTheme | Foto circular o silueta predeterminada con etiqueta accesible. | Implementado en 5.2 |
+| `Library/Sections/Profile/ProfileEditorView.swift` | `library/sections/profile/ProfileEditorView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | Edición con límite de grafemas, Photo Picker, vista previa centrada, sustitución y retirada. | Implementado en 5.2 |
+| `Library/Sections/Profile/SoniqProfileView.swift` | `library/sections/profile/SoniqProfileView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | Estadísticas y accesos reales desde CatalogSnapshot, avatar y navegación SONIQ. | Implementado en 5.2 |
 | `Library/Sections/Profile/StandardProfileView.swift` | `library/sections/profile/StandardProfileView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | — | Pendiente |
 | `Library/Sections/Songs/SongsView.swift` | `library/sections/songs/SongsView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqSongsView, StandardSongsView | — | Pendiente |
 | `Library/Sections/Songs/SoniqCollectionHeading.swift` | `library/sections/songs/SoniqCollectionHeading.kt` | Directa | — | — | Implementado en alcance de etapa 4 |
@@ -222,11 +222,11 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 
 | Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
-| `Themes/LibraryComponent.swift` | `themes/LibraryComponent.kt` | Directa | — | — | Pendiente |
-| `Themes/PlayerTheme.swift` | `themes/PlayerTheme.kt` | Directa | ComponentVariantID, LibraryComponent | — | Implementado en alcance de etapa 1 |
-| `Themes/ThemeArtworkView.swift` | `themes/ThemeArtworkView.kt` | Directa | PlayerTheme | — | Pendiente |
-| `Themes/ThemePickerView.swift` | `themes/ThemePickerView.kt` | Directa | PlayerTheme, ThemeArtworkView, ThemeStore | — | Pendiente |
-| `Themes/ThemeStore.swift` | `themes/ThemeStore.kt` | Directa | ComponentVariantID, LibraryComponent, PlayerTheme, PlayerThemeID | — | Implementado en alcance de etapa 1 |
+| `Themes/LibraryComponent.swift` | `themes/LibraryComponent.kt` | Directa | — | IDs estables de las piezas y sus variantes. | Implementado en 5.2 |
+| `Themes/PlayerTheme.swift` | `themes/PlayerTheme.kt` | Directa | ComponentVariantID, LibraryComponent | Paleta, arte, nombre, descripción y estado operativo de los temas. | Implementado en 5.2 |
+| `Themes/ThemeArtworkView.swift` | `themes/ThemeArtworkView.kt` | Directa | PlayerTheme | Miniaturas SONIQ y Neón y onda de Aurora sobre su gradiente. | Implementado en 5.2 |
+| `Themes/ThemePickerView.swift` | `themes/ThemePickerView.kt` | Directa | PlayerTheme, ThemeArtworkView, ThemeStore | Hoja de temas, selección SONIQ y fichas rotuladas para Neón y Aurora. | Implementado en 5.2 |
+| `Themes/ThemeStore.swift` | `themes/ThemeStore.kt` | Directa | ComponentVariantID, LibraryComponent, PlayerTheme, PlayerThemeID | Resuelve selección persistente, variantes y SONIQ por defecto. Rechaza IDs de demostración. | Implementado en 5.2 |
 
 ## Correspondencias y auxiliares incorporados en 5.1
 
@@ -253,3 +253,16 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `MediaStoreAudioAccess.kt`, `DeviceMusicDiscovery.kt`, `MediaCatalogReconciler.kt`, `MediaCatalogDao.kt`, `SoniqDeviceMusicPermission.kt` | Adaptación funcional exclusiva de Android. `SongLibrary.swift` es referencia para el catálogo y la ingesta. El observador Android sincroniza rutas del mismo catálogo mediante Room y el lector común. |
 
 [Contrato y resultados](STAGE_5_1_1_REPORT.md).
+
+## Corrección 5.2
+
+| Kotlin | Swift o adaptación |
+|---|---|
+| `platform/media/ProfilePhotoAccess.kt` | Adapta la selección y el recorte de `ProfileEditorView.swift` y `LocalProfileStore.swift`. Lee URIs del selector Android, aplica EXIF y entrega un bitmap acotado. |
+| `platform/ui/SoniqPageSheet.kt` | Presentación de las hojas SwiftUI de perfil, Temas y Ecualizador mediante un diálogo Compose, con cierre y tratamiento de insets del teclado. |
+| `platform/storage/SoniqPreferences.kt` y `platform/AppContainer.kt` | Guardan claves en una instancia DataStore y comparten un store local en el proceso. Sustituyen la composición de `UserDefaults` de iOS. |
+| `LibraryView.kt` y `SoniqAppHeader.kt` | Comparten la geometría de 80 dp entre biblioteca y perfil. El perfil conserva el minirreproductor de la sesión existente. |
+| `SoniqSettingsMenu.kt` y `SoniqPlayerHeader.kt` | Menú equivalente con extensiones SAF y MediaStore. La segunda ruta añade símbolos a la galería de iconos existente. |
+| `theme_soniq_orbit.jpg` y `theme_neon_sunset.jpg` | Miniaturas de `SoniqOrbit.imageset` y `NeonSunset.imageset`. Aurora conserva el símbolo de onda de Swift. |
+
+[Informe 5.2](STAGE_5_2_REPORT.md) · [Evidencia por criterio](PENDING_TASKS.md#seguimiento-de-la-etapa-52).

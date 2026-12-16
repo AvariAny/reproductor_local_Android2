@@ -2,6 +2,7 @@ package mx.musicalesdoris.soniq
 
 import android.content.ComponentName
 import android.graphics.Rect
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
@@ -9,6 +10,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import androidx.media3.session.SessionResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,6 +36,65 @@ import org.junit.runner.RunWith
 class SoniqNavigationTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val automation = instrumentation.uiAutomation
+
+    @Test
+    @OptIn(UnstableApi::class)
+    fun profileThemesAndEqualizerKeepTheActiveSessionAndMiniPlayer() = runBlocking<Unit> {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
+        val context = instrumentation.targetContext
+        val library = AppContainer.from(context).library
+        val tone = library.snapshot().single { it.title == "Tono MP3 SONIQ" }
+        val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, AudioPlayerService::class.java)))
+            .buildAsync()
+        val controller = future.get(15, TimeUnit.SECONDS)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                await("Colección completa")
+                val result = withContext(Dispatchers.Main) {
+                    controller.sendCustomCommand(NowPlayingController.selectCommand, Bundle().apply {
+                        putString(NowPlayingController.SONG_ID, tone.id)
+                    })
+                }
+                assertEquals(SessionResult.RESULT_SUCCESS, result.get(10, TimeUnit.SECONDS).resultCode)
+                val queue = withContext(Dispatchers.Main) {
+                    controller.sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)?.toList()
+                }
+                suspend fun verifySession() {
+                    assertTrue(withTimeoutOrNull(8_000) {
+                        while (!withContext(Dispatchers.Main) {
+                                controller.currentMediaItem?.mediaId == tone.id && controller.isPlaying &&
+                                    controller.sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == queue
+                            }) delay(40)
+                        true
+                    } == true)
+                }
+                verifySession()
+                val mini = miniPlayerBounds()
+                click("Configuración")
+                click("Perfil")
+                await("Tu espacio")
+                assertEquals(mini, miniPlayerBounds())
+                verifySession()
+                click(waitFor("Temas") { it.text?.toString()?.startsWith("Temas") == true })
+                await("Elige un tema")
+                verifySession()
+                click("Cerrar")
+                click("Volver a la biblioteca")
+                click("Configuración")
+                click("Ecualizador")
+                await("Los controles de audio estarán disponibles en una próxima versión.")
+                verifySession()
+                click("Cerrar")
+                await("Colección completa")
+                println("PR-02 · perfil, selector y ecualizador preservaron la pista activa, el orden y el minirreproductor")
+            }
+        } finally {
+            withContext(Dispatchers.Main) {
+                controller.pause()
+                MediaController.releaseFuture(future)
+            }
+        }
+    }
 
     @Test fun opensSevenSectionsAndReturnsFromDetailsWithTheSameMiniPlayer() = runBlocking<Unit> {
         assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
@@ -67,7 +128,8 @@ class SoniqNavigationTest {
                 await("Canciones del género")
                 click("Géneros")
                 openTab("Carpetas", "Tus carpetas")
-                click(requireNotNull(fixture.sourceFolder).label)
+                val folderLabel = requireNotNull(fixture.sourceFolder).label
+                clickInScrollableCollection(folderLabel)
                 await("Canciones de la carpeta")
                 val mini = miniPlayerBounds()
                 val contentTop = Rect().also(await("Canciones de la carpeta")::getBoundsInScreen).top
@@ -81,7 +143,8 @@ class SoniqNavigationTest {
                 assertTrue(lastRow.bottom < mini.top)
                 assertTrue(initialMini == miniPlayerBounds())
                 click("Carpetas")
-                await("Tus carpetas")
+                // Returning keeps the scroll position of the folder list.
+                await(folderLabel)
             }
         } finally {
             library.deletePlaylist(list)

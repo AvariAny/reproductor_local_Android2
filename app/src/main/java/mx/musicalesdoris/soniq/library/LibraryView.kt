@@ -29,6 +29,8 @@ import mx.musicalesdoris.soniq.library.components.header.SoniqAppHeader
 import mx.musicalesdoris.soniq.library.components.header.SoniqSettingsMenu
 import mx.musicalesdoris.soniq.library.components.miniplayer.MiniPlayer
 import mx.musicalesdoris.soniq.library.components.navigation.SoniqSectionNavigation
+import mx.musicalesdoris.soniq.library.sections.EqualizerInfoView
+import mx.musicalesdoris.soniq.library.sections.LocalProfileView
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
 import mx.musicalesdoris.soniq.library.sections.albums.SoniqAlbumDetailView
 import mx.musicalesdoris.soniq.library.sections.albums.SoniqAlbumsView
@@ -42,6 +44,7 @@ import mx.musicalesdoris.soniq.library.sections.genres.SoniqGenresView
 import mx.musicalesdoris.soniq.library.sections.playlists.PlaylistDetailView
 import mx.musicalesdoris.soniq.library.sections.playlists.PlaylistEditorView
 import mx.musicalesdoris.soniq.library.sections.playlists.SoniqPlaylistsView
+import mx.musicalesdoris.soniq.library.sections.profile.LocalProfileStore
 import mx.musicalesdoris.soniq.library.sections.songs.SoniqSongsView
 import mx.musicalesdoris.soniq.platform.ui.LibraryEmpty
 import mx.musicalesdoris.soniq.platform.ui.LibraryOptions
@@ -49,13 +52,17 @@ import mx.musicalesdoris.soniq.player.PlayerViewModel
 import mx.musicalesdoris.soniq.player.ThemedPlayerView
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.ThemeStore
 
 private val audioMimeTypes = arrayOf("audio/*", "application/flac", "application/x-flac")
 private const val NEW_PLAYLIST = "new"
 private val detailSaver = listSaver<List<String>, String>(save = { it }, restore = { it.toList() })
 
 @Composable
-fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: PlayerTheme) {
+internal fun LibraryView(
+    library: LibraryViewModel, player: PlayerViewModel, themes: ThemeStore,
+    theme: PlayerTheme, profile: LocalProfileStore
+) {
     val catalog by library.catalog.collectAsStateWithLifecycle()
     val refreshing by library.refreshing.collectAsStateWithLifecycle()
     val playback by player.playback.collectAsStateWithLifecycle()
@@ -77,6 +84,8 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
     var deleteID by rememberSaveable { mutableStateOf<String?>(null) }
     var showSongPicker by rememberSaveable { mutableStateOf(false) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
+    var showProfile by rememberSaveable { mutableStateOf(false) }
+    var showEqualizer by rememberSaveable { mutableStateOf(false) }
     var recoverySongID by rememberSaveable { mutableStateOf<String?>(null) }
     val states = rememberSaveableStateHolder()
     val sectionScroll = rememberScrollState()
@@ -127,74 +136,89 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
     }
     val detailTitle = album?.title ?: artist?.name ?: genre?.name ?: folder?.source?.label
 
-    BackHandler(enabled = route != null, onBack = ::closeDetail)
+    BackHandler(enabled = showProfile || route != null) {
+        if (showProfile) showProfile = false else closeDetail()
+    }
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(theme.topGlow, theme.background)))
         .windowInsetsPadding(WindowInsets.safeDrawing)) {
-        val parent = details.dropLast(1).lastOrNull()?.substringBefore('|')?.let(LibrarySection::valueOf)
-        SoniqAppHeader((parent ?: section).title, theme, if (route == null) null else ::closeDetail) {
-            when {
-                playlist != null -> LibraryOptions("Opciones de la lista", theme, listOf(
-                    "Editar lista" to { editorID = playlist.playlist.id },
-                    "Agregar canciones" to { showSongPicker = true }
-                ), chrome = true)
-                detailTitle != null && detailSongs.any(Song::isAvailable) -> LibraryOptions(
-                    "Opciones de $detailTitle", theme, listOf(
-                        "Reproducir" to { actions.play(detailSongs, null, false, detailTitle) },
-                        "Aleatorio" to { actions.play(detailSongs, null, true, detailTitle) }
-                    ) + if (album != null) listOf(
-                        (if (albumDescending) "Ordenar por pista ascendente" else "Ordenar por pista descendente") to
-                            { albumDescending = !albumDescending }
-                    ) else emptyList(), chrome = true
-                )
-                else -> SoniqSettingsMenu(
-                    theme, canImport, canImport && !refreshing && catalog.songs.isNotEmpty(),
-                    openPicker, { library.refresh(forceMetadata = true) }, { showPlayer = true },
-                    folderRoot?.label, openFolderPicker, { library.scanFolder() }, library::detachFolder,
-                    onShuffle = if (route == null && section == LibrarySection.SONGS && catalog.songs.any(Song::isAvailable)) {
-                        { actions.play(catalog.songs, null, true, songsTitle) }
-                    } else null,
-                    onAllowDeviceMusic = allowDeviceMusic
-                )
-            }
-        }
-        if (route == null) SoniqSectionNavigation(section, theme, sectionScroll) { section = it }
-        if (importing || refreshing || deviceScanning) LinearProgressIndicator(
-            Modifier.fillMaxWidth().semantics {
-                contentDescription = when {
-                    importing -> importingLabel
-                    deviceScanning -> deviceScanLabel
-                    else -> refreshLabel
+        if (showProfile) {
+            LocalProfileView(catalog, profile, themes, theme,
+                onClose = { showProfile = false },
+                onOpenSection = { destination ->
+                    details.forEach(states::removeState)
+                    details = emptyList()
+                    section = destination
+                    showProfile = false
+                }, modifier = Modifier.weight(1f))
+        } else {
+            val parent = details.dropLast(1).lastOrNull()?.substringBefore('|')?.let(LibrarySection::valueOf)
+            SoniqAppHeader((parent ?: section).title, theme, if (route == null) null else ::closeDetail) {
+                when {
+                    playlist != null -> LibraryOptions("Opciones de la lista", theme, listOf(
+                        "Editar lista" to { editorID = playlist.playlist.id },
+                        "Agregar canciones" to { showSongPicker = true }
+                    ), chrome = true)
+                    detailTitle != null && detailSongs.any(Song::isAvailable) -> LibraryOptions(
+                        "Opciones de $detailTitle", theme, listOf(
+                            "Reproducir" to { actions.play(detailSongs, null, false, detailTitle) },
+                            "Aleatorio" to { actions.play(detailSongs, null, true, detailTitle) }
+                        ) + if (album != null) listOf(
+                            (if (albumDescending) "Ordenar por pista ascendente" else "Ordenar por pista descendente") to
+                                { albumDescending = !albumDescending }
+                        ) else emptyList(), chrome = true
+                    )
+                    else -> SoniqSettingsMenu(
+                        theme, canImport, canImport && !refreshing && catalog.songs.isNotEmpty(),
+                        openPicker, { library.refresh(forceMetadata = true) }, { showPlayer = true },
+                        folderRoot?.label, openFolderPicker, { library.scanFolder() }, library::detachFolder,
+                        onShuffle = if (route == null && section == LibrarySection.SONGS && catalog.songs.any(Song::isAvailable)) {
+                            { actions.play(catalog.songs, null, true, songsTitle) }
+                        } else null,
+                        onAllowDeviceMusic = allowDeviceMusic,
+                        onProfile = { showProfile = true },
+                        onEqualizer = { showEqualizer = true }
+                    )
                 }
             }
-        )
-        folderScan?.let { SoniqFolderImport(it, library::cancelFolderScan, library::dismissFolderScan) }
-        notice?.let { message -> LibraryNotice(message, theme, library::dismissNotice) }
-        if (playback.failed || playback.disconnected) {
-            Text(stringResource(if (playback.disconnected) R.string.connection_error else R.string.playback_error),
-                Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
-        }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
-                states.SaveableStateProvider(route ?: section.name) {
-                    when {
-                        album != null -> SoniqAlbumDetailView(album, detailSongs, catalog, theme, actions)
-                        artist != null -> SoniqArtistDetailView(artist, catalog, theme, actions) { openDetail(LibrarySection.ALBUMS, it.id) }
-                        genre != null -> SoniqGenreDetailView(genre, detailSongs, newestFirst, catalog, theme, actions, toggleNewestFirst)
-                        folder != null -> SoniqFolderDetailView(folder, detailSongs, newestFirst, catalog, theme, actions, toggleNewestFirst)
-                        playlist != null -> PlaylistDetailView(playlist, catalog, library, actions, theme, showSongPicker,
-                            { showSongPicker = true }, { showSongPicker = false })
-                        route != null -> LibraryEmpty("Colección no disponible", SoniqSymbol.Grid, theme)
-                        else -> when (section) {
-                            LibrarySection.SONGS -> SoniqSongsView(catalog, actions, theme, { song ->
-                                if (song.isAvailable) player.select(song, songsTitle) else actions.recover(song)
-                            })
-                            LibrarySection.FAVORITES -> SoniqFavoritesView(catalog, theme, actions)
-                            LibrarySection.PLAYLISTS -> SoniqPlaylistsView(catalog, theme, { openDetail(section, it.id) },
-                                { editorID = NEW_PLAYLIST }, { editorID = it.id }, { deleteID = it.id })
-                            LibrarySection.ALBUMS -> SoniqAlbumsView(catalog, theme) { openDetail(section, it.id) }
-                            LibrarySection.ARTISTS -> SoniqArtistsView(catalog, theme) { openDetail(section, it.id) }
-                            LibrarySection.GENRES -> SoniqGenresView(catalog, theme, actions) { openDetail(section, it.id) }
-                            LibrarySection.FOLDERS -> SoniqFoldersView(catalog, theme, actions) { openDetail(section, it.source.key) }
+            if (route == null) SoniqSectionNavigation(section, theme, sectionScroll) { section = it }
+            if (importing || refreshing || deviceScanning) LinearProgressIndicator(
+                Modifier.fillMaxWidth().semantics {
+                    contentDescription = when {
+                        importing -> importingLabel
+                        deviceScanning -> deviceScanLabel
+                        else -> refreshLabel
+                    }
+                }
+            )
+            folderScan?.let { SoniqFolderImport(it, library::cancelFolderScan, library::dismissFolderScan) }
+            notice?.let { message -> LibraryNotice(message, theme, library::dismissNotice) }
+            if (playback.failed || playback.disconnected) {
+                Text(stringResource(if (playback.disconnected) R.string.connection_error else R.string.playback_error),
+                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
+                    states.SaveableStateProvider(route ?: section.name) {
+                        when {
+                            album != null -> SoniqAlbumDetailView(album, detailSongs, catalog, theme, actions)
+                            artist != null -> SoniqArtistDetailView(artist, catalog, theme, actions) { openDetail(LibrarySection.ALBUMS, it.id) }
+                            genre != null -> SoniqGenreDetailView(genre, detailSongs, newestFirst, catalog, theme, actions, toggleNewestFirst)
+                            folder != null -> SoniqFolderDetailView(folder, detailSongs, newestFirst, catalog, theme, actions, toggleNewestFirst)
+                            playlist != null -> PlaylistDetailView(playlist, catalog, library, actions, theme, showSongPicker,
+                                { showSongPicker = true }, { showSongPicker = false })
+                            route != null -> LibraryEmpty("Colección no disponible", SoniqSymbol.Grid, theme)
+                            else -> when (section) {
+                                LibrarySection.SONGS -> SoniqSongsView(catalog, actions, theme, { song ->
+                                    if (song.isAvailable) player.select(song, songsTitle) else actions.recover(song)
+                                })
+                                LibrarySection.FAVORITES -> SoniqFavoritesView(catalog, theme, actions)
+                                LibrarySection.PLAYLISTS -> SoniqPlaylistsView(catalog, theme, { openDetail(section, it.id) },
+                                    { editorID = NEW_PLAYLIST }, { editorID = it.id }, { deleteID = it.id })
+                                LibrarySection.ALBUMS -> SoniqAlbumsView(catalog, theme) { openDetail(section, it.id) }
+                                LibrarySection.ARTISTS -> SoniqArtistsView(catalog, theme) { openDetail(section, it.id) }
+                                LibrarySection.GENRES -> SoniqGenresView(catalog, theme, actions) { openDetail(section, it.id) }
+                                LibrarySection.FOLDERS -> SoniqFoldersView(catalog, theme, actions) { openDetail(section, it.source.key) }
+                            }
                         }
                     }
                 }
@@ -205,6 +229,7 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
     }
 
     if (showPlayer) ThemedPlayerView(player, catalog, theme, openPicker, actions.favorite, onDismiss = { showPlayer = false })
+    if (showEqualizer) EqualizerInfoView(theme) { showEqualizer = false }
     editorID?.let { id ->
         val edited = catalog.playlists.firstOrNull { it.playlist.id == id }?.playlist
         if (id == NEW_PLAYLIST || edited != null) PlaylistEditorView(library, theme, edited) { editorID = null }

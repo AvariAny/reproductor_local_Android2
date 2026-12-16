@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -39,6 +40,8 @@ class SoniqPreferences(context: Context) {
     private var encodedQueue: Pair<PlaybackQueue.Snapshot, String>? = null
     private val deviceMusicPromptKey = booleanPreferencesKey("deviceMusicPromptSeen")
     private val selectedThemeKey = stringPreferencesKey("selectedPlayerTheme")
+    private val profileNameKey = stringPreferencesKey("localProfileName")
+    private val profileAvatarKey = stringPreferencesKey("localProfileAvatar")
     private val data = dataStore.data.catch { error ->
         if (error is IOException) emit(emptyPreferences()) else throw error
     }
@@ -47,6 +50,25 @@ class SoniqPreferences(context: Context) {
     private var selectionWrite: Job? = null
     val selectedThemeID = data.map { it[selectedThemeKey] }
     val deviceMusicPromptSeen = data.map { it[deviceMusicPromptKey] == true }
+    internal data class ProfileSelection(val name: String?, val avatar: String?)
+    internal val localProfile = data.map { ProfileSelection(it[profileNameKey], it[profileAvatarKey]) }
+        .distinctUntilChanged()
+
+    internal suspend fun selectTheme(id: String) {
+        dataStore.edit { it[selectedThemeKey] = id }
+    }
+
+    internal suspend fun saveLocalProfile(name: String, changeAvatar: Boolean, avatar: String?): String? {
+        var previous: String? = null
+        dataStore.edit { saved ->
+            previous = saved[profileAvatarKey]
+            saved[profileNameKey] = name
+            if (changeAvatar) {
+                if (avatar == null) saved.remove(profileAvatarKey) else saved[profileAvatarKey] = avatar
+            }
+        }
+        return previous
+    }
 
     suspend fun markDeviceMusicPromptSeen() {
         dataStore.edit { it[deviceMusicPromptKey] = true }

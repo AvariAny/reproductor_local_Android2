@@ -1,0 +1,41 @@
+package mx.musicalesdoris.soniq.library.sections
+
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import mx.musicalesdoris.soniq.library.CatalogSnapshot
+import mx.musicalesdoris.soniq.library.LibrarySection
+import mx.musicalesdoris.soniq.library.sections.profile.LocalProfile
+import mx.musicalesdoris.soniq.library.sections.profile.LocalProfileStore
+import mx.musicalesdoris.soniq.library.sections.profile.ProfileEditorView
+import mx.musicalesdoris.soniq.library.sections.profile.SoniqProfileView
+import mx.musicalesdoris.soniq.platform.ui.SoniqInformationSheet
+import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.ThemePickerView
+import mx.musicalesdoris.soniq.themes.ThemeStore
+
+private enum class ProfilePage { Editor, Themes, About }
+
+@Composable
+internal fun LocalProfileView(
+    catalog: CatalogSnapshot, store: LocalProfileStore, themes: ThemeStore, theme: PlayerTheme,
+    onClose: () -> Unit, onOpenSection: (LibrarySection) -> Unit, modifier: Modifier = Modifier
+) {
+    val loaded by store.profile.collectAsStateWithLifecycle(null)
+    var page by rememberSaveable { mutableStateOf<ProfilePage?>(null) }
+    val profile = loaded ?: LocalProfile()
+    SoniqProfileView(profile, theme, catalog, onClose,
+        onEdit = if (loaded == null) null else { { page = ProfilePage.Editor } },
+        onThemes = { page = ProfilePage.Themes }, onOpenSection = onOpenSection,
+        onAbout = { page = ProfilePage.About }, modifier = modifier)
+    val closePage = { page = null }
+    when (page) {
+        ProfilePage.Editor -> loaded?.let { ProfileEditorView(store, it, theme, closePage) }
+        ProfilePage.Themes -> ThemePickerView(themes, theme, closePage)
+        ProfilePage.About -> SoniqInformationSheet("Acerca de SONIQ", "Tu música local, en tu dispositivo.",
+            SoniqSymbol.Wave, theme, closePage)
+        null -> Unit
+    }
+}

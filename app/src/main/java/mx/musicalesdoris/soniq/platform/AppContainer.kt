@@ -10,6 +10,7 @@ import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
 import mx.musicalesdoris.soniq.platform.media.MediaStoreAudioAccess
 import mx.musicalesdoris.soniq.library.DeviceMusicDiscovery
 import mx.musicalesdoris.soniq.library.MediaCatalogReconciler
+import mx.musicalesdoris.soniq.library.sections.profile.LocalProfileStore
 import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 import mx.musicalesdoris.soniq.platform.storage.SoniqPreferences
@@ -21,6 +22,7 @@ class AppContainer private constructor(context: Context) {
         .build()
     val preferences = SoniqPreferences(context)
     val themes = ThemeStore(preferences)
+    internal val profile = LocalProfileStore(context, preferences)
     internal val artworkFiles = ArtworkFiles(context)
     private val documents = AudioDocumentAccess(context)
     val library = SongLibrary(database, documents, AudioMetadataAccess(context), artworkFiles)

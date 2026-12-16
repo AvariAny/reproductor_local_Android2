@@ -1,11 +1,11 @@
 
 # Plan definitivo de finalización · SONIQ Android2
 
-Plan resultante de la auditoría 4.1 del 15 de diciembre de 2026. El alcance vigente abarca la corrección 5.1.1. La etapa 5.2 requiere autorización explícita. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
+Plan resultante de la auditoría 4.1 del 15 de diciembre de 2026. El alcance autorizado abarca la etapa 5.2. Las demostraciones de Neón y Aurora requieren autorización explícita. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
 
 ## Alcance aprobado
 
-SONIQ es el tema principal completo. Neón y Aurora se representan con dos demostraciones visuales breves dentro del selector, con datos estáticos y rótulo «Demostración». Una demo puede ilustrar paleta, arte y una pieza cromada o digital. Su apertura y cierre conservan tema operativo, canción, cola, posición y datos. Habrá un solo servicio, ExoPlayer, sesión activa, catálogo, Room y DataStore. La vista Standard y los minirreproductores alternos que hoy compilan quedan fuera de la validación funcional del producto. Las colecciones, los detalles y los formularios operativos son SONIQ.
+SONIQ es el tema operativo. El selector de la etapa 5.2 incluye las fichas de Neón y Aurora con arte, paleta y rótulo «Demostración visual». Las dos demostraciones de la etapa original 12 ampliarán estas fichas con datos estáticos y una pieza visual cuando se autoricen. Habrá un solo servicio, ExoPlayer, sesión activa, catálogo, Room y DataStore. La vista Standard y los minirreproductores alternos que hoy compilan quedan fuera de la validación funcional del producto. Las colecciones, los detalles y los formularios operativos son SONIQ.
 
 Se conserva la política Android de guardar posición y detener audio al quitar Recientes. Inicio, bloqueo y cambio de app deben mantener la reproducción. El alcance incluye un ecualizador informativo según Swift. El ajuste de audio DSP, AirPlay, Cast, widgets y migrar la biblioteca entre dispositivos quedan fuera del plan de finalización.
 
@@ -17,22 +17,28 @@ Las etiquetas provienen del checklist de 14 etapas que compartiste en «Auditar 
 |---|---|---|---|
 | 0 · Auditoría del proyecto iOS | Completada | 0 y revisión 4.1 | Auditoría iOS original e inventario exhaustivo actualizado. |
 | 1 · Fundación del proyecto Android | Completada | 1 | Kotlin, Compose, Gradle Wrapper, Git, MVVM y proyecto instalable en AVD. |
-| 2 · Modelos y persistencia | Completada | 1, 2, 3.2 y 4 | Song, resúmenes, listas, Room v6, preferencias. Migraciones y pruebas de persistencia. Los futuros datos de perfil y raíz se contabilizan en sus funciones. |
-| 3 · Importación y metadatos | Parcial | 1, 2 y cierre previsto en 5 | Archivos, etiquetas, recuperación, carpeta con reescaneo y descubrimiento MediaStore integrado con SAF. Consultar evidencia y validaciones restantes por proveedor. IM-01–05. |
+| 2 · Modelos y persistencia | Completada | 1, 2, 3.2 y 4 | Song, resúmenes, listas, Room v6, preferencias. Migraciones y pruebas de persistencia. La raíz y los datos de perfil se contabilizan en sus funciones. |
+| 3 · Importación y metadatos | Cierre funcional propuesto | 1, 2, 5.1 y 5.1.1 | Archivos, etiquetas, recuperación, árbol SAF y MediaStore. Compatibilidad por API, proveedores SAF y almacenamiento extraíble siguen abiertos. IM-01–06. |
 | 4 · Motor de reproducción | Completada | 3, 3.1, 3.2 y 4 | Servicio único, MediaSession, cola, avance, foco, checkpoint, edición y contexto. La corrección 5.1.1 incorpora una secuencia aleatoria editable y restaurable. Las pruebas y la aceptación física se registran en RP-01/RP-02/RP-03 y QA-01. |
-| 5 · Sistema de temas | Parcial | Base en 1–3, cerrar en 5 | PlayerTheme y ThemeStore solo activan SONIQ. Falta selector y contrato mínimo para demos. TH-01. |
+| 5 · Sistema de temas | Implementada en 5.2 | 1–3 y 5.2 | SONIQ predeterminado y persistente. Selector con fichas visuales de Neón y Aurora. Validación por dispositivo en TH-01. |
 | 6 · Estructura principal | Completada | 1, 4 y 5.1.1 | Biblioteca con cabecera de geometría compartida, siete pestañas, detalle, pila guardable y mini. Robustez de la prueba y fidelidad fina en NV-01 y VS-01. |
-| 7 · Canciones y favoritos | Parcial | 2 y 4 | Búsqueda y favoritos reales. Favoritos admite orden reversible y Canciones conserva orden de catálogo. Confirmar si un selector de orden adicional para Canciones es requisito del checklist o se mantiene el comportamiento Swift. Validar nombres largos y contexto. |
+| 7 · Canciones y favoritos | Parcial | 2 y 4 | Búsqueda y favoritos reales. Favoritos admite orden reversible y Canciones conserva orden de catálogo. La revisión de `SoniqSongsView.swift` confirma orden de catálogo y búsqueda por título. `SoniqFavoritesView.swift` ordena por fecha de incorporación a Favoritos. Se conserva ese comportamiento. Validar nombres largos y contexto. |
 | 8 · Álbumes y artistas | Completada | 4 | Agrupación, portadas, detalles y reproducción contextual. El detalle de artista incluye pistas por decisión aprobada. |
-| 9 · Listas, géneros y carpetas | Parcial | 4 y cierre previsto en 5 | CRUD y relaciones presentes. La agrupación de carpeta conserva el padre observado. Géneros y Carpetas comparten el orden visible con las acciones de reproducción. IM-01 y NV-02. |
+| 9 · Listas, géneros y carpetas | Cierre funcional propuesto | 4, 5.1 y 5.1.1 | CRUD y relaciones presentes, procedencia y orden visible compartido con el reproductor. Compatibilidad SAF, almacenamiento extraíble y cobertura NV-02 quedan por validar. |
 | 10 · Reproductor completo | Completada | 3, 3.1, 3.2 y 4 | SONIQ muestra arte, progreso, corazón, cola y selector nativo. Bluetooth/cable y comparación final por dispositivo quedan en RP-03/VS-01. |
-| 11 · Perfil y configuración | Parcial | Ajustes básicos en 4, restante en 5 | Menú ofrece importar archivos y carpetas, reescanear, desvincular, refrescar y abrir el reproductor. Falta perfil, edición, portada/avatar, selector, datos de biblioteca y hoja de ecualizador. PR-01/02, TH-01. |
-| 12 · Temas Neon y Aurora | Alcance reducido | 5, solo demostraciones | Dos muestras puramente visuales y accesibles desde el selector. Las variantes completas quedan excluidas. TH-01. |
+| 11 · Perfil y configuración | Implementada en 5.2 | 4 y 5.2 | Perfil local y avatar, datos Room, temas, importación, permisos y ecualizador informativo. La aceptación se registra en PR-01/02 y QA-02. |
+| 12 · Temas Neon y Aurora | Pendiente de autorización | Previsualizaciones en 5.2 | Las fichas están en el selector. Las dos pantallas de demostración quedan por implementar. TH-01. |
 | 13 · Auditoría final | Parcial | Auditoría 4.1, candidata en 6 | Diagnóstico y métricas disponibles. Restan correcciones, auditoría física, API mínima, rendimiento, accesibilidad y dictamen de distribución. |
 
 ## Corrección 5.1.1
 
 La corrección se vincula con las etapas originales 3, 4, 6, 9 y 10 del checklist de 14 etapas. Incluye importación automática por MediaStore (IM-06), cola aleatoria (RP-02), cabecera compartida (VS-01) y Siguiente deshabilitado (QA-02). La validación se registra por dispositivo y por criterio. [Informe de la corrección](STAGE_5_1_1_REPORT.md) · [Pendientes](PENDING_TASKS.md).
+
+El usuario aprobó la corrección 5.1.1 mediante **17 pruebas físicas satisfactorias** al autorizar 5.2 el 16 de diciembre de 2026. La autorización registra el total agregado. [Informe histórico de 5.1.1](STAGE_5_1_1_REPORT.md).
+
+## Etapa 5.2
+
+Perfil local y editor de foto, configuración con estadísticas de catálogo, selector de temas SONIQ y ecualizador informativo. [Informe 5.2](STAGE_5_2_REPORT.md) · [Pendientes](PENDING_TASKS.md).
 
 ## Secuencia tras autorización
 
@@ -40,8 +46,8 @@ La corrección se vincula con las etapas originales 3, 4, 6, 9 y 10 del checklis
 |---|---|---|---|
 | A · Base reproducible y correcciones de integridad | IM-02 y diagnóstico QA-01 en paralelo. Luego RP-01 y NV-02 | Fixtures reproducibles y claros, identidad/grants coherentes, orden contextual y checkpoint comprobados | Suite verde con corpus conocido. Recientes, reinicio, cola, formato corto/largo y actualización preservan UUID, posición según política y relaciones. Confirmar álbum visible al desplazarse, no depender de coordenadas de una pantalla. |
 | B · Carpeta raíz e importación a escala | Secuencia obligatoria IM-02 → IM-03 → IM-01. Integrar progreso y cancelación de IM-05 en el recorrido. | Picker SAF de árbol, recorrido, reescaneo incremental, exclusiones, cancelación y recuperación. Caracterizar IM-04. | Árbol anidado, segunda pasada idempotente, movimiento, revocación, reinicio, tamaño desconocido y lote parcial, con audio activo. Separar identidad estable de heurística y preservar catálogo frente a errores del proveedor. |
-| C · Perfil, ajustes y selector | TH-01 en paralelo con PR-01. PR-02 integra el acceso al cierre de ambos y del punto de importación de B. | Perfil SONIQ, avatar, datos locales, ecualizador informativo y demos pequeñas | Cambio de nombre/avatar y persistencia tras reinicio. Demostraciones sin cambios de AudioPlayerService ni de catálogo. Cierre/Atrás, Photo Picker y estado sin red. |
+| C · Perfil, ajustes y selector | TH-01 en paralelo con PR-01. PR-02 integra el acceso al cierre de ambos y del punto de importación de B. | Perfil SONIQ, avatar, datos locales, ecualizador informativo y fichas de temas | Cambio de nombre/avatar y persistencia tras reinicio. La etapa original 12 cubre las demostraciones. Cierre/Atrás, Photo Picker y estado sin red. |
 | D · Foco en fidelidad, rendimiento y accesibilidad | NV-01/VS-01/VS-02 y QA-02 al disponer de rutas completas. PF-01 precede cambios en consulta/indexación y PF-03. PF-02 comparte el corpus de imágenes de C. | Revisión pantalla por pantalla, trazas de 500/2.000/10.000 pistas, 100 cambios rápidos y auditoría de UI con IME y foco | Diferencias nativas aceptadas y desviaciones registradas. Sin solapamientos del mini/teclado, contraste y TalkBack comprobados. Tiempos, memoria y consumo registrados antes de decidir optimizaciones. |
 | E · Candidata de entrega | A–D y validación física RP-03/QA-01. QA-03 cierra distribución. AR-01, DOC-01/02 se ajustan con evidencia. | Candidata firmada y actualización controlada. Informe consolidado de pruebas, decisiones y APK | API 26 y API reciente con datos nuevos y actualización, teléfono con altavoz/BT/cable, bloqueo y Recientes, biblioteca/temas/perfil offline, lint y revisión de permiso/privacidad. Documentar cualquier exclusión aceptada por el usuario. |
 
-En 5.1, el contrato de identidad precede al recorrido y cada pendiente conserva sus criterios de aceptación. Las pruebas preliminares de 100 y 1.000 pistas se registran en 5.1. PF-01 mantiene el perfilado formal de 500, 2.000 y 10.000 pistas. Perfil y demostraciones pueden continuar en paralelo después, sin introducir dependencias del reproductor. Cualquier componente espejo nuevo parte de una responsabilidad verificable. [Orden de pendientes y criterios concretos](PENDING_TASKS.md).
+En 5.1, el contrato de identidad precede al recorrido y cada pendiente conserva sus criterios de aceptación. Las pruebas preliminares de 100 y 1.000 pistas se registran en 5.1. PF-01 mantiene el perfilado formal de 500, 2.000 y 10.000 pistas. La etapa 5.2 incorpora el perfil y las fichas. La etapa original 12 desarrolla las demostraciones tras autorización. Cualquier componente espejo nuevo parte de una responsabilidad verificable. [Orden de pendientes y criterios concretos](PENDING_TASKS.md).
