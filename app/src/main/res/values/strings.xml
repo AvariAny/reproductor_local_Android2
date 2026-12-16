@@ -78,4 +78,10 @@
     <string name="folder_scan_summary">Añadidas %1$d · Existentes %2$d · Excluidas %3$d · Rechazadas %4$d · Errores de carpeta %5$d</string>
     <string name="folder_scan_cancel">Cancelar escaneo</string>
     <string name="folder_scan_close">Cerrar resumen</string>
+    <string name="device_music_title">Detectar música local</string>
+    <string name="device_music_explanation">Permite que SONIQ encuentre la música del dispositivo y la muestre en tu biblioteca. También puedes importar archivos y carpetas manualmente.</string>
+    <string name="device_music_allow">Permitir</string>
+    <string name="device_music_later">Ahora no</string>
+    <string name="device_music_settings">Abrir permisos de la aplicación</string>
+    <string name="device_music_scanning">Detectando música local</string>
 </resources>

@@ -240,3 +240,16 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `library/sections/{genres,folders}/Soniq*DetailView.kt` | `SoniqGenreDetailView.swift`, `SoniqFolderDetailView.swift` | Recibe de la ruta el orden compartido con las acciones de cabecera. |
 
 [Validación y excepciones de la etapa 5.1](STAGE_5_1_REPORT.md).
+
+
+## Corrección 5.1.1
+
+| Kotlin | Referencia Swift y responsabilidad |
+|---|---|
+| `AudioPlayerService.kt`, `PlayerViewModel.kt`, `PlaybackQueue.kt`, `SoniqPreferences.kt` | `AudioPlayerService.swift` y `PlayerViewModel.swift`. Android corrige el salto aleatorio por pista del comportamiento anterior y persiste una secuencia visible con Media3. `PlaybackQueue` es auxiliar sin motor propio. |
+| `SoniqQueueView.kt`, `SoniqQueueCard.kt` | Equivalentes homónimos. La UI consume la secuencia efectiva publicada por el servicio y conserva el arrastre por UUID. |
+| `SoniqAppHeader.kt`, `SoniqSettingsMenu.kt`, `LibraryView.kt` | `SoniqAppHeader.swift`, `SoniqSettingsMenu.swift` y `LibraryView.swift`. La navegación Android comparte la altura Swift de la fila principal y adapta Atrás a su pila. Canciones comparte el comando de Aleatorio con los detalles. |
+| `SoniqPlayerHeader.kt`, `SoniqTransportControls.kt`, `SoniqMiniPlayer.kt` | `SoniqTransportControls.swift`, `SoniqMiniPlayer.swift` y los estilos circulares Swift. El estado deshabilitado comparte un tratamiento circular y semántico. |
+| `MediaStoreAudioAccess.kt`, `DeviceMusicDiscovery.kt`, `MediaCatalogReconciler.kt`, `MediaCatalogDao.kt`, `SoniqDeviceMusicPermission.kt` | Adaptación funcional exclusiva de Android. `SongLibrary.swift` es referencia para el catálogo y la ingesta. El observador Android sincroniza rutas del mismo catálogo mediante Room y el lector común. |
+
+[Contrato y resultados](STAGE_5_1_1_REPORT.md).

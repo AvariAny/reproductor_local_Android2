@@ -14,6 +14,7 @@ import java.io.InputStream
 import java.security.MessageDigest
 import kotlinx.coroutines.ensureActive
 import mx.musicalesdoris.soniq.library.FolderSource
+import mx.musicalesdoris.soniq.platform.media.MediaStoreAudioAccess
 
 class AudioDocumentAccess(private val context: Context) {
     private val resolver = context.contentResolver
@@ -53,6 +54,14 @@ class AudioDocumentAccess(private val context: Context) {
     } else uri
 
     fun hasReadAccess(uri: Uri): Boolean {
+        if (uri.authority == "media") {
+            return context.checkSelfPermission(MediaStoreAudioAccess.permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                || hasPersistedAccess(uri)
+        }
+        return hasPersistedAccess(uri)
+    }
+
+    fun hasPersistedAccess(uri: Uri): Boolean {
         val grant = grantUri(uri)
         return resolver.persistedUriPermissions.any { it.uri == grant && it.isReadPermission }
     }

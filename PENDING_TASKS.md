@@ -113,3 +113,16 @@ Las tablas anteriores conservan los criterios originales y la medición de 4.1 c
 | QA-01 | Se corrigieron las dos pruebas frágiles de 4.1. La suite registró 22 aprobadas, 0 fallos y cinco casos condicionados. Las fases de reinicio, SAF, revocación, árbol y escala tienen evidencia separada. [Informe](STAGE_5_1_REPORT.md). | API 26, teléfono y actualización de instalación física. |
 | PF-01 | Medición preliminar de 100 y 1.000 archivos sintéticos con tiempo y PSS. [Mediciones](build/stage5.1/escala-preliminar.log). | Auditoría formal de 500, 2.000 y 10.000 pistas con percentiles y audio continuo. |
 | DOC-02 | AGENTS, ARCHITECTURE, ROADMAP, plan definitivo y matrices sincronizados. Se preservaron los informes históricos. [Plan definitivo](FINAL_ROADMAP.md). | Seguimiento de los avisos abiertos en la candidata. |
+
+
+## Seguimiento de la corrección 5.1.1
+
+| ID | Alcance incorporado | Evidencia y aceptación |
+|---|---|---|
+| IM-06 · Descubrimiento MediaStore en Android | Permiso según API, observación en primer plano, acceso alterno conciliado con SAF en Room, exclusiones y disponibilidad sin eliminar archivos. | [Permisos, identidad y observación en API 37](STAGE_5_1_1_REPORT.md#mediastore-permiso-y-coexistencia). Quedan API 26, 32 y 33, dispositivo físico y volúmenes extraíbles. |
+| RP-02 | Dos órdenes de reproducción distintos para la misma colección, secuencia visible única, futuro editable y checkpoint de cola. | [Pruebas de cola, cierre y reinicio](STAGE_5_1_1_REPORT.md#validación). Siguen vigentes las pruebas de carga y de edición simultánea de RP-02. |
+| VS-01 | Altura e insets compartidos entre secciones y detalles, portadas y bloques informativos por colección. | [Capturas y medidas en doce rutas](STAGE_5_1_1_REPORT.md#cabecera-en-la-misma-pantalla-de-prueba). Quedan los tamaños y estados restantes de la matriz visual. |
+| QA-02 | Control Siguiente del reproductor y mini sin accionamiento ni capa gráfica rectangular cuando está deshabilitado. | [Prueba y capturas de ambos controles](STAGE_5_1_1_REPORT.md#validación). El recorrido con TalkBack, teclado y escala de fuente sigue abierto. |
+| QA-01 / IM-02 / IM-03 | Actualización Room, SAF y MediaStore en un catálogo, con pruebas de reproducción y recuperación. | [Suite y regresiones en API 37](STAGE_5_1_1_REPORT.md#validación). La matriz física, las otras API y los proveedores de terceros siguen pendientes. |
+
+[Resultados y pruebas de la corrección](STAGE_5_1_1_REPORT.md). Los criterios anteriores y los informes de 4.1 y 5.1 siguen como línea de base histórica.

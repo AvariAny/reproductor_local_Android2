@@ -14,11 +14,39 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import mx.musicalesdoris.soniq.platform.storage.SoniqPreferences
 
 class LibraryViewModel internal constructor(
     private val library: SongLibrary,
-    private val folders: FolderImportCoordinator
+    private val folders: FolderImportCoordinator,
+    private val deviceMusic: DeviceMusicDiscovery,
+    private val preferences: SoniqPreferences
 ) : ViewModel() {
+    internal val deviceMusicPrompted = preferences.deviceMusicPromptSeen
+        .stateIn<Boolean?>(viewModelScope, SharingStarted.Eagerly, null)
+    private val mutableDeviceScanning = MutableStateFlow(false)
+    internal val deviceScanning = mutableDeviceScanning.asStateFlow()
+    private var discoveryJob: Job? = null
+
+    internal fun deviceMusicPromptSeen() {
+        viewModelScope.launch { attemptDocument { preferences.markDeviceMusicPromptSeen() } }
+    }
+
+    internal fun watchDeviceMusic() {
+        discoveryJob?.cancel()
+        discoveryJob = viewModelScope.launch {
+            try {
+                attemptDocument { deviceMusic.watch { mutableDeviceScanning.value = it } }
+            } finally {
+                mutableDeviceScanning.value = false
+            }
+        }
+    }
+
+    internal fun stopDeviceMusicWatch() {
+        discoveryJob?.cancel()
+    }
+
     internal val folderRoot = folders.root.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
     private val mutableFolderScan = MutableStateFlow<FolderImportState?>(null)
     internal val folderScan = mutableFolderScan.asStateFlow()

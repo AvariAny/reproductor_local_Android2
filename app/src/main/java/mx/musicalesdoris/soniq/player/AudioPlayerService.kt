@@ -143,8 +143,9 @@ class AudioPlayerService : MediaSessionService() {
                 val savedSong = songs.firstOrNull { it.id == restored.songID }
                 val selected = savedSong ?: songs.firstOrNull()
                 if (selected != null) {
+                    val restoredOrder = restored.queue?.let { queue.restore(selected.id, it) } == true
                     selectFromCatalog(
-                        selected.id, preservingQueue = false, autoplay = false,
+                        selected.id, preservingQueue = restoredOrder, autoplay = false,
                         restorePositionMs = if (savedSong != null) restored.positionMs else 0L
                     )
                 } else publishQueue()
@@ -165,7 +166,8 @@ class AudioPlayerService : MediaSessionService() {
             val status = if (revision != selectionRevision) SessionError.INFO_CANCELLED else {
                 updateCatalog(songs)
                 val target = if (collection == null) id else
-                    queue.beginCollection(collection, id, args.getBoolean(COLLECTION_SHUFFLE))
+                    queue.beginCollection(collection, id, args.getBoolean(COLLECTION_SHUFFLE),
+                        args.getString(CONTEXT) ?: playbackContextTitle)
                 if (target != null && selectFromCatalog(target, preservingQueue, autoplay = true, args.getString(CONTEXT))) {
                     SessionResult.RESULT_SUCCESS
                 } else SessionError.ERROR_BAD_VALUE
@@ -243,7 +245,7 @@ class AudioPlayerService : MediaSessionService() {
         val duration = player.duration
         val resumeAt = if (player.playbackState == Player.STATE_ENDED || duration > 0 && position >= duration) 0L
             else position
-        return app.preferences.savePlaybackSelection(id, playbackContextTitle, resumeAt)
+        return app.preferences.savePlaybackSelection(id, playbackContextTitle, resumeAt, queue.snapshot())
     }
 
     private fun publishMetadata(song: Song) {
@@ -281,13 +283,17 @@ class AudioPlayerService : MediaSessionService() {
         val id = args.getString(SONG_ID) ?: return result(false)
         val target = args.getString(TARGET_ID) ?: return result(false)
         val moved = queue.moveUpcoming(id, target, args.getBoolean(AFTER))
-        if (moved) publishQueue()
+        if (moved) {
+            publishQueue()
+            checkpointPlayback()
+        }
         return result(moved)
     }
 
     private fun clearUpcomingQueue(): ListenableFuture<SessionResult> {
         queue.clearUpcomingQueue()
         publishQueue()
+        checkpointPlayback()
         return result(true)
     }
 
@@ -381,12 +387,16 @@ class AudioPlayerService : MediaSessionService() {
         }
 
         override fun handleSetShuffleModeEnabled(shuffleModeEnabled: Boolean): ListenableFuture<*> {
-            queue.shufflesSongs = shuffleModeEnabled
+            queue.setShuffle(shuffleModeEnabled)
+            publishQueue()
+            checkpointPlayback()
             return Futures.immediateVoidFuture()
         }
 
         override fun handleSetRepeatMode(repeatMode: Int): ListenableFuture<*> {
             queue.repeatsSong = repeatMode == Player.REPEAT_MODE_ONE
+            publishQueue()
+            checkpointPlayback()
             return Futures.immediateVoidFuture()
         }
 

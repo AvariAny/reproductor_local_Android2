@@ -19,8 +19,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -92,7 +92,7 @@ internal fun LibrarySectionHeading(title: String, subtitle: String, newestFirst:
 @Composable
 internal fun LibraryPill(
     label: String, theme: PlayerTheme, modifier: Modifier = Modifier, primary: Boolean = false,
-    enabled: Boolean = true, height: Dp = 42.dp, icon: SoniqSymbol? = null, onClick: () -> Unit
+    enabled: Boolean = true, height: Dp = 42.dp, icon: SoniqSymbol? = null, singleLine: Boolean = false, onClick: () -> Unit
 ) {
     val ink = if (primary) Color.White else theme.primaryText
     val background = if (primary) listOf(Color(0xFF104AE0), Color(0xFF3880F5))
@@ -106,7 +106,8 @@ internal fun LibraryPill(
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) SoniqIcon(icon, ink.copy(alpha = if (enabled) 1f else 0.54f), 15.dp)
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = ink.copy(alpha = if (enabled) 1f else 0.54f))
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = ink.copy(alpha = if (enabled) 1f else 0.54f),
+            maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -124,12 +125,14 @@ internal fun LibraryIconButton(
     }
 }
 
+internal val soniqHeaderIconEdge = 47.dp
+
 @Composable
 internal fun LibraryOptions(label: String, theme: PlayerTheme, options: List<Pair<String, () -> Unit>>, chrome: Boolean = false) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         LibraryIconButton(if (chrome) SoniqSymbol.Settings else SoniqSymbol.MoreVertical, label, theme,
-            edge = if (chrome) 42.dp else 40.dp, chrome = chrome) { expanded = true }
+            edge = if (chrome) soniqHeaderIconEdge else 40.dp, chrome = chrome) { expanded = true }
         DropdownMenu(expanded, { expanded = false }, containerColor = Color(0xFFF5FAFF), shape = RoundedCornerShape(15.dp)) {
             options.forEach { (title, action) ->
                 DropdownMenuItem(text = { Text(title, color = theme.primaryText) }, onClick = {

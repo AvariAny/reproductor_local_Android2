@@ -63,6 +63,9 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
     val notice by library.notice.collectAsStateWithLifecycle()
     val folderRoot by library.folderRoot.collectAsStateWithLifecycle()
     val folderScan by library.folderScan.collectAsStateWithLifecycle()
+    val deviceScanning by library.deviceScanning.collectAsStateWithLifecycle()
+    val allowDeviceMusic = rememberDeviceMusicPermission(library)
+    val deviceScanLabel = stringResource(R.string.device_music_scanning)
     val openFolderPicker = rememberFolderPicker(library)
     val canImport = !importing && folderScan?.running != true
     val songsTitle = stringResource(R.string.songs)
@@ -146,14 +149,22 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
                 else -> SoniqSettingsMenu(
                     theme, canImport, canImport && !refreshing && catalog.songs.isNotEmpty(),
                     openPicker, { library.refresh(forceMetadata = true) }, { showPlayer = true },
-                    folderRoot?.label, openFolderPicker, { library.scanFolder() }, library::detachFolder
+                    folderRoot?.label, openFolderPicker, { library.scanFolder() }, library::detachFolder,
+                    onShuffle = if (route == null && section == LibrarySection.SONGS && catalog.songs.any(Song::isAvailable)) {
+                        { actions.play(catalog.songs, null, true, songsTitle) }
+                    } else null,
+                    onAllowDeviceMusic = allowDeviceMusic
                 )
             }
         }
         if (route == null) SoniqSectionNavigation(section, theme, sectionScroll) { section = it }
-        if (importing || refreshing) LinearProgressIndicator(
+        if (importing || refreshing || deviceScanning) LinearProgressIndicator(
             Modifier.fillMaxWidth().semantics {
-                contentDescription = if (importing) importingLabel else refreshLabel
+                contentDescription = when {
+                    importing -> importingLabel
+                    deviceScanning -> deviceScanLabel
+                    else -> refreshLabel
+                }
             }
         )
         folderScan?.let { SoniqFolderImport(it, library::cancelFolderScan, library::dismissFolderScan) }

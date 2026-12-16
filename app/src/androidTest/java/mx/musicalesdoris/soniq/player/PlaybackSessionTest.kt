@@ -2,11 +2,16 @@ package mx.musicalesdoris.soniq.player
 
 import android.app.ActivityManager
 import android.content.ComponentName
+import android.content.ContentValues
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.InputDevice
@@ -24,6 +29,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -33,6 +44,7 @@ import mx.musicalesdoris.soniq.platform.AppContainer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,10 +72,12 @@ class PlaybackSessionTest {
                     putString(NowPlayingController.CONTEXT, title)
                 })
                 awaitPlayer(controller, title) {
+                    val queue = sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)
+                    val ids = order.map(Song::id)
                     sessionExtras.getString(NowPlayingController.CONTEXT) == title &&
-                        sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == order.map(Song::id) &&
-                        if (index == titles.lastIndex) currentMediaItem?.mediaId in order.map(Song::id)
-                        else currentMediaItem?.mediaId == order[1].id
+                        if (index == titles.lastIndex) queue?.size == ids.size && queue.toSet() == ids.toSet() &&
+                            currentMediaItem?.mediaId == queue.first()
+                        else queue == ids && currentMediaItem?.mediaId == order[1].id
                 }
                 if (index == 1) {
                     assertTrue(library.removeSong(order.last().id, listID))
@@ -87,23 +101,29 @@ class PlaybackSessionTest {
         val flac = catalog.single { it.title == "Tono FLAC SONIQ" }
         val short = catalog.single { it.title == "Carátula secundaria" }
         val m4a = catalog.single { it.title == "Tono M4A SONIQ" }
-        val all = catalog.map(Song::id)
+        val fixtureOrder = listOf(mp3.id, flac.id, short.id, m4a.id)
+        val all = fixtureOrder + catalog.map(Song::id).filterNot(fixtureOrder::contains)
+        suspend fun playFixtureCollection(starting: Song) = command(controller, NowPlayingController.selectCommand, Bundle().apply {
+            putStringArrayList(NowPlayingController.COLLECTION_IDS, ArrayList(all))
+            putString(NowPlayingController.SONG_ID, starting.id)
+            putString(NowPlayingController.CONTEXT, "Transporte 5.1.1")
+        })
 
-        select(controller, flac)
+        playFixtureCollection(flac)
         awaitPlayer(controller, "FLAC reproduciéndose") { currentMediaItem?.mediaId == flac.id && isPlaying }
         onPlayer(controller) { pause(); seekTo(2_900) }
         awaitPosition(controller, 2_900)
         onPlayer(controller) { seekToPrevious() }
         awaitPlayer(controller, "anterior por debajo del umbral") { currentMediaItem?.mediaId == mp3.id && isPlaying }
 
-        select(controller, flac)
+        playFixtureCollection(flac)
         awaitPlayer(controller, "FLAC listo") { currentMediaItem?.mediaId == flac.id && playbackState == Player.STATE_READY }
         onPlayer(controller) { pause(); seekTo(3_000) }
         awaitPosition(controller, 3_000)
         onPlayer(controller) { seekToPrevious() }
         awaitPlayer(controller, "en el umbral aún retrocede") { currentMediaItem?.mediaId == mp3.id && isPlaying }
 
-        select(controller, flac)
+        playFixtureCollection(flac)
         awaitPlayer(controller, "segunda selección FLAC") { currentMediaItem?.mediaId == flac.id && playbackState == Player.STATE_READY }
         onPlayer(controller) { pause(); seekTo(3_100) }
         awaitPosition(controller, 3_100)
@@ -142,8 +162,9 @@ class PlaybackSessionTest {
         awaitPlayer(controller, "limpieza conserva prefijo y selección") {
             sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == prefix && currentMediaItem?.mediaId == short.id
         }
+        assertFalse(onPlayer(controller) { isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT) })
         onPlayer(controller) { seekToNext() }
-        awaitPlayer(controller, "avance aleatorio explícito") { currentMediaItem?.mediaId != short.id && isPlaying }
+        assertEquals(short.id, onPlayer(controller) { currentMediaItem?.mediaId })
         onPlayer(controller) { repeatMode = Player.REPEAT_MODE_OFF; shuffleModeEnabled = false }
         select(controller, short, keepingQueue = true)
         awaitPlayer(controller, "fin sin avance circular") {
@@ -151,12 +172,200 @@ class PlaybackSessionTest {
         }
         assertFalse(onPlayer(controller) { isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT) })
 
-        select(controller, mp3)
+        playFixtureCollection(mp3)
         awaitPlayer(controller, "MP3 listo") { currentMediaItem?.mediaId == mp3.id && isPlaying }
         onPlayer(controller) { seekTo(duration - 300) }
         awaitPlayer(controller, "transición automática secuencial a FLAC") { currentMediaItem?.mediaId == flac.id && isPlaying }
         assertEquals(all, onPlayer(controller) { sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) })
         onPlayer(controller) { pause() }
+    }
+
+    @Test fun shuffledCollectionUsesOneEditableSequenceAndRestoresIt() = withSession { controller, catalog ->
+        val names = listOf("Tono MP3 SONIQ", "Tono FLAC SONIQ", "Tono múltiple SONIQ", "Tono M4A SONIQ")
+        val ids = names.map { name -> catalog.single { it.title == name }.id }
+        val title = "Secuencia SONIQ"
+        suspend fun begin() {
+            command(controller, NowPlayingController.selectCommand, Bundle().apply {
+                putStringArrayList(NowPlayingController.COLLECTION_IDS, ArrayList(ids))
+                putBoolean(NowPlayingController.COLLECTION_SHUFFLE, true)
+                putString(NowPlayingController.CONTEXT, title)
+            })
+        }
+        val modified = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            begin()
+            awaitPlayer(controller, "primera secuencia") {
+                isPlaying && sessionExtras.getString(NowPlayingController.CONTEXT) == title &&
+                    currentMediaItem?.mediaId == sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)?.firstOrNull()
+            }
+            val first = onPlayer(controller) { sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)!!.toList() }
+            begin()
+            awaitPlayer(controller, "segunda secuencia") {
+                val order = sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)
+                isPlaying && order != first && currentMediaItem?.mediaId == order?.firstOrNull()
+            }
+            val second = onPlayer(controller) { sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)!!.toList() }
+            assertNotEquals(first, second)
+            assertEquals(ids.toSet(), second.toSet())
+            assertEquals(ids.size, second.size)
+            println("SHUFFLE-511 secuencia 1 $first")
+            println("SHUFFLE-511 secuencia 2 $second")
+            command(controller, NowPlayingController.moveCommand, Bundle().apply {
+                putString(NowPlayingController.SONG_ID, second.last())
+                putString(NowPlayingController.TARGET_ID, second[1])
+            })
+            val ordered = listOf(second.first(), second.last(), second[1], second[2])
+            awaitPlayer(controller, "orden editado") { sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == ordered }
+            onPlayer(controller) { seekToNext() }
+            awaitPlayer(controller, "siguiente visible") { isPlaying && currentMediaItem?.mediaId == ordered[1] }
+            onPlayer(controller) { pause(); seekTo(7_001) }
+            awaitPosition(controller, 7_001)
+            removeTask(scenario, controller)
+            ordered
+        }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            withController { restored ->
+                awaitPlayer(restored, "secuencia exacta y posición al reabrir") {
+                    !playWhenReady && currentMediaItem?.mediaId == modified[1] && currentPosition == 7_001L &&
+                        shuffleModeEnabled && sessionExtras.getString(NowPlayingController.CONTEXT) == title &&
+                        modified == sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)
+                }
+                onPlayer(restored) { seekTo(2_000) }
+                awaitPosition(restored, 2_000)
+                onPlayer(restored) { seekToPrevious() }
+                awaitPlayer(restored, "anterior en historial") { currentMediaItem?.mediaId == modified.first() }
+                onPlayer(restored) { pause() }
+            }
+        }
+    }
+
+    @Test fun disabledNextDoesNotActAndCanBeEnabledAgain() = withSession { controller, catalog ->
+        val members = listOf("Tono M4A SONIQ", "Tono MP3 SONIQ").map { name -> catalog.single { it.title == name }.id }
+        suspend fun start(ids: List<String>) {
+            command(controller, NowPlayingController.selectCommand, Bundle().apply {
+                putStringArrayList(NowPlayingController.COLLECTION_IDS, ArrayList(ids))
+                putString(NowPlayingController.CONTEXT, "Siguiente 5.1.1")
+            })
+        }
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val label = context.getString(mx.musicalesdoris.soniq.R.string.next_song)
+        suspend fun waitForButton(enabled: Boolean): AccessibilityNodeInfo =
+            requireNotNull(kotlinx.coroutines.withTimeoutOrNull(8_000) {
+                var button: AccessibilityNodeInfo? = null
+                while (button == null) {
+                    button = automation.rootInActiveWindow?.let { findNext(it, label, enabled) }
+                    if (button == null) delay(40)
+                }
+                button
+            }) { "Estado habilitado=$enabled ausente en Siguiente" }
+
+        fun capture(name: String) {
+            if (InstrumentationRegistry.getArguments().getString("soniqEvidence") != "true") return
+            val image = requireNotNull(automation.takeScreenshot())
+            context.cacheDir.resolve(name).outputStream().use { assertTrue(image.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            image.recycle()
+        }
+
+        ActivityScenario.launch(MainActivity::class.java).use {
+            start(members.take(1))
+            awaitPlayer(controller, "una pista sin Siguiente") {
+                currentMediaItem?.mediaId == members.first() && isPlaying && !isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT)
+            }
+            onPlayer(controller) { pause() }
+            awaitPlayer(controller, "pausa para verificar pulsación") { !playWhenReady }
+            val mini = waitForButton(false)
+            capture("siguiente-mini-511.png")
+            tap(Rect().also(mini::getBoundsInScreen))
+            assertEquals(members.first(), onPlayer(controller) { currentMediaItem?.mediaId })
+            assertFalse(onPlayer(controller) { playWhenReady })
+
+            tap(bounds(context.getString(mx.musicalesdoris.soniq.R.string.open_player)))
+            bounds(context.getString(mx.musicalesdoris.soniq.R.string.previous_song))
+            val full = waitForButton(false)
+            capture("siguiente-completo-511.png")
+            tap(Rect().also(full::getBoundsInScreen))
+            assertFalse(onPlayer(controller) { playWhenReady })
+
+            start(members)
+            awaitPlayer(controller, "Siguiente vuelve a estar disponible") {
+                currentMediaItem?.mediaId == members.first() && isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT)
+            }
+            waitForButton(true)
+            onPlayer(controller) { pause() }
+        }
+    }
+
+    private fun findNext(node: AccessibilityNodeInfo, label: String, enabled: Boolean): AccessibilityNodeInfo? {
+        if (node.isVisibleToUser && node.contentDescription?.toString() == label && node.isEnabled == enabled) return node
+        return (0 until node.childCount).firstNotNullOfOrNull { index ->
+            node.getChild(index)?.let { findNext(it, label, enabled) }
+        }
+    }
+
+    @Test fun mediaObserverRefreshesWithoutInterruptingTheCurrentSession() = withSession { controller, catalog ->
+        assumeTrue(InstrumentationRegistry.getArguments().getString("soniqMediaStore") == "true")
+        assumeTrue(Build.VERSION.SDK_INT >= 29)
+        val app = AppContainer.from(context)
+        val tone = catalog.single { it.title == "Tono MP3 SONIQ" }
+        val fixtures = mutableListOf<Uri>()
+        val registered = mutableListOf<Song>()
+        val tag = java.util.UUID.randomUUID().toString().take(8)
+        suspend fun copy(name: String) = withContext(Dispatchers.IO) {
+            val resolver = context.contentResolver
+            val uri = requireNotNull(resolver.insert(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY),
+                ContentValues().apply {
+                    put(MediaStore.Audio.Media.DISPLAY_NAME, name)
+                    put(MediaStore.Audio.Media.MIME_TYPE, "audio/flac")
+                    put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/SONIQ-511-Observador/")
+                    put(MediaStore.Audio.Media.IS_PENDING, 1)
+                }))
+            fixtures += uri
+            InstrumentationRegistry.getInstrumentation().context.assets.open("metadata/untagged.flac").use { source ->
+                requireNotNull(resolver.openOutputStream(uri)).use(source::copyTo)
+            }
+            resolver.update(uri, ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }, null, null)
+        }
+        suspend fun observed(name: String): Song = withTimeout(25_000) {
+            app.library.songs.first { tracks -> tracks.any { it.fileName == name } }.single { it.fileName == name }
+                .also { registered += it }
+        }
+        try {
+            val opened = "Abierto-$tag.flac"
+            val away = "Cerrado-$tag.flac"
+            coroutineScope {
+                val initialScan = CompletableDeferred<Unit>()
+                val watch = launch { app.deviceMusic.watch { if (!it) initialScan.complete(Unit) } }
+                try {
+                    withTimeout(25_000) { initialScan.await() }
+                    select(controller, tone)
+                    awaitPlayer(controller, "la pista larga está activa") { currentMediaItem?.mediaId == tone.id && isPlaying }
+                    val before = onPlayer(controller) {
+                        sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)!!.toList()
+                    }
+                    copy(opened)
+                    observed(opened)
+                    awaitPlayer(controller, "la incorporación conserva pista, transporte y cola") {
+                        currentMediaItem?.mediaId == tone.id && isPlaying &&
+                            sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == before
+                    }
+                    println("MS-511 observador: incorporación con audio y cola activa")
+                } finally {
+                    watch.cancelAndJoin()
+                }
+                copy(away)
+                assertFalse(app.library.snapshot().any { it.fileName == away })
+                val resumed = launch { app.deviceMusic.watch {} }
+                try {
+                    observed(away)
+                    println("MS-511 observador: incorporación al reactivar la observación")
+                } finally {
+                    resumed.cancelAndJoin()
+                }
+            }
+        } finally {
+            onPlayer(controller) { pause() }
+            for (song in registered) app.library.delete(song)
+            for (uri in fixtures) context.contentResolver.delete(uri, null, null)
+        }
     }
 
     @Test fun transientAudioFocusLossPausesAndStaysPaused() = withSession { controller, catalog ->
@@ -201,11 +410,6 @@ class PlaybackSessionTest {
 
     @Test fun aShortDragOnTheHandleReordersTheLiveQueue() = withSession { controller, catalog ->
         val flac = catalog.single { it.title == "Tono FLAC SONIQ" }
-        val ids = catalog.map(Song::id)
-        val selection = ids.indexOf(flac.id)
-        val first = catalog[selection + 1]
-        val second = catalog[selection + 2]
-        val changed = ids.toMutableList().apply { removeAt(selection + 2); add(selection + 1, second.id) }
         val (openPlayer, openQueue) = with(context.resources) {
             getString(mx.musicalesdoris.soniq.R.string.open_player) to getString(mx.musicalesdoris.soniq.R.string.playback_queue)
         }
@@ -217,6 +421,12 @@ class PlaybackSessionTest {
             tap(bounds(openQueue))
 
             onPlayer(controller) { repeatMode = Player.REPEAT_MODE_ONE; shuffleModeEnabled = true }
+            awaitPlayer(controller, "la cola aleatoria está publicada") { shuffleModeEnabled && repeatMode == Player.REPEAT_MODE_ONE }
+            val ids = onPlayer(controller) { sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)!!.toList() }
+            val selection = ids.indexOf(flac.id)
+            val first = catalog.single { it.id == ids[selection + 1] }
+            val second = catalog.single { it.id == ids[selection + 2] }
+            val changed = ids.toMutableList().apply { removeAt(selection + 2); add(selection + 1, second.id) }
             val before = onPlayer(controller) { seekTo(4_000); currentPosition }
             val (upper, lower) = orderedHandles(first, second)
             swipe(lower, upper.centerY() - upper.height() / 4)
@@ -238,7 +448,6 @@ class PlaybackSessionTest {
                 sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == changed
             }
             onPlayer(controller) {
-                shuffleModeEnabled = false
                 repeatMode = Player.REPEAT_MODE_OFF
                 seekToNext()
             }
@@ -247,7 +456,7 @@ class PlaybackSessionTest {
             awaitPlayer(controller, "limpieza de la cola reordenada") {
                 sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == changed.take(selection + 2)
             }
-            onPlayer(controller) { pause() }
+            onPlayer(controller) { pause(); shuffleModeEnabled = false }
         }
     }
 
@@ -356,6 +565,7 @@ class PlaybackSessionTest {
     @Test fun naturalEndRestoresAtTheBeginning() = withSession { controller, catalog ->
         val short = catalog.single { it.title == "Carátula secundaria" }
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            onPlayer(controller) { repeatMode = Player.REPEAT_MODE_OFF }
             select(controller, short)
             command(controller, NowPlayingController.clearCommand)
             awaitPlayer(controller, "fin natural de la última pista") {
@@ -392,9 +602,22 @@ class PlaybackSessionTest {
         assumeTrue("Requires a reboot of the isolated emulator between phases", phase == "write" || phase == "verify")
         val song = catalog.single { it.title == "Tono M4A SONIQ" }
         val position = 21_543L
+        val title = "Aleatorio después de reiniciar"
+        val proof = context.filesDir.resolve("stage-511-reboot-queue")
 
         if (phase == "write") {
-            select(controller, song)
+            val names = listOf("Tono MP3 SONIQ", "Tono FLAC SONIQ", "Tono M4A SONIQ")
+            val ids = names.map { name -> catalog.single { it.title == name }.id }
+            command(controller, NowPlayingController.selectCommand, Bundle().apply {
+                putStringArrayList(NowPlayingController.COLLECTION_IDS, ArrayList(ids))
+                putBoolean(NowPlayingController.COLLECTION_SHUFFLE, true)
+                putString(NowPlayingController.CONTEXT, title)
+            })
+            awaitPlayer(controller, "colección aleatoria antes del reinicio") {
+                shuffleModeEnabled && sessionExtras.getString(NowPlayingController.CONTEXT) == title &&
+                    sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)?.toSet() == ids.toSet()
+            }
+            select(controller, song, keepingQueue = true)
             awaitPlayer(controller, "M4A antes del reinicio") { currentMediaItem?.mediaId == song.id && isPlaying }
             onPlayer(controller) { pause(); seekTo(position) }
             awaitPosition(controller, position)
@@ -402,8 +625,20 @@ class PlaybackSessionTest {
             val saved = withContext(Dispatchers.Main) { preferences.restorePlaybackSelection() }
             assertEquals(song.id, saved.songID)
             assertEquals(position, saved.positionMs)
+            val queue = requireNotNull(saved.queue)
+            assertTrue(queue.shuffled)
+            assertEquals(ids.toSet(), queue.ids.toSet())
+            proof.writeText(queue.ids.joinToString("\n"))
+            println("SHUFFLE-511 antes de reiniciar ${queue.ids} · $position ms")
         } else {
             awaitRestoredPosition(controller, song, position)
+            val sequence = proof.readLines()
+            awaitPlayer(controller, "misma cola y contexto tras reiniciar") {
+                shuffleModeEnabled && sessionExtras.getString(NowPlayingController.CONTEXT) == title &&
+                    sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS) == sequence
+            }
+            println("SHUFFLE-511 después de reiniciar $sequence · $position ms")
+            proof.delete()
         }
     }
 
@@ -574,7 +809,7 @@ class PlaybackSessionTest {
 
     private suspend fun command(controller: MediaController, command: SessionCommand, extras: Bundle = Bundle.EMPTY) {
         val result = onPlayer(controller) { sendCustomCommand(command, extras) }
-        assertEquals(SessionResult.RESULT_SUCCESS, result.get(10, TimeUnit.SECONDS).resultCode)
+        assertEquals(command.customAction, SessionResult.RESULT_SUCCESS, result.get(10, TimeUnit.SECONDS).resultCode)
     }
 
     private suspend fun awaitPosition(controller: MediaController, position: Long) =

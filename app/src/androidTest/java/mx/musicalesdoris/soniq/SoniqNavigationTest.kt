@@ -25,6 +25,7 @@ import mx.musicalesdoris.soniq.player.AudioPlayerService
 import mx.musicalesdoris.soniq.player.NowPlayingController
 import mx.musicalesdoris.soniq.platform.AppContainer
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -114,8 +115,9 @@ class SoniqNavigationTest {
                         val queue = extras.getStringArrayList(NowPlayingController.QUEUE_IDS)
                         val shuffle = controller.shuffleModeEnabled
                         actual = "$contextTitle · ${queue?.take(6)} (${queue?.size} IDs) · pista $selected · aleatorio $shuffle"
-                        contextTitle == title && queue == ids && shuffle == shuffled &&
-                            (if (current != null) selected == current else selected in ids)
+                        val correctOrder = if (shuffled) queue?.size == ids.size && queue.toSet() == ids.toSet() else queue == ids
+                        contextTitle == title && correctOrder && shuffle == shuffled &&
+                            (if (current != null) selected == current else selected == queue?.firstOrNull())
                     }) delay(40)
                 true
             }
@@ -155,6 +157,41 @@ class SoniqNavigationTest {
             }
         } finally {
             withContext(Dispatchers.Main) { MediaController.releaseFuture(future) }
+        }
+    }
+
+    @Test fun mainHeaderKeepsItsBoundsAcrossSectionsAndLongPlaylistDetail() = runBlocking<Unit> {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
+        val library = AppContainer.from(instrumentation.targetContext).library
+        val title = "Lista con un título largo para la cabecera de SONIQ Android"
+        val playlist = requireNotNull(library.createPlaylist(title, "", null))
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                await("Colección completa")
+                val expected = Rect().also(await("Configuración")::getBoundsInScreen)
+                fun verify(label: String) {
+                    val bounds = Rect().also(await(label)::getBoundsInScreen)
+                    assertEquals("Geometría de cabecera en $label", expected, bounds)
+                    println("HEADER-511 $label $bounds")
+                }
+                for ((tab, heading) in listOf(
+                    "Favoritos" to "Tus canciones", "Listas" to "Tus listas",
+                    "Álbumes" to "Tus álbumes", "Artistas" to "Tus artistas",
+                    "Géneros" to "Tus géneros", "Carpetas" to "Tus carpetas"
+                )) {
+                    openTab(tab, heading)
+                    verify("Configuración")
+                    if (tab == "Listas") {
+                        clickInScrollableCollection(title)
+                        verify("Opciones de la lista")
+                        click("Listas")
+                        await(heading)
+                        verify("Configuración")
+                    }
+                }
+            }
+        } finally {
+            library.deletePlaylist(playlist)
         }
     }
 

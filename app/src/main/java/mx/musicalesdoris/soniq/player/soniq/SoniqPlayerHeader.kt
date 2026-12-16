@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -26,6 +25,8 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -97,16 +98,27 @@ internal fun SoniqChromeButtonStyle(
     border: Color = Color(0xFFA1B8CF), pressedAlpha: Float = if (elevation > 0.dp) 0.70f else 0.72f,
     onClick: () -> Unit
 ) {
+    val interaction = if (enabled) {
+        Modifier.soniqClickable(role = Role.Button, shape = CircleShape, pressedAlpha = pressedAlpha, onClick = onClick)
+    } else {
+        Modifier.semantics {
+            role = Role.Button
+            disabled()
+        }
+    }
+    val opacity = if (enabled) 1f else 0.55f
     Box(
-        Modifier.size(maxOf(diameter, 48.dp)).alpha(if (enabled) 1f else 0.5f)
-            .soniqClickable(enabled = enabled, role = Role.Button, shape = CircleShape,
-                pressedAlpha = pressedAlpha, onClick = onClick)
+        Modifier.size(maxOf(diameter, 48.dp)).then(interaction)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(diameter).shadow(elevation, CircleShape).background(Brush.verticalGradient(colors), CircleShape)
-            .border(1.dp, border, CircleShape), contentAlignment = Alignment.Center) {
-            SoniqIcon(symbol, ink, edge)
+        Box(
+            Modifier.size(diameter).shadow(if (enabled) elevation else 0.dp, CircleShape)
+                .background(Brush.verticalGradient(colors.map { it.copy(alpha = it.alpha * opacity) }), CircleShape)
+                .border(1.dp, border.copy(alpha = border.alpha * opacity), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            SoniqIcon(symbol, ink.copy(alpha = ink.alpha * opacity), edge)
         }
     }
 }

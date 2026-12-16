@@ -15,11 +15,12 @@ internal class SafGrants(
     val mutations = Mutex()
 
     // Call after committing while holding the same mutex used to acquire and change references.
-    suspend fun releaseOrphan(uri: String) {
+    suspend fun releaseOrphan(uri: String?) {
+        if (uri == null) return
         if (catalog.usesReadGrant(uri) || trees.currentRoot()?.uri == uri) return
         val grant = Uri.parse(uri)
         try {
-            if (documents.hasReadAccess(grant)) documents.releaseReadAccess(grant)
+            if (documents.hasPersistedAccess(grant)) documents.releaseReadAccess(grant)
         } catch (error: SecurityException) {
             Log.w("SafGrants", "Unable to release an unused read grant", error)
         }

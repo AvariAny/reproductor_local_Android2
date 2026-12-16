@@ -1,7 +1,7 @@
 
 # Plan definitivo de finalización · SONIQ Android2
 
-Plan resultante de la auditoría 4.1 del 15 de diciembre de 2026. La autorización vigente abarca 5.1. La etapa 5.2 requiere autorización explícita. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
+Plan resultante de la auditoría 4.1 del 15 de diciembre de 2026. El alcance vigente abarca la corrección 5.1.1. La etapa 5.2 requiere autorización explícita. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
 
 ## Alcance aprobado
 
@@ -17,11 +17,11 @@ Las etiquetas provienen del checklist de 14 etapas que compartiste en «Auditar 
 |---|---|---|---|
 | 0 · Auditoría del proyecto iOS | Completada | 0 y revisión 4.1 | Auditoría iOS original e inventario exhaustivo actualizado. |
 | 1 · Fundación del proyecto Android | Completada | 1 | Kotlin, Compose, Gradle Wrapper, Git, MVVM y proyecto instalable en AVD. |
-| 2 · Modelos y persistencia | Completada | 1, 2, 3.2 y 4 | Song, resúmenes, listas, Room v5, preferencias. Migraciones y pruebas de persistencia. Los futuros datos de perfil y raíz se contabilizan en sus funciones. |
-| 3 · Importación y metadatos | Parcial | 1, 2 y cierre previsto en 5 | Archivos, etiquetas, recuperación verificada y carpeta con reescaneo y exclusiones implementados. Consultar evidencia y validaciones restantes por proveedor. IM-01–05. |
-| 4 · Motor de reproducción | Completada | 3, 3.1, 3.2 y 4 | Servicio único, MediaSession, cola, avance, foco, checkpoint, edición y contexto. La aceptación física y el fallo del fixture M4A se siguen en RP-01/RP-03 y QA-01. |
+| 2 · Modelos y persistencia | Completada | 1, 2, 3.2 y 4 | Song, resúmenes, listas, Room v6, preferencias. Migraciones y pruebas de persistencia. Los futuros datos de perfil y raíz se contabilizan en sus funciones. |
+| 3 · Importación y metadatos | Parcial | 1, 2 y cierre previsto en 5 | Archivos, etiquetas, recuperación, carpeta con reescaneo y descubrimiento MediaStore integrado con SAF. Consultar evidencia y validaciones restantes por proveedor. IM-01–05. |
+| 4 · Motor de reproducción | Completada | 3, 3.1, 3.2 y 4 | Servicio único, MediaSession, cola, avance, foco, checkpoint, edición y contexto. La corrección 5.1.1 incorpora una secuencia aleatoria editable y restaurable. Las pruebas y la aceptación física se registran en RP-01/RP-02/RP-03 y QA-01. |
 | 5 · Sistema de temas | Parcial | Base en 1–3, cerrar en 5 | PlayerTheme y ThemeStore solo activan SONIQ. Falta selector y contrato mínimo para demos. TH-01. |
-| 6 · Estructura principal | Completada | 1 y 4 | Biblioteca con cabecera, siete pestañas, detalle, pila guardable y mini. Robustez de la prueba y fidelidad fina en NV-01 y VS-01. |
+| 6 · Estructura principal | Completada | 1, 4 y 5.1.1 | Biblioteca con cabecera de geometría compartida, siete pestañas, detalle, pila guardable y mini. Robustez de la prueba y fidelidad fina en NV-01 y VS-01. |
 | 7 · Canciones y favoritos | Parcial | 2 y 4 | Búsqueda y favoritos reales. Favoritos admite orden reversible y Canciones conserva orden de catálogo. Confirmar si un selector de orden adicional para Canciones es requisito del checklist o se mantiene el comportamiento Swift. Validar nombres largos y contexto. |
 | 8 · Álbumes y artistas | Completada | 4 | Agrupación, portadas, detalles y reproducción contextual. El detalle de artista incluye pistas por decisión aprobada. |
 | 9 · Listas, géneros y carpetas | Parcial | 4 y cierre previsto en 5 | CRUD y relaciones presentes. La agrupación de carpeta conserva el padre observado. Géneros y Carpetas comparten el orden visible con las acciones de reproducción. IM-01 y NV-02. |
@@ -29,6 +29,10 @@ Las etiquetas provienen del checklist de 14 etapas que compartiste en «Auditar 
 | 11 · Perfil y configuración | Parcial | Ajustes básicos en 4, restante en 5 | Menú ofrece importar archivos y carpetas, reescanear, desvincular, refrescar y abrir el reproductor. Falta perfil, edición, portada/avatar, selector, datos de biblioteca y hoja de ecualizador. PR-01/02, TH-01. |
 | 12 · Temas Neon y Aurora | Alcance reducido | 5, solo demostraciones | Dos muestras puramente visuales y accesibles desde el selector. Las variantes completas quedan excluidas. TH-01. |
 | 13 · Auditoría final | Parcial | Auditoría 4.1, candidata en 6 | Diagnóstico y métricas disponibles. Restan correcciones, auditoría física, API mínima, rendimiento, accesibilidad y dictamen de distribución. |
+
+## Corrección 5.1.1
+
+La corrección se vincula con las etapas originales 3, 4, 6, 9 y 10 del checklist de 14 etapas. Incluye importación automática por MediaStore (IM-06), cola aleatoria (RP-02), cabecera compartida (VS-01) y Siguiente deshabilitado (QA-02). La validación se registra por dispositivo y por criterio. [Informe de la corrección](STAGE_5_1_1_REPORT.md) · [Pendientes](PENDING_TASKS.md).
 
 ## Secuencia tras autorización
 

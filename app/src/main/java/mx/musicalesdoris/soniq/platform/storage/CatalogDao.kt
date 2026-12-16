@@ -15,6 +15,9 @@ interface CatalogDao {
     @Query("SELECT * FROM songs ORDER BY importedAt, rowid")
     suspend fun snapshot(): List<SongEntity>
 
+    @Query("SELECT * FROM songs WHERE documentUri LIKE 'content://media/%'")
+    suspend fun mediaBacked(): List<SongEntity>
+
     @Query("SELECT * FROM songs WHERE id = :id LIMIT 1")
     suspend fun findByID(id: String): SongEntity?
 

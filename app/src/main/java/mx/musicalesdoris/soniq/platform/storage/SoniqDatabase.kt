@@ -7,15 +7,28 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [SongEntity::class, PlaylistEntity::class, PlaylistSongEntity::class,
-        SafRoot::class, SafTreeEntry::class],
-    version = 5
+        SafRoot::class, SafTreeEntry::class, MediaCatalogEntry::class],
+    version = 6
 )
 abstract class SoniqDatabase : RoomDatabase() {
     abstract fun catalogDao(): CatalogDao
     abstract fun playlistDao(): PlaylistDao
     internal abstract fun safTreeDao(): SafTreeDao
+    internal abstract fun mediaCatalogDao(): MediaCatalogDao
 
     companion object {
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS media_entries (uri TEXT NOT NULL PRIMARY KEY, volume TEXT NOT NULL," +
+                        " version TEXT NOT NULL, stamp TEXT NOT NULL, songID TEXT, device INTEGER, inode INTEGER," +
+                        " digest TEXT, present INTEGER NOT NULL, excluded INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_media_entries_songID ON media_entries(songID)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_media_entries_volume ON media_entries(volume)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_media_entries_device_inode ON media_entries(device, inode)")
+            }
+        }
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE songs ADD COLUMN readGrantUri TEXT")

@@ -38,7 +38,7 @@ data class SongEntity(
     val favoritedAt: Long? = null,
     val readGrantUri: String? = null
 ) {
-    val effectiveGrant: String get() = readGrantUri ?: documentUri
+    val effectiveGrant: String? get() = readGrantUri ?: documentUri.takeUnless { Uri.parse(it).authority == "media" }
 
     fun toSong() = Song(
         id, Uri.parse(documentUri), fileName, title, MetadataSource.valueOf(titleSource),

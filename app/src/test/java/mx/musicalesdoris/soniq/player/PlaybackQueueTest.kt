@@ -1,10 +1,7 @@
 package mx.musicalesdoris.soniq.player
 
 import kotlin.random.Random
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackQueueTest {
@@ -21,17 +18,15 @@ class PlaybackQueueTest {
         assertNull(queue("a").previousSong(2_900))
     }
 
-    @Test fun sequentialEndDoesNotWrapAndRepeatWinsOverShuffle() {
+    @Test fun sequentialEndDoesNotWrapAndRepeatOneKeepsManualNextDisabled() {
         val playback = queue("d")
+        playback.setShuffle(true)
         assertFalse(playback.canAdvance)
         assertNull(playback.nextSong())
         assertNull(playback.songAfterEnd())
-
-        playback.shufflesSongs = true
-        repeat(30) { assertTrue(playback.nextSong() in setOf("a", "b", "c")) }
         playback.repeatsSong = true
         assertEquals("d", playback.songAfterEnd())
-        assertTrue(playback.nextSong() in setOf("a", "b", "c"))
+        assertFalse(playback.canAdvance)
     }
 
     @Test fun movingAndClearingPreserveTheCurrentSongAndPrefix() {
@@ -43,34 +38,35 @@ class PlaybackQueueTest {
         assertEquals("d", playback.nextSong())
 
         assertTrue(playback.select("d", preservingQueue = true))
-        playback.shufflesSongs = true
+        playback.setShuffle(true)
         playback.repeatsSong = true
         playback.clearUpcomingQueue()
         assertEquals(listOf("a", "b", "d"), playback.ids)
         assertTrue(playback.upcoming.isEmpty())
         assertEquals("d", playback.songAfterEnd())
-        assertTrue(playback.nextSong() in setOf("a", "b"))
-        playback.shufflesSongs = false
         assertNull(playback.nextSong())
-
+        playback.setShuffle(false)
+        assertNull(playback.nextSong())
         assertTrue(playback.select("c", preservingQueue = false))
         assertEquals(listOf("a", "b", "c", "d"), playback.ids)
     }
 
-    @Test fun availabilityChangesSkipMissingFutureButKeepLoadedSongAndOrder() {
+    @Test fun availabilitySkipsMissingItemsAndReconcilesWithoutAppendingNewSongs() {
         val playback = queue()
-        playback.updateCatalog(listOf("a", "d"))
+        playback.updateCatalog(listOf("a", "d", "new"))
         assertEquals("b", playback.selectedSongID)
         assertEquals(listOf("a", "b", "d"), playback.ids)
         assertEquals("d", playback.nextSong())
         assertFalse(playback.select("c", preservingQueue = false))
         assertTrue(playback.select("d", preservingQueue = true))
         assertEquals(listOf("a", "d"), playback.ids)
+        playback.updateCatalog(listOf("a", "b", "c", "d", "new"))
+        assertEquals(listOf("a", "b", "c", "d"), playback.ids)
+        assertEquals("c", playback.previousSong(0))
     }
 
     @Test fun collectionStartsAtRequestedTrackAndKeepsItsSnapshot() {
-        val queue = PlaybackQueue()
-        queue.updateCatalog(listOf("a", "b", "c", "d"))
+        val queue = queue()
         val members = mutableListOf("c", "missing", "b", "c", "a")
         val target = requireNotNull(queue.beginCollection(members, "b", false))
         assertEquals("b", target)
@@ -84,14 +80,49 @@ class PlaybackQueueTest {
         assertEquals(listOf("c", "b", "a"), queue.ids)
     }
 
-    @Test fun shufflingCollectionUsesMembersAndRegularSelectionRestoresLibrary() {
-        val queue = PlaybackQueue()
-        queue.updateCatalog(listOf("outside", "b", "c"))
-        val target = requireNotNull(queue.beginCollection(listOf("c", "b"), null, true))
-        assertTrue(queue.select(target, preservingQueue = true))
-        assertTrue(queue.shufflesSongs)
-        assertTrue(queue.nextSong() in listOf("b", "c") - target)
-        assertTrue(queue.select("outside", preservingQueue = false))
-        assertEquals(listOf("outside", "b", "c"), queue.ids)
+    @Test fun everyCollectionShufflePlaysItsVisiblePermutationWithoutRepeats() {
+        val queue = queue()
+        assertNull(queue.beginCollection(emptyList(), null, true))
+        assertEquals("a", queue.beginCollection(listOf("a", "a", "missing"), null, true))
+        assertTrue(queue.select("a", true))
+        assertNull(queue.nextSong())
+        for (count in 2..4) {
+            val members = listOf("a", "b", "c", "d").take(count)
+            var previous = emptyList<String>()
+            repeat(10) {
+                val start = queue.beginCollection(members, null, true, "Álbum")
+                val visible = queue.ids
+                assertEquals(visible.first(), start)
+                assertEquals(members.toSet(), visible.toSet())
+                assertEquals(count, visible.size)
+                assertNotEquals(previous, visible)
+                for ((i, id) in visible.withIndex()) {
+                    assertTrue(queue.select(id, true))
+                    assertEquals(visible.getOrNull(i + 1), queue.nextSong())
+                    assertEquals(visible.getOrNull(i - 1), queue.previousSong(3_000))
+                }
+                previous = visible
+            }
+        }
+    }
+
+    @Test fun shuffleTogglePreservesHistoryAndManualEditsAcrossRestoration() {
+        val queue = PlaybackQueue(Random(3)).apply {
+            updateCatalog(listOf("a", "b", "c", "d", "e"))
+            assertTrue(select("b", false))
+        }
+        queue.setShuffle(true)
+        assertEquals(listOf("a", "b"), queue.ids.take(2))
+        assertTrue(queue.moveUpcoming("e", "c", after = false))
+        val shuffled = queue.ids
+        val restored = PlaybackQueue().apply {
+            updateCatalog(listOf("a", "b", "c", "d", "e", "new"))
+            assertTrue(restore("b", queue.snapshot()))
+        }
+        assertEquals(shuffled, restored.ids)
+        assertTrue(restored.shufflesSongs)
+        restored.setShuffle(false)
+        assertEquals(listOf("a", "b", "e", "c", "d"), restored.ids)
+        assertEquals("e", restored.nextSong())
     }
 }

@@ -14,6 +14,7 @@ import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
 import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 import mx.musicalesdoris.soniq.platform.documents.SafGrants
 import mx.musicalesdoris.soniq.platform.storage.SafTreeEntry
+import mx.musicalesdoris.soniq.platform.storage.MediaCatalogEntry
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 import mx.musicalesdoris.soniq.platform.storage.PlaylistEntity
 import mx.musicalesdoris.soniq.platform.storage.PlaylistRecord
@@ -21,7 +22,7 @@ import mx.musicalesdoris.soniq.platform.storage.SongEntity
 
 class SongLibrary internal constructor(
     private val database: SoniqDatabase,
-    documents: AudioDocumentAccess,
+    private val documents: AudioDocumentAccess,
     metadata: AudioMetadataAccess,
     private val artwork: ArtworkFiles
 ) {
@@ -95,11 +96,18 @@ class SongLibrary internal constructor(
 
     suspend fun delete(song: Song): Boolean = changeFiles {
         val previous = catalog.findByID(song.id) ?: return@changeFiles false
+        val fileIdentity = documents.fileIdentity(Uri.parse(previous.documentUri))
         val removed = database.withTransaction {
             if (!collections.deleteSong(song.id, System.currentTimeMillis())) return@withTransaction false
             val trees = database.safTreeDao()
             trees.excludeAliasesOf(song.id)
             trees.saveEntry(SafTreeEntry(previous.documentKey, excluded = true))
+            val media = database.mediaCatalogDao()
+            media.excludeSong(song.id)
+            if (fileIdentity != null && previous.contentSha256 != null) {
+                media.store(MediaCatalogEntry("excluded:${previous.documentKey}", "", "", "", null,
+                    fileIdentity.device, fileIdentity.inode, previous.contentSha256, present = false, excluded = true))
+            }
             true
         }
         if (!removed) return@changeFiles false

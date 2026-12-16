@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.platform.ui.LibraryIconButton
+import mx.musicalesdoris.soniq.platform.ui.soniqHeaderIconEdge
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
@@ -18,12 +19,21 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 internal fun SoniqSettingsMenu(
     theme: PlayerTheme, canImport: Boolean, canRefresh: Boolean,
     onImport: () -> Unit, onRefresh: () -> Unit, onPlayer: () -> Unit,
-    folderLabel: String?, onFolder: () -> Unit, onRescan: () -> Unit, onDetach: () -> Unit
+    folderLabel: String?, onFolder: () -> Unit, onRescan: () -> Unit, onDetach: () -> Unit,
+    onShuffle: (() -> Unit)? = null, onAllowDeviceMusic: (() -> Unit)? = null
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        LibraryIconButton(SoniqSymbol.Settings, "Configuración", theme, edge = 47.dp, chrome = true) { expanded = true }
+        LibraryIconButton(SoniqSymbol.Settings, "Configuración", theme, edge = soniqHeaderIconEdge, chrome = true) { expanded = true }
         DropdownMenu(expanded, { expanded = false }, containerColor = Color(0xFFF5FAFF), shape = RoundedCornerShape(15.dp)) {
+            if (onShuffle != null) DropdownMenuItem({ Text("Aleatorio") }, onClick = {
+                expanded = false
+                onShuffle()
+            })
+            if (onAllowDeviceMusic != null) DropdownMenuItem({ Text(stringResource(R.string.device_music_title)) }, onClick = {
+                expanded = false
+                onAllowDeviceMusic()
+            })
             DropdownMenuItem({ Text(stringResource(R.string.import_audio)) }, enabled = canImport, onClick = {
                 expanded = false
                 onImport()

@@ -1,6 +1,6 @@
 # Instrucciones para trabajar en SONIQ Android
 
-- El alcance autorizado termina en la etapa 5.1. Trabaja solo en `reproductor_local_Android2`, rama `develop`. Espera autorización explícita antes de la etapa 5.2. `Reproductor_Local_iOS` permanece como referencia de solo lectura.
+- El alcance autorizado termina en la corrección 5.1.1. Trabaja solo en `reproductor_local_Android2`, rama `develop`. Espera autorización explícita antes de la etapa 5.2. `Reproductor_Local_iOS` permanece como referencia de solo lectura.
 - La arquitectura espejo es un requisito permanente. Para cada Swift aplicable conserva un Kotlin independiente con el mismo nombre base y sufijo. Reproduce la jerarquía relativa con paquetes en minúsculas, bajo `library/`, `player/` y `themes/`. `ContentView.kt` queda en el paquete raíz y `MainActivity.kt` es la excepción nativa aprobada para `MyApp.swift`.
 - Antes de implementar o modificar un componente, consulta su fila en [IOS_ANDROID_PARITY.md](IOS_ANDROID_PARITY.md), abre el Swift equivalente y revisa sus llamadas y comportamiento. Conserva clases, funciones y propiedades equivalentes cuando la API y las convenciones de Kotlin lo permitan.
 - Antes de implementar un componente visual, revisa el Swift completo y las capturas que correspondan en [las referencias iOS](design-reference/ios/soniq/). Usa Swift como fuente de dimensiones, colores, composición y comportamiento. Usa las capturas para comprobar la salida Android. Registra las referencias ausentes o discrepancias. Excluye las capturas del APK.

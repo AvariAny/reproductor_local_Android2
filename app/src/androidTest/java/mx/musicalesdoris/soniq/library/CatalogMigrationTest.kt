@@ -36,7 +36,7 @@ class CatalogMigrationTest {
                 db.version = 1
             }
             val migrated = Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5).build()
+                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6).build()
             try {
                 val item = migrated.catalogDao().snapshot().single()
                 assertEquals("legacy", item.id)
@@ -52,11 +52,11 @@ class CatalogMigrationTest {
         Unit
     }
 
-    @Test fun migratesVersionsTwoThroughFourWithMetadataGrantsAndRelationships() = runBlocking {
+    @Test fun migratesVersionsTwoThroughFiveWithMetadataGrantsAndRelationships() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val tableKey = "$"+ "{TABLE_NAME}"
-        for (version in 2..4) {
+        for (version in 2..5) {
             val name = "s4-migration-$version-${UUID.randomUUID()}.db"
             val path = context.getDatabasePath(name)
             path.parentFile?.mkdirs()
@@ -90,15 +90,20 @@ class CatalogMigrationTest {
                         "'song.flac', 'Canción', 'EMBEDDED', 'Dúo', 'EMBEDDED', 1999, 12000, 11, " +
                         "'Un álbum', 'Fusión', 2, 'documents/primary:Music', 'Music', 'cover.jpg', 0, 1)")
                     if (version >= 3) db.execSQL("UPDATE songs SET contentSha256 = 'legacy-checksum'")
-                    if (version == 4) {
+                    if (version >= 4) {
                         db.execSQL("UPDATE songs SET favoritedAt = 123")
                         db.execSQL("INSERT INTO playlists VALUES ('list', 'Lista', '', NULL, 1, 1)")
                         db.execSQL("INSERT INTO playlist_songs VALUES ('list', 'stable-uuid', 0)")
                     }
+                    if (version == 5) {
+                        db.execSQL("UPDATE songs SET readGrantUri = 'content://documents/legacy'")
+                        db.execSQL("INSERT INTO saf_root VALUES ('content://documents/tree/folder', 'Original', 0)")
+                        db.execSQL("INSERT INTO saf_tree_entries VALUES ('old/excluded', NULL, NULL, NULL, NULL, 1)")
+                    }
                     db.version = version
                 }
                 Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5)
+                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6)
                     .build().useDatabase { db ->
                         val item = db.catalogDao().snapshot().single()
                         assertEquals("stable-uuid", item.id)
@@ -112,10 +117,12 @@ class CatalogMigrationTest {
                         assertEquals("cover.jpg", item.artworkFileName)
                         assertEquals(if (version >= 3) "legacy-checksum" else null, item.contentSha256)
                         assertFalse(item.isAvailable)
-                        assertEquals(if (version == 4) 123L else null, item.favoritedAt)
+                        assertEquals(if (version >= 4) 123L else null, item.favoritedAt)
                         assertEquals("content://documents/legacy", item.readGrantUri)
-                        assertNull(db.safTreeDao().currentRoot())
-                        if (version == 4) {
+                        assertEquals(if (version == 5) "Original" else null, db.safTreeDao().currentRoot()?.label)
+                        if (version == 5) assertTrue(requireNotNull(db.safTreeDao().findEntry("old/excluded")).excluded)
+                        assertTrue(db.mediaCatalogDao().entries("external_primary").isEmpty())
+                        if (version >= 4) {
                             db.openHelper.readableDatabase.query("SELECT songID FROM playlist_songs").use {
                                 assertTrue(it.moveToFirst())
                                 assertEquals("stable-uuid", it.getString(0))

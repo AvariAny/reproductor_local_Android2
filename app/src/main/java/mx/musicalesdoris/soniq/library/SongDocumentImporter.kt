@@ -17,6 +17,7 @@ import mx.musicalesdoris.soniq.platform.documents.SafGrants
 import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
 import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 import mx.musicalesdoris.soniq.platform.storage.SafTreeEntry
+import mx.musicalesdoris.soniq.platform.storage.MediaCatalogEntry
 import mx.musicalesdoris.soniq.platform.storage.SongEntity
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 
@@ -30,6 +31,7 @@ internal class SongDocumentImporter(
 ) {
     private val catalog = database.catalogDao()
     private val trees = database.safTreeDao()
+    private val media = database.mediaCatalogDao()
 
     private sealed interface Result {
         val id: String
@@ -57,22 +59,32 @@ internal class SongDocumentImporter(
     }
 
     suspend fun refreshCatalog(forceMetadata: Boolean): Int = withContext(Dispatchers.IO) {
-        grants.mutations.withLock {
-            var failures = 0
-            for (current in catalog.snapshot()) {
-                currentCoroutineContext().ensureActive()
+        var failures = 0
+        for (row in catalog.snapshot()) {
+            currentCoroutineContext().ensureActive()
+            if (!forceMetadata && Uri.parse(row.documentUri).authority == "media") continue
+            grants.mutations.withLock {
+                val current = catalog.findByID(row.id) ?: return@withLock
                 val uri = Uri.parse(current.documentUri)
+                if (!forceMetadata && uri.authority == "media") return@withLock
                 val available = documents.canOpen(uri)
+                val fallback = if (available) null else media.bySong(current.id).firstOrNull {
+                    documents.canOpen(Uri.parse(it.uri))
+                }
+                if (fallback != null) {
+                    catalog.update(current.copy(documentUri = fallback.uri, isAvailable = true))
+                    return@withLock
+                }
                 catalog.updateAvailability(current.id, available)
-                if (!available || current.metadataScanned && !forceMetadata) continue
+                if (!available || current.metadataScanned && !forceMetadata) return@withLock
                 if (attemptDocument {
                         val info = documents.describe(uri) ?: throw IOException("Missing display name")
                         refreshSong(current, uri, info)
                         true
                     } == null) failures++
             }
-            failures
         }
+        failures
     }
 
     suspend fun importFromTree(
@@ -83,8 +95,11 @@ internal class SongDocumentImporter(
         val recorded = trees.findEntry(key)
         if (recorded?.excluded == true) return@withLock TreeResult.EXCLUDED
         val existing = catalog.findDocument(key)
+        if (existing == null && attemptDocument { excludedMediaAliases(uri).isNotEmpty() } == true) {
+            return@withLock TreeResult.EXCLUDED
+        }
         val result = attemptDocument {
-            if (existing != null && documents.canOpen(Uri.parse(existing.documentUri))) {
+            if (existing != null && Uri.parse(existing.documentUri).authority != "media" && documents.canOpen(Uri.parse(existing.documentUri))) {
                 val unchanged = modifiedAt != null && recorded != null && recorded.modifiedAt == modifiedAt &&
                     recorded.fileName == info.fileName && recorded.sizeBytes == info.sizeBytes &&
                     recorded.songID == existing.id && existing.metadataScanned
@@ -112,15 +127,17 @@ internal class SongDocumentImporter(
     ): Result {
         val key = documents.key(uri)
         val byDocument = catalog.findDocument(key)
-        val existing = if (recoveryID == null) byDocument else {
+        val target = if (recoveryID == null) byDocument else {
             if (byDocument != null && byDocument.id != recoveryID) {
                 throw IOException("Document already belongs to another record")
             }
             catalog.findByID(recoveryID) ?: throw IOException("Missing recovery target")
         }
-        if (recoveryID == null && existing != null && documents.canOpen(Uri.parse(existing.documentUri))) {
-            catalog.updateAvailability(existing.id, true)
-            return Result.Existing(existing.id)
+        if (recoveryID == null && target != null && Uri.parse(target.documentUri).authority != "media" &&
+            documents.canOpen(Uri.parse(target.documentUri))
+        ) {
+            catalog.updateAvailability(target.id, true)
+            return Result.Existing(target.id)
         }
 
         val grant = documents.grantUri(uri).toString()
@@ -131,9 +148,13 @@ internal class SongDocumentImporter(
         var saved = false
         try {
             val info = knownInfo ?: documents.describe(uri) ?: throw IOException("Missing display name")
-            if (existing == null) knownAlias(uri, info)?.let { return Result.Existing(it.id) }
+            val existing = target ?: knownAlias(uri, info)
+            val linkedByFile = target == null && existing != null
+            if (linkedByFile && Uri.parse(requireNotNull(existing).documentUri).authority != "media") {
+                return Result.Existing(existing.id)
+            }
             val fingerprint = documents.fingerprint(uri) ?: throw IOException("Empty or unreadable document")
-            if (existing != null && existing.documentKey != key) {
+            if (existing != null && existing.documentKey != key && !linkedByFile) {
                 val priorUri = Uri.parse(existing.documentUri)
                 val knownChecksum = existing.contentSha256 ?: if (documents.hasReadAccess(priorUri)) {
                     documents.fingerprint(priorUri)?.sha256
@@ -141,10 +162,13 @@ internal class SongDocumentImporter(
                 if (fingerprint.sha256 != knownChecksum) throw IOException("Document content could not be verified")
             }
 
-            val entry = readSong(existing, uri, key, info, fingerprint)
+            val entry = readSong(existing, uri, key, info, fingerprint).copy(
+                readGrantUri = grant.takeIf { documents.hasPersistedAccess(uri) }
+            )
+            val explicitExclusions = if (knownInfo == null) excludedMediaAliases(uri, fingerprint) else emptyList()
             return withContext(NonCancellable) {
                 if (existing != null) {
-                    update(existing, entry)
+                    update(existing, entry, explicitExclusions)
                     saved = true
                     if (existing.effectiveGrant != grant) grants.releaseOrphan(existing.effectiveGrant)
                     Result.Existing(entry.id, recovered = true)
@@ -156,6 +180,7 @@ internal class SongDocumentImporter(
                             if (knownInfo == null && trees.findEntry(key)?.excluded == true) {
                                 trees.saveEntry(SafTreeEntry(key, songID = entry.id))
                             }
+                            for (alias in explicitExclusions) media.store(alias.copy(songID = entry.id, excluded = false))
                         }
                         saved = true
                         Result.Added(entry.toSong())
@@ -169,7 +194,17 @@ internal class SongDocumentImporter(
         }
     }
 
-    private fun readSong(
+    internal suspend fun excludedMediaAliases(
+        uri: Uri, verified: AudioDocumentAccess.Fingerprint? = null
+    ): List<MediaCatalogEntry> {
+        val identity = documents.fileIdentity(uri) ?: return emptyList()
+        val excluded = media.byFile(identity.device, identity.inode).filter { it.excluded && it.digest != null }
+        if (excluded.isEmpty()) return emptyList()
+        val hash = (verified ?: documents.fingerprint(uri))?.sha256 ?: return emptyList()
+        return excluded.filter { it.digest == hash }
+    }
+
+    internal fun readSong(
         existing: SongEntity?,
         uri: Uri,
         key: String,
@@ -210,16 +245,21 @@ internal class SongDocumentImporter(
             artworkFileName = flacArtwork ?: commonArtwork?.let { artwork.store(id, it) },
             metadataScanned = true,
             contentSha256 = fingerprint.sha256,
-            readGrantUri = documents.grantUri(uri).toString(),
+            readGrantUri = if (uri.authority == "media") existing?.readGrantUri else documents.grantUri(uri).toString(),
             favoritedAt = existing?.favoritedAt
         )
     }
 
-    private suspend fun update(previous: SongEntity, entry: SongEntity) = withContext(NonCancellable) {
-        if (previous == entry) return@withContext
+    private suspend fun update(
+        previous: SongEntity, entry: SongEntity, aliases: List<MediaCatalogEntry> = emptyList()
+    ) = withContext(NonCancellable) {
+        if (previous == entry && aliases.isEmpty()) return@withContext
         val artworkChanged = previous.artworkFileName != entry.artworkFileName
         try {
-            check(catalog.update(entry) == 1) { "Catalog row disappeared" }
+            database.withTransaction {
+                check(catalog.update(entry) == 1) { "Catalog row disappeared" }
+                for (alias in aliases) media.store(alias.copy(songID = entry.id, excluded = false))
+            }
         } catch (error: Exception) {
             if (artworkChanged) artwork.discard(entry.artworkFileName)
             throw error
@@ -228,11 +268,13 @@ internal class SongDocumentImporter(
     }
 
 
-    private suspend fun knownAlias(uri: Uri, document: AudioDocumentAccess.Document): SongEntity? {
-        val candidates = catalog.findAliasCandidates(document.fileName)
-        if (candidates.isEmpty()) return null
+    internal suspend fun knownAlias(uri: Uri, document: AudioDocumentAccess.Document): SongEntity? {
+        val sameName = catalog.findAliasCandidates(document.fileName)
         val identity = documents.fileIdentity(uri) ?: return null
-        return candidates.firstOrNull { candidate ->
+        val indexed = media.byFile(identity.device, identity.inode).mapNotNull { alias ->
+            alias.songID?.let { catalog.findByID(it) }
+        }
+        return (sameName + indexed).distinctBy(SongEntity::id).firstOrNull { candidate ->
             val candidateUri = Uri.parse(candidate.documentUri)
             documents.hasReadAccess(candidateUri) && documents.fileIdentity(candidateUri) == identity
         }
