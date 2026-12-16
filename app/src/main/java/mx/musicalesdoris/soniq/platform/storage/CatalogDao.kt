@@ -21,8 +21,11 @@ interface CatalogDao {
     @Query("SELECT * FROM songs WHERE documentKey = :documentKey LIMIT 1")
     suspend fun findDocument(documentKey: String): SongEntity?
 
-    @Query("SELECT * FROM songs WHERE fileName = :fileName AND sizeBytes IS :sizeBytes")
-    suspend fun findAliasCandidates(fileName: String, sizeBytes: Long?): List<SongEntity>
+    @Query("SELECT * FROM songs WHERE fileName = :fileName")
+    suspend fun findAliasCandidates(fileName: String): List<SongEntity>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM songs WHERE readGrantUri = :uri OR (readGrantUri IS NULL AND documentUri = :uri))")
+    suspend fun usesReadGrant(uri: String): Boolean
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(song: SongEntity): Long

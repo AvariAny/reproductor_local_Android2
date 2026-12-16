@@ -61,6 +61,10 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
     val playback by player.playback.collectAsStateWithLifecycle()
     val importing by library.importing.collectAsStateWithLifecycle()
     val notice by library.notice.collectAsStateWithLifecycle()
+    val folderRoot by library.folderRoot.collectAsStateWithLifecycle()
+    val folderScan by library.folderScan.collectAsStateWithLifecycle()
+    val openFolderPicker = rememberFolderPicker(library)
+    val canImport = !importing && folderScan?.running != true
     val songsTitle = stringResource(R.string.songs)
     val importingLabel = stringResource(R.string.importing)
     val refreshLabel = stringResource(R.string.refresh_metadata)
@@ -107,11 +111,16 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
     val folder = if (detailKind == LibrarySection.FOLDERS) catalog.folders.firstOrNull { it.source.key == detailID } else null
     val playlist = if (detailKind == LibrarySection.PLAYLISTS) catalog.playlists.firstOrNull { it.playlist.id == detailID } else null
     var albumDescending by rememberSaveable(route) { mutableStateOf(false) }
-    val detailSongs = when {
-        album != null -> if (albumDescending) album.songs.asReversed() else album.songs
-        artist != null -> artist.songs
-        genre != null -> genre.songs.sortedByDescending(Song::importedAt)
-        else -> folder?.songs.orEmpty().sortedByDescending(Song::importedAt)
+    var newestFirst by rememberSaveable(route) { mutableStateOf(true) }
+    val toggleNewestFirst = { newestFirst = !newestFirst }
+    val detailSongs = remember(album, artist, genre, folder, albumDescending, newestFirst) {
+        when {
+            album != null -> if (albumDescending) album.songs.asReversed() else album.songs
+            artist != null -> artist.songs
+            else -> (genre?.songs ?: folder?.songs.orEmpty()).let { songs ->
+                if (newestFirst) songs.sortedByDescending(Song::importedAt) else songs.sortedBy(Song::importedAt)
+            }
+        }
     }
     val detailTitle = album?.title ?: artist?.name ?: genre?.name ?: folder?.source?.label
 
@@ -134,8 +143,11 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
                             { albumDescending = !albumDescending }
                     ) else emptyList(), chrome = true
                 )
-                else -> SoniqSettingsMenu(theme, !importing, !importing && !refreshing && catalog.songs.isNotEmpty(),
-                    openPicker, { library.refresh(forceMetadata = true) }, { showPlayer = true })
+                else -> SoniqSettingsMenu(
+                    theme, canImport, canImport && !refreshing && catalog.songs.isNotEmpty(),
+                    openPicker, { library.refresh(forceMetadata = true) }, { showPlayer = true },
+                    folderRoot?.label, openFolderPicker, { library.scanFolder() }, library::detachFolder
+                )
             }
         }
         if (route == null) SoniqSectionNavigation(section, theme, sectionScroll) { section = it }
@@ -144,6 +156,7 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
                 contentDescription = if (importing) importingLabel else refreshLabel
             }
         )
+        folderScan?.let { SoniqFolderImport(it, library::cancelFolderScan, library::dismissFolderScan) }
         notice?.let { message -> LibraryNotice(message, theme, library::dismissNotice) }
         if (playback.failed || playback.disconnected) {
             Text(stringResource(if (playback.disconnected) R.string.connection_error else R.string.playback_error),
@@ -155,8 +168,8 @@ fun LibraryView(library: LibraryViewModel, player: PlayerViewModel, theme: Playe
                     when {
                         album != null -> SoniqAlbumDetailView(album, detailSongs, catalog, theme, actions)
                         artist != null -> SoniqArtistDetailView(artist, catalog, theme, actions) { openDetail(LibrarySection.ALBUMS, it.id) }
-                        genre != null -> SoniqGenreDetailView(genre, catalog, theme, actions)
-                        folder != null -> SoniqFolderDetailView(folder, catalog, theme, actions)
+                        genre != null -> SoniqGenreDetailView(genre, detailSongs, newestFirst, catalog, theme, actions, toggleNewestFirst)
+                        folder != null -> SoniqFolderDetailView(folder, detailSongs, newestFirst, catalog, theme, actions, toggleNewestFirst)
                         playlist != null -> PlaylistDetailView(playlist, catalog, library, actions, theme, showSongPicker,
                             { showSongPicker = true }, { showSongPicker = false })
                         route != null -> LibraryEmpty("Colección no disponible", SoniqSymbol.Grid, theme)

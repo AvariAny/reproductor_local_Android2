@@ -24,7 +24,7 @@ class CatalogCollectionsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val artwork = ArtworkFiles(context)
     private fun library(db: SoniqDatabase) = SongLibrary(
-        db.catalogDao(), AudioDocumentAccess(context), AudioMetadataAccess(context), artwork, db.playlistDao()
+        db, AudioDocumentAccess(context), AudioMetadataAccess(context), artwork
     )
     private fun open(name: String) = Room.databaseBuilder(context, SoniqDatabase::class.java, name).build()
 

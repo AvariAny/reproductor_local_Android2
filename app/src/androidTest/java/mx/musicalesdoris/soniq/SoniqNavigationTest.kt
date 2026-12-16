@@ -1,13 +1,28 @@
 package mx.musicalesdoris.soniq
 
+import android.content.ComponentName
 import android.graphics.Rect
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import mx.musicalesdoris.soniq.library.CatalogSnapshot
+import mx.musicalesdoris.soniq.library.Song
+import mx.musicalesdoris.soniq.player.AudioPlayerService
+import mx.musicalesdoris.soniq.player.NowPlayingController
 import mx.musicalesdoris.soniq.platform.AppContainer
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -35,14 +50,14 @@ class SoniqNavigationTest {
                 await("Canciones de la lista")
                 click("Listas")
                 openTab("Álbumes", "Tus álbumes")
-                click(requireNotNull(fixture.albumTitle))
-                await("Canciones del álbum")
+                clickInScrollableCollection(requireNotNull(fixture.albumTitle))
+                inScrollableCollection("Canciones del álbum")
                 click("Álbumes")
                 openTab("Artistas", "Tus artistas")
                 click(requireNotNull(fixture.artistName))
                 await("Álbumes del artista")
-                click(requireNotNull(fixture.albumTitle))
-                await("Canciones del álbum")
+                clickInScrollableCollection(requireNotNull(fixture.albumTitle))
+                inScrollableCollection("Canciones del álbum")
                 click("Artistas")
                 await("Álbumes del artista")
                 click("Artistas")
@@ -72,6 +87,77 @@ class SoniqNavigationTest {
         }
     }
 
+    @Test
+    @OptIn(UnstableApi::class)
+    fun genreAndFolderTransportAndRowsUseTheSameOrder() = runBlocking<Unit> {
+        val arguments = InstrumentationRegistry.getArguments()
+        assumeTrue("Requires the isolated SAF tree", arguments.getString("soniqTree") == "true")
+        val context = instrumentation.targetContext
+        val catalog = CatalogSnapshot(AppContainer.from(context).library.songs.first())
+        val folder = catalog.folders.single { it.source.label == "SONIQ-51" }
+        val genre = catalog.genres.single { it.name == "Electrónica" }
+        val collections = listOf(
+            Triple("Géneros", genre.name, genre.songs),
+            Triple("Carpetas", folder.source.label, folder.songs)
+        )
+        val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, AudioPlayerService::class.java)))
+            .buildAsync()
+        val controller = future.get(15, TimeUnit.SECONDS)
+        suspend fun assertQueue(title: String, ordered: List<Song>, current: String?, shuffled: Boolean, control: String) {
+            val ids = ordered.filter(Song::isAvailable).map(Song::id)
+            var actual = ""
+            val observed = withTimeoutOrNull(8_000) {
+                while (!withContext(Dispatchers.Main) {
+                        val extras = controller.sessionExtras
+                        val selected = controller.currentMediaItem?.mediaId
+                        val contextTitle = extras.getString(NowPlayingController.CONTEXT)
+                        val queue = extras.getStringArrayList(NowPlayingController.QUEUE_IDS)
+                        val shuffle = controller.shuffleModeEnabled
+                        actual = "$contextTitle · ${queue?.take(6)} (${queue?.size} IDs) · pista $selected · aleatorio $shuffle"
+                        contextTitle == title && queue == ids && shuffle == shuffled &&
+                            (if (current != null) selected == current else selected in ids)
+                    }) delay(40)
+                true
+            }
+            assertTrue("NV-02 $control · esperado $title, $ids, pista $current, aleatorio $shuffled · observado $actual",
+                observed == true)
+            println("NV-02 $control · $actual")
+            withContext(Dispatchers.Main) { controller.pause() }
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                await("Colección completa")
+                await("Abrir reproductor")
+                for ((section, title, songs) in collections) {
+                    val sectionHeading = if (section == "Géneros") "Tus géneros" else "Tus carpetas"
+                    openTab(section, sectionHeading)
+                    clickInScrollableCollection(title)
+                    await("Ordenar del más antiguo al más reciente")
+                    for (newest in listOf(true, false)) {
+                        if (!newest) {
+                            click(await("Ordenar del más antiguo al más reciente"), preferSemantic = true)
+                            await("Ordenar del más reciente al más antiguo")
+                        }
+                        val visibleOrder = if (newest) songs.sortedByDescending(Song::importedAt) else songs.sortedBy(Song::importedAt)
+                        val eligible = visibleOrder.filter(Song::isAvailable)
+                        assertTrue("El fixture debe distinguir las dos direcciones", eligible.size > 1)
+                        tapVisibleLabel("Reproducir")
+                        assertQueue(title, visibleOrder, eligible.first().id, false, "botón")
+                        tapVisibleLabel("Aleatorio")
+                        assertQueue(title, visibleOrder, null, true, "botón aleatorio")
+                        val row = eligible.first { candidate -> songs.count { it.title == candidate.title } == 1 }
+                        tapVisibleLabel(row.title)
+                        assertQueue(title, visibleOrder, row.id, false, "fila")
+                    }
+                    click(section)
+                    await(sectionHeading)
+                }
+            }
+        } finally {
+            withContext(Dispatchers.Main) { MediaController.releaseFuture(future) }
+        }
+    }
+
     private fun openTab(label: String, heading: String) {
         repeat(4) {
             val bar = waitFor { it.className == "android.widget.HorizontalScrollView" }
@@ -97,6 +183,32 @@ class SoniqNavigationTest {
         await(heading)
     }
 
+    private fun clickInScrollableCollection(label: String) = click(inScrollableCollection(label), preferSemantic = true)
+
+    private fun tapVisibleLabel(label: String) {
+        val node = waitFor(label) { it.text?.toString() == label }
+        val bounds = Rect().also(node::getBoundsInScreen)
+        assertTrue("El control debe estar visible: $label", !bounds.isEmpty)
+        input("tap ${bounds.centerX()} ${bounds.centerY()}")
+    }
+
+    private fun inScrollableCollection(label: String): AccessibilityNodeInfo {
+        repeat(8) {
+            val root = requireNotNull(automation.rootInActiveWindow)
+            val visible = search(root) { it.matches(label) && !Rect().also(it::getBoundsInScreen).isEmpty }
+            if (visible != null) return visible
+            val collection = search(root) {
+                it.isScrollable && it.className != "android.widget.HorizontalScrollView"
+            }
+            val bounds = Rect().also((collection ?: root)::getBoundsInScreen)
+            val x = bounds.centerX()
+            val top = bounds.top + bounds.height() * 40 / 100
+            val bottom = bounds.top + bounds.height() * 77 / 100
+            input("swipe $x $bottom $x $top 450")
+        }
+        error("Elemento ausente en la colección: $label")
+    }
+
     private fun input(command: String) {
         val descriptor = automation.executeShellCommand("input $command")
         ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
@@ -107,9 +219,13 @@ class SoniqNavigationTest {
     private fun await(label: String) = waitFor(label) { it.matches(label) }
     private fun click(label: String) = click(await(label))
 
-    private fun click(node: AccessibilityNodeInfo) {
+    private fun click(node: AccessibilityNodeInfo, preferSemantic: Boolean = false) {
         var target: AccessibilityNodeInfo? = node
         while (target != null && !target.isClickable) target = target.parent
+        if (preferSemantic && target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) {
+            instrumentation.waitForIdleSync()
+            return
+        }
         val bounds = Rect().also((target ?: node)::getBoundsInScreen)
         assertTrue("El control no tiene superficie táctil", !bounds.isEmpty)
         input("tap ${bounds.centerX()} ${bounds.centerY()}")

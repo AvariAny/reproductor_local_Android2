@@ -12,7 +12,6 @@ import android.system.OsConstants
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import mx.musicalesdoris.soniq.library.FolderSource
 
@@ -21,6 +20,7 @@ class AudioDocumentAccess(private val context: Context) {
 
     data class Document(val fileName: String, val sizeBytes: Long?, val folder: FolderSource?)
     data class FileIdentity(val device: Long, val inode: Long)
+    data class Fingerprint(val sha256: String, val sizeBytes: Long)
 
     fun fileIdentity(uri: Uri): FileIdentity? {
         return try {
@@ -48,54 +48,47 @@ class AudioDocumentAccess(private val context: Context) {
         }
     }
 
-    fun hasReadAccess(uri: Uri): Boolean =
-        resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
+    fun grantUri(uri: Uri): Uri = if (DocumentsContract.isTreeUri(uri)) {
+        DocumentsContract.buildTreeDocumentUri(requireNotNull(uri.authority), DocumentsContract.getTreeDocumentId(uri))
+    } else uri
+
+    fun hasReadAccess(uri: Uri): Boolean {
+        val grant = grantUri(uri)
+        return resolver.persistedUriPermissions.any { it.uri == grant && it.isReadPermission }
+    }
 
     fun persistReadAccess(uri: Uri) {
         if (!hasReadAccess(uri)) {
-            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            resolver.takePersistableUriPermission(grantUri(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
 
     fun releaseReadAccess(uri: Uri) {
-        resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        resolver.releasePersistableUriPermission(grantUri(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
-    fun describe(uri: Uri): Document? = resolver.query(
-        uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null
-    )?.use { cursor ->
-        if (!cursor.moveToFirst()) return@use null
-        val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        val fileName = if (nameColumn >= 0) cursor.getString(nameColumn) else null
-        if (fileName.isNullOrBlank()) return@use null
-        val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
-        val size = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
-            cursor.getLong(sizeColumn).takeIf { it >= 0 }
-        } else null
-        Document(fileName, size, sourceFolder(uri))
+    fun describe(uri: Uri): Document? = try {
+        queryDocument(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE))
+    } catch (_: IllegalArgumentException) {
+        queryDocument(uri, arrayOf(OpenableColumns.DISPLAY_NAME))
     }
+
+    private fun queryDocument(uri: Uri, columns: Array<String>): Document? =
+        resolver.query(uri, columns, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            val nameColumn = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+            val fileName = if (nameColumn >= 0) cursor.getString(nameColumn) else null
+            if (fileName.isNullOrBlank()) return@use null
+            val sizeColumn = cursor.getColumnIndex(OpenableColumns.SIZE)
+            val size = if (sizeColumn >= 0 && !cursor.isNull(sizeColumn)) {
+                cursor.getLong(sizeColumn).takeIf { it >= 0 }
+            } else null
+            Document(fileName, size, sourceFolder(uri))
+        }
+
     fun openStream(uri: Uri): InputStream? = resolver.openInputStream(uri)
 
-    suspend fun contentSha256(uri: Uri, sizeBytes: Long?): String? {
-        val limit = 64L * 1024 * 1024
-        if (sizeBytes != null && sizeBytes > limit) return null
-        val stream = openStream(uri) ?: return null
-        val digest = MessageDigest.getInstance("SHA-256")
-        stream.use {
-            val buffer = ByteArray(64 * 1024)
-            var total = 0L
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val count = stream.read(buffer)
-                if (count <= 0) break
-                total += count
-                if (total > limit) return null
-                digest.update(buffer, 0, count)
-            }
-            if (total == 0L || sizeBytes != null && total != sizeBytes) return null
-        }
-        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
-    }
+    suspend fun fingerprint(uri: Uri): Fingerprint? = openStream(uri)?.use { fullFingerprint(it) }
 
     fun canOpen(uri: Uri): Boolean {
         if (!hasReadAccess(uri)) return false
@@ -122,4 +115,29 @@ class AudioDocumentAccess(private val context: Context) {
         val label = parent.substringAfterLast('/').takeIf(String::isNotBlank) ?: return null
         return FolderSource("${uri.authority}/$volume:$parent", label)
     }
+}
+
+/** Equality is based on EOF and every byte, independent of size declarations from the provider. */
+internal suspend fun fullFingerprint(stream: InputStream): AudioDocumentAccess.Fingerprint? {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(64 * 1024)
+    val context = kotlinx.coroutines.currentCoroutineContext()
+    var total = 0L
+    while (true) {
+        context.ensureActive()
+        val count = stream.read(buffer)
+        if (count < 0) break
+        if (count == 0) {
+            val value = stream.read()
+            if (value < 0) break
+            digest.update(value.toByte())
+            total++
+        } else {
+            digest.update(buffer, 0, count)
+            total += count
+        }
+    }
+    context.ensureActive()
+    if (total == 0L) return null
+    return AudioDocumentAccess.Fingerprint(digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }, total)
 }

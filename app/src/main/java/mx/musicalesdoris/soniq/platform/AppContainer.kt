@@ -2,8 +2,10 @@ package mx.musicalesdoris.soniq.platform
 
 import android.content.Context
 import androidx.room.Room
+import mx.musicalesdoris.soniq.library.FolderImportCoordinator
 import mx.musicalesdoris.soniq.library.SongLibrary
 import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
+import mx.musicalesdoris.soniq.platform.documents.AudioTreeAccess
 import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
 import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
@@ -12,13 +14,14 @@ import mx.musicalesdoris.soniq.themes.ThemeStore
 
 class AppContainer private constructor(context: Context) {
     private val database = Room.databaseBuilder(context, SoniqDatabase::class.java, "soniq.db")
-        .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4)
+        .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5)
         .build()
     val preferences = SoniqPreferences(context)
     val themes = ThemeStore(preferences)
     internal val artworkFiles = ArtworkFiles(context)
-    val library = SongLibrary(database.catalogDao(), AudioDocumentAccess(context), AudioMetadataAccess(context), artworkFiles,
-        database.playlistDao())
+    private val documents = AudioDocumentAccess(context)
+    val library = SongLibrary(database, documents, AudioMetadataAccess(context), artworkFiles)
+    internal val folders = FolderImportCoordinator(database, library, documents, AudioTreeAccess(context))
 
     companion object {
         @Volatile private var instance: AppContainer? = null

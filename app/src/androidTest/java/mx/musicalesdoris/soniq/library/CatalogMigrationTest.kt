@@ -36,7 +36,7 @@ class CatalogMigrationTest {
                 db.version = 1
             }
             val migrated = Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4).build()
+                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5).build()
             try {
                 val item = migrated.catalogDao().snapshot().single()
                 assertEquals("legacy", item.id)
@@ -52,11 +52,11 @@ class CatalogMigrationTest {
         Unit
     }
 
-    @Test fun migratesVersionsTwoAndThreeWithArtworkMetadataAndSafProvenance() = runBlocking {
+    @Test fun migratesVersionsTwoThroughFourWithMetadataGrantsAndRelationships() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val tableKey = "$"+ "{TABLE_NAME}"
-        for (version in 2..3) {
+        for (version in 2..4) {
             val name = "s4-migration-$version-${UUID.randomUUID()}.db"
             val path = context.getDatabasePath(name)
             path.parentFile?.mkdirs()
@@ -71,6 +71,16 @@ class CatalogMigrationTest {
                     for (index in 0 until indices.length()) {
                         db.execSQL(indices.getJSONObject(index).getString("createSql").replace(tableKey, "songs"))
                     }
+                    val entities = schema.getJSONArray("entities")
+                    for (index in 1 until entities.length()) {
+                        val other = entities.getJSONObject(index)
+                        val table = other.getString("tableName")
+                        db.execSQL(other.getString("createSql").replace(tableKey, table))
+                        val otherIndices = other.optJSONArray("indices") ?: continue
+                        for (i in 0 until otherIndices.length()) {
+                            db.execSQL(otherIndices.getJSONObject(i).getString("createSql").replace(tableKey, table))
+                        }
+                    }
                     val queries = schema.getJSONArray("setupQueries")
                     for (index in 0 until queries.length()) db.execSQL(queries.getString(index))
                     db.execSQL("INSERT INTO songs (id, documentKey, documentUri, fileName, title, titleSource, " +
@@ -79,11 +89,16 @@ class CatalogMigrationTest {
                         "VALUES ('stable-uuid', 'documents/primary:Music/song.flac', 'content://documents/legacy', " +
                         "'song.flac', 'Canción', 'EMBEDDED', 'Dúo', 'EMBEDDED', 1999, 12000, 11, " +
                         "'Un álbum', 'Fusión', 2, 'documents/primary:Music', 'Music', 'cover.jpg', 0, 1)")
-                    if (version == 3) db.execSQL("UPDATE songs SET contentSha256 = 'legacy-checksum'")
+                    if (version >= 3) db.execSQL("UPDATE songs SET contentSha256 = 'legacy-checksum'")
+                    if (version == 4) {
+                        db.execSQL("UPDATE songs SET favoritedAt = 123")
+                        db.execSQL("INSERT INTO playlists VALUES ('list', 'Lista', '', NULL, 1, 1)")
+                        db.execSQL("INSERT INTO playlist_songs VALUES ('list', 'stable-uuid', 0)")
+                    }
                     db.version = version
                 }
                 Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4)
+                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5)
                     .build().useDatabase { db ->
                         val item = db.catalogDao().snapshot().single()
                         assertEquals("stable-uuid", item.id)
@@ -95,9 +110,17 @@ class CatalogMigrationTest {
                         assertEquals(2, item.trackNumber)
                         assertEquals("Music", item.sourceFolderLabel)
                         assertEquals("cover.jpg", item.artworkFileName)
-                        assertEquals(if (version == 3) "legacy-checksum" else null, item.contentSha256)
+                        assertEquals(if (version >= 3) "legacy-checksum" else null, item.contentSha256)
                         assertFalse(item.isAvailable)
-                        assertNull(item.favoritedAt)
+                        assertEquals(if (version == 4) 123L else null, item.favoritedAt)
+                        assertEquals("content://documents/legacy", item.readGrantUri)
+                        assertNull(db.safTreeDao().currentRoot())
+                        if (version == 4) {
+                            db.openHelper.readableDatabase.query("SELECT songID FROM playlist_songs").use {
+                                assertTrue(it.moveToFirst())
+                                assertEquals("stable-uuid", it.getString(0))
+                            }
+                        }
                         db.openHelper.readableDatabase.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
                     }
             } finally {

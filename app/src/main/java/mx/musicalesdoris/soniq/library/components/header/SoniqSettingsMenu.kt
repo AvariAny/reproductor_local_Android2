@@ -17,7 +17,8 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 @Composable
 internal fun SoniqSettingsMenu(
     theme: PlayerTheme, canImport: Boolean, canRefresh: Boolean,
-    onImport: () -> Unit, onRefresh: () -> Unit, onPlayer: () -> Unit
+    onImport: () -> Unit, onRefresh: () -> Unit, onPlayer: () -> Unit,
+    folderLabel: String?, onFolder: () -> Unit, onRescan: () -> Unit, onDetach: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
@@ -27,6 +28,22 @@ internal fun SoniqSettingsMenu(
                 expanded = false
                 onImport()
             })
+            DropdownMenuItem({
+                Text(stringResource(if (folderLabel == null) R.string.folder_import else R.string.folder_change))
+            }, enabled = canImport, onClick = {
+                expanded = false
+                onFolder()
+            })
+            if (folderLabel != null) {
+                DropdownMenuItem({ Text(stringResource(R.string.folder_rescan, folderLabel)) }, enabled = canImport, onClick = {
+                    expanded = false
+                    onRescan()
+                })
+                DropdownMenuItem({ Text(stringResource(R.string.folder_detach)) }, enabled = canImport, onClick = {
+                    expanded = false
+                    onDetach()
+                })
+            }
             DropdownMenuItem({ Text(stringResource(R.string.open_player)) }, onClick = {
                 expanded = false
                 onPlayer()

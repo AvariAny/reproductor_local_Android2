@@ -82,9 +82,9 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `ContentView.swift` | `ContentView.kt` | Directa | LibraryView, PlayerViewModel, SongLibrary, ThemeStore | — | Implementado en alcance de etapa 1 |
 | `Library/FLACMetadataReader.swift` | `library/FLACMetadataReader.kt` | Parcial | — | Lector acotado de bloques FLAC. Complementa el lector nativo y conserva comentarios múltiples, respaldo ALBUMARTIST y orden de imágenes. | Implementado en alcance de etapa 2 |
 | `Library/LibraryModels.swift` | `library/LibraryModels.kt` | Directa | — | — | Implementado en alcance de etapa 4 |
-| `Library/LibraryView.swift` | `library/LibraryView.kt` | Directa | AlbumsView, AppHeader, ArtistsView, EqualizerInfoView, FavoritesView, FoldersView, GenresView, LibrarySection, LibrarySectionNavigation, LocalProfileView, MiniPlayer, PlayerTheme, PlayerViewModel, PlaylistsView, SongLibrary, SongsView, ThemedPlayerView, ThemePickerView, ThemeStore | Pila de detalles y minirreproductor únicos en Compose. Perfil y vistas de variantes completas pendientes. | Implementado en alcance de etapa 4 |
+| `Library/LibraryView.swift` | `library/LibraryView.kt` | Directa | AlbumsView, AppHeader, ArtistsView, EqualizerInfoView, FavoritesView, FoldersView, GenresView, LibrarySection, LibrarySectionNavigation, LocalProfileView, MiniPlayer, PlayerTheme, PlayerViewModel, PlaylistsView, SongLibrary, SongsView, ThemedPlayerView, ThemePickerView, ThemeStore | Pila de detalles y minirreproductor únicos en Compose. Perfil y vistas de variantes completas pendientes. | Ampliado en 5.1 |
 | `Library/Song.swift` | `library/Song.kt` | Directa | — | — | Implementado en alcance de etapa 4 |
-| `Library/SongLibrary.swift` | `library/SongLibrary.kt` | Parcial | AlbumSummary, ArtistSummary, FLACMetadataReader, FolderSummary, GenreSummary, Playlist, PlaylistSummary, Song, SongNameParser | Punto de entrada de catálogo, importación, favoritos y listas. Room, SAF, etiquetas e imágenes se delegan a auxiliares. La migración de copias antiguas de iOS queda fuera del alta inicial Android. | Implementado en alcance de etapa 4 |
+| `Library/SongLibrary.swift` | `library/SongLibrary.kt` | Parcial | AlbumSummary, ArtistSummary, FLACMetadataReader, FolderSummary, GenreSummary, Playlist, PlaylistSummary, Song, SongNameParser | Punto de entrada de catálogo, importación, favoritos y listas. La ingesta y el árbol SAF se delegan a los auxiliares de 5.1. La migración de copias antiguas de iOS queda fuera del alta inicial Android. | Ampliado en 5.1 |
 | `Library/SongNameParser.swift` | `library/SongNameParser.kt` | Directa | — | — | Implementado en alcance de etapa 1 |
 | `MyApp.swift` | `MainActivity.kt` | Parcial | ContentView | Entrada nativa y ciclo de vida de Activity. ContentView.kt conserva la raíz Compose. El manifiesto declara orientación vertical. | Implementado en alcance de etapa 1, orientación en 3.1 |
 
@@ -117,7 +117,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Components/Header/LibraryHeaderMenu.swift` | `library/components/header/LibraryHeaderMenu.kt` | Directa | ComponentVariantID, PlayerTheme, SoniqSettingsMenu | — | Pendiente |
 | `Library/Components/Header/NeonAppHeader.swift` | `library/components/header/NeonAppHeader.kt` | Directa | ComponentVariantID, LibraryHeaderMenu, PlayerTheme | — | Pendiente |
 | `Library/Components/Header/SoniqAppHeader.swift` | `library/components/header/SoniqAppHeader.kt` | Directa | ComponentVariantID, LibraryHeaderMenu, PlayerTheme | — | Implementado en alcance de etapa 4 |
-| `Library/Components/Header/SoniqSettingsMenu.swift` | `library/components/header/SoniqSettingsMenu.kt` | Directa | PlayerTheme | Menú nativo con importar, abrir reproductor y actualizar metadatos. Perfil, selector de tema y ecualizador pendientes. | Implementado en alcance de etapa 4 |
+| `Library/Components/Header/SoniqSettingsMenu.swift` | `library/components/header/SoniqSettingsMenu.kt` | Directa | PlayerTheme | Menú SONIQ con archivos, carpeta, reescaneo, desvinculación, reproductor y refresco. Perfil, selector de tema y ecualizador pendientes. | Ampliado en 5.1 |
 | `Library/Components/MiniPlayer/AuroraMiniPlayer.swift` | `library/components/miniplayer/AuroraMiniPlayer.kt` | Directa | MiniPlayerContent, PlayerTheme, PlayerViewModel | — | Etapa 3 · portátil; activación visual de temas en etapa 5 |
 | `Library/Components/MiniPlayer/MiniPlayer.swift` | `library/components/miniplayer/MiniPlayer.kt` | Directa | AuroraMiniPlayer, ComponentVariantID, NeonMiniPlayer, PlayerTheme, PlayerViewModel, SoniqMiniPlayer | — | Etapa 3 · implementado en SONIQ |
 | `Library/Components/MiniPlayer/MiniPlayerContent.swift` | `library/components/miniplayer/MiniPlayerContent.kt` | Directa | PlayerTheme, PlayerViewModel | — | Etapa 3 · portátil; activación visual de temas en etapa 5 |
@@ -167,13 +167,13 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Sections/Favorites/StandardFavoritesView.swift` | `library/sections/favorites/StandardFavoritesView.kt` | Directa | ComponentVariantID, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
 | `Library/Sections/Folders/FolderDetailView.swift` | `library/sections/folders/FolderDetailView.kt` | Directa | ComponentVariantID, FolderSummary, MiniPlayer, PlayerTheme, PlayerViewModel, Song, SongLibrary, SoniqFolderDetailView, StandardFolderDetailView, ThemedPlayerView | — | Pendiente |
 | `Library/Sections/Folders/FoldersView.swift` | `library/sections/folders/FoldersView.kt` | Directa | ComponentVariantID, FolderDetailView, FolderSummary, PlayerTheme, PlayerViewModel, SongLibrary, SoniqFoldersView, StandardFoldersView | — | Pendiente |
-| `Library/Sections/Folders/SoniqFolderDetailView.swift` | `library/sections/folders/SoniqFolderDetailView.kt` | Directa | ComponentVariantID, FolderSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqFavoritesActions | — | Implementado en alcance de etapa 4 |
+| `Library/Sections/Folders/SoniqFolderDetailView.swift` | `library/sections/folders/SoniqFolderDetailView.kt` | Directa | ComponentVariantID, FolderSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqFavoritesActions | — | Ampliado en 5.1 |
 | `Library/Sections/Folders/SoniqFoldersView.swift` | `library/sections/folders/SoniqFoldersView.kt` | Directa | ComponentVariantID, FolderRow, FolderSummary, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, SongLibrary | Agrupa por proveedor y documento de origen e indica procedencia desconocida. | Implementado en alcance de etapa 4 |
 | `Library/Sections/Folders/StandardFolderDetailView.swift` | `library/sections/folders/StandardFolderDetailView.kt` | Directa | ComponentVariantID, FolderSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
 | `Library/Sections/Folders/StandardFoldersView.swift` | `library/sections/folders/StandardFoldersView.kt` | Directa | ComponentVariantID, FolderRow, FolderSummary, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, SongLibrary | — | Pendiente |
 | `Library/Sections/Genres/GenreDetailView.swift` | `library/sections/genres/GenreDetailView.kt` | Directa | ComponentVariantID, GenreSummary, MiniPlayer, PlayerTheme, PlayerViewModel, Song, SongLibrary, SoniqGenreDetailView, StandardGenreDetailView, ThemedPlayerView | — | Pendiente |
 | `Library/Sections/Genres/GenresView.swift` | `library/sections/genres/GenresView.kt` | Directa | ComponentVariantID, GenreDetailView, GenreSummary, PlayerTheme, PlayerViewModel, SongLibrary, SoniqGenresView, StandardGenresView | — | Pendiente |
-| `Library/Sections/Genres/SoniqGenreDetailView.swift` | `library/sections/genres/SoniqGenreDetailView.kt` | Directa | ComponentVariantID, GenreSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqFavoritesActions | — | Implementado en alcance de etapa 4 |
+| `Library/Sections/Genres/SoniqGenreDetailView.swift` | `library/sections/genres/SoniqGenreDetailView.kt` | Directa | ComponentVariantID, GenreSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow, SoniqFavoritesActions | — | Ampliado en 5.1 |
 | `Library/Sections/Genres/SoniqGenresView.swift` | `library/sections/genres/SoniqGenresView.kt` | Directa | ComponentVariantID, GenreRow, GenreSummary, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, SongLibrary | — | Implementado en alcance de etapa 4 |
 | `Library/Sections/Genres/StandardGenreDetailView.swift` | `library/sections/genres/StandardGenreDetailView.kt` | Directa | ComponentVariantID, GenreSummary, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
 | `Library/Sections/Genres/StandardGenresView.swift` | `library/sections/genres/StandardGenresView.kt` | Directa | ComponentVariantID, GenreRow, GenreSummary, LibraryEmptySectionView, PlayerTheme, PlayerViewModel, SongLibrary | — | Pendiente |
@@ -227,3 +227,16 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Themes/ThemeArtworkView.swift` | `themes/ThemeArtworkView.kt` | Directa | PlayerTheme | — | Pendiente |
 | `Themes/ThemePickerView.swift` | `themes/ThemePickerView.kt` | Directa | PlayerTheme, ThemeArtworkView, ThemeStore | — | Pendiente |
 | `Themes/ThemeStore.swift` | `themes/ThemeStore.kt` | Directa | ComponentVariantID, LibraryComponent, PlayerTheme, PlayerThemeID | — | Implementado en alcance de etapa 1 |
+
+## Correspondencias y auxiliares incorporados en 5.1
+
+| Kotlin | Swift de referencia | Razón |
+|---|---|---|
+| `library/SongDocumentImporter.kt` | `SongLibrary.importSongs`, `resolveSourceURL` | Comparte validación, identidad, etiquetas y recuperación entre archivo individual y árbol. |
+| `library/FolderImportCoordinator.kt` | `SongLibrary.chooseMusicFolder`, `scanMusicFolder` | Coordina raíz, recorrido y reintento con el mismo catálogo y los grants SAF. |
+| `library/SoniqFolderImport.kt` | `LibraryView.swift`, `SoniqSettingsMenu.swift` | Aísla el selector SAF de árbol, progreso y resumen. |
+| `platform/documents/AudioTreeAccess.kt` | `SongLibrary.scanMusicFolder` | Adapta IDs, proveedores y listado nativo de Android. |
+| `platform/documents/SafGrants.kt`, `platform/storage/SafTreeDao.kt` | Bookmarks y exclusiones de `SongLibrary.swift` | Registra y conserva permisos compartidos, identidad de árbol y exclusiones en Room v5. |
+| `library/sections/{genres,folders}/Soniq*DetailView.kt` | `SoniqGenreDetailView.swift`, `SoniqFolderDetailView.swift` | Recibe de la ruta el orden compartido con las acciones de cabecera. |
+
+[Validación y excepciones de la etapa 5.1](STAGE_5_1_REPORT.md).

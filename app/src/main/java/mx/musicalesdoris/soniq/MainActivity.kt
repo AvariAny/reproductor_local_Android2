@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = AppContainer.from(this)
         val models = ViewModelProvider(this, viewModelFactory {
-            initializer { LibraryViewModel(app.library) }
+            initializer { LibraryViewModel(app.library, app.folders) }
             initializer { PlayerViewModel(MediaSessionConnection(applicationContext)) }
         })
         val library = models[LibraryViewModel::class]

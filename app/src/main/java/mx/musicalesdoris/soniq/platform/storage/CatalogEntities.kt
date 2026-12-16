@@ -13,7 +13,7 @@ import mx.musicalesdoris.soniq.library.MetadataSource
 import mx.musicalesdoris.soniq.library.Playlist
 import mx.musicalesdoris.soniq.library.Song
 
-@Entity(tableName = "songs", indices = [Index(value = ["documentKey"], unique = true)])
+@Entity(tableName = "songs", indices = [Index(value = ["documentKey"], unique = true), Index("readGrantUri")])
 data class SongEntity(
     @PrimaryKey val id: String,
     val documentKey: String,
@@ -35,8 +35,11 @@ data class SongEntity(
     @ColumnInfo(defaultValue = "1") val isAvailable: Boolean = true,
     @ColumnInfo(defaultValue = "0") val metadataScanned: Boolean = false,
     val contentSha256: String? = null,
-    val favoritedAt: Long? = null
+    val favoritedAt: Long? = null,
+    val readGrantUri: String? = null
 ) {
+    val effectiveGrant: String get() = readGrantUri ?: documentUri
+
     fun toSong() = Song(
         id, Uri.parse(documentUri), fileName, title, MetadataSource.valueOf(titleSource),
         artistName, artistSource?.let(MetadataSource::valueOf), duration, sizeBytes, importedAt,

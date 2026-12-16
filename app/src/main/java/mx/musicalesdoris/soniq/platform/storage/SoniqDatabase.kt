@@ -5,12 +5,31 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [SongEntity::class, PlaylistEntity::class, PlaylistSongEntity::class], version = 4)
+@Database(
+    entities = [SongEntity::class, PlaylistEntity::class, PlaylistSongEntity::class,
+        SafRoot::class, SafTreeEntry::class],
+    version = 5
+)
 abstract class SoniqDatabase : RoomDatabase() {
     abstract fun catalogDao(): CatalogDao
     abstract fun playlistDao(): PlaylistDao
+    internal abstract fun safTreeDao(): SafTreeDao
 
     companion object {
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE songs ADD COLUMN readGrantUri TEXT")
+                db.execSQL("UPDATE songs SET readGrantUri = documentUri")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_songs_readGrantUri ON songs(readGrantUri)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS saf_root (id INTEGER NOT NULL PRIMARY KEY, uri TEXT NOT NULL, label TEXT NOT NULL)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS saf_tree_entries (documentKey TEXT NOT NULL PRIMARY KEY," +
+                        " songID TEXT, fileName TEXT, modifiedAt INTEGER, sizeBytes INTEGER, excluded INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_saf_tree_entries_songID ON saf_tree_entries(songID)")
+            }
+        }
+
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE songs ADD COLUMN favoritedAt INTEGER")

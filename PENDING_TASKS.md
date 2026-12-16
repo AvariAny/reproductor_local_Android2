@@ -1,0 +1,115 @@
+
+# Pendientes de SONIQ Android2
+
+Fecha de corte 15 de diciembre de 2026. [Auditoría 4.1](FINAL_AUDIT_REPORT.md) · [Matriz de archivos](IOS_ANDROID_PARITY_FINAL_AUDIT.md) · [Plan definitivo](FINAL_ROADMAP.md).
+
+**Crítica** bloquea por integridad de datos. **Alta** bloquea el recorrido SONIQ o la aceptación de la candidata. **Media** exige corrección o decisión documentada según evidencia. **Baja** mejora mantenibilidad y mantenimiento del inventario con las funciones ya verificadas. Los IDs enlazan el plan con la evidencia. Los archivos Kotlin se nombran por su responsabilidad y sus rutas completas constan en la matriz.
+
+## Crítica
+
+| ID y tarea | Evidencia y Swift de referencia | Kotlin afectado | Dependencias | Aceptación y pruebas |
+|---|---|---|---|---|
+| IM-01 · Importación recursiva y reescaneo de raíz SAF | Solo `OpenMultipleDocuments` y `OpenDocument` de recuperación en `LibraryView`. Swift `SongLibrary.chooseMusicFolder/scanMusicFolder` y `LibraryView`. | `platform/documents/AudioDocumentAccess.kt`, `SongLibrary.kt`, `LibraryViewModel.kt`, ajustes SONIQ y persistencia de raíz/exclusiones por diseñar | IM-02, IM-03, IM-05 | Usar contrato OpenDocumentTree con permiso de lectura y recorrido por IDs fuera del hilo principal. Proveedor sin columnas opcionales y árbol profundo. Iterar, marcar e identificar. Reescaneo idempotente, no borrar filas por fallos de E/S ni reintroducir exclusiones. Cambiar o desvincular raíz conserva datos y archivos. Verificar Android 26 y 30+, proveedor restrictivo, varias raíces anidadas y reinicio. |
+| IM-02 · Identidad y permisos ante cambio de URI o de proveedor | `SongLibrary.importSong` confirma un alias por documento o huella. Tras actualizar la URI, el ramo Recovered carece de liberación de un grant previo que aún figure como persistido. Swift `SongLibrary.resolveSourceURL` trata bookmarks obsoletos. | `SongLibrary.kt`, `AudioDocumentAccess.kt`, `CatalogDao.kt`, futuro vínculo raíz/documento | Ninguna. Define identidad antes de IM-01. | Tras reconcesión con documento movido/renombrado validar UUID, favoritos y membresías. Soltar solo grants huérfanos después del commit y conservar grants compartidos. Casos fuente borrada, revocada, índice SAF que cambia, homónimos e importación simultánea. Mantener originales. |
+
+## Alta
+
+| ID y tarea | Evidencia y Swift de referencia | Kotlin afectado | Dependencias | Aceptación y pruebas |
+|---|---|---|---|---|
+| IM-03 · Proveedor sin tamaño y recuperación por contenido grande | `AudioDocumentAccess.describe` tolera tamaño nulo. `contentSha256` lee bloques de 64 KiB y corta a 64 MiB. Swift `SongLibrary` conserva procedencia y puede resolver el bookmark de origen. | `AudioDocumentAccess.kt`, `SongLibrary.kt`, `CatalogDao.kt`, `CatalogMetadataTest.kt` para las nuevas pruebas | IM-02 | Medir lectura autocancelable con tamaños desconocido, inexacto y >64 MiB. Definir estrategia incremental con presupuesto, sin hashes parciales como prueba única. Cotejar proveedor por stream y homónimo de mismo tamaño. UUID idéntico tras mover contenido verificable. |
+| IM-05 · Progreso, cancelación y reintento de lotes | `LibraryViewModel.importSongs` publica booleano y resultado final. Swift `SongLibrary.importSongs` conserva resultados parciales y refresco. | `LibraryViewModel.kt`, `SongLibrary.kt`, `LibraryView.kt` | IM-01, IM-02 | Progreso con conteos, cancelación sin bloquear UI, persistencia consistente de archivos ya confirmados, rescaneo reanudable y protección de permisos. Prueba con fallo en mitad de lote, URI bloqueada, cancelar y reintentar, más música en curso. |
+| NV-02 · Unificar orden de reproducción con la vista | `LibraryView` arma acciones de cabecera de género/carpeta siempre por fecha descendente, mientras sus detalles permiten invertir y reproducen ese orden al pulsar filas. Swift `SoniqGenreDetailView`, `SoniqFolderDetailView` y `PlayerViewModel.playCollection`. | `LibraryView.kt`, `SoniqGenreDetailView.kt`, `SoniqFolderDetailView.kt`, `LibraryCollectionContent.kt` | NV-01 | Ascendente/descendente desde cabecera, botón y fila produce los mismos IDs elegibles y el mismo próximo elemento visible. Repetir con homónimo, permiso revocado y cambio de orden. |
+| PR-01 · Perfil local y editor de avatar | Swift `LocalProfileView`, `LocalProfileStore`, `ProfileAvatar`, `ProfileEditorView` y `SoniqProfileView` existen. No se hallaron sus Kotlin. Swift recorta centrado 512×512 y el nombre recorta blancos hasta 60 caracteres visibles. | Rutas espejo `library/sections/LocalProfileView.kt` y `library/sections/profile/`, `SoniqPreferences.kt` y almacenamiento privado | TH-01 para navegación de Temas, PR-02 para enlaces | Nombre no vacío y persistencia de máximo 60 grafemas. Avatar con `Photo Picker`, recorte, vista previa, quitar o reemplazar, escritura atómica y rollback. Probar en Android 26 y reciente con emoji, imagen enorme/rotada, cancelación, caída y reinicio. |
+| PR-02 · Configuración y hoja de ecualizador | `SoniqSettingsMenu.kt` solo expone archivos, reproductor y refresco. Swift `SoniqSettingsMenu`, `SoniqProfileView` y `EqualizerInfoView`. | `SoniqSettingsMenu.kt`, `LibraryView.kt`, futuro `EqualizerInfoView.kt` | IM-01, PR-01, TH-01 | Accesos a perfil, datos del catálogo, archivos/carpeta, reproductor, temas y hoja de ecualizador con mensaje equivalente. Verificar Atrás, estados sin datos y continuidad de la cola. El ecualizador es informativo. |
+| TH-01 · Selector y demostraciones de Neón/Aurora | `ThemeStore.kt` solo lee la clave y resuelve SONIQ. Swift `PlayerTheme`, `ThemeStore`, `LibraryComponent`, `ThemeArtworkView`, `ThemePickerView` y `ThemedPlayerView`. | Paquete `themes/` en rutas espejo, `SoniqSettingsMenu.kt`, `ThemedPlayerView.kt` | PR-02 comparte punto de entrada, desarrollo paralelo permitido cuando se autorice | SONIQ activo por defecto y tras reiniciar. Dos demos rotuladas y de datos estáticos que ilustren paleta, arte y un control decorativo. Al abrir/cerrar demo verificar misma sesión, cola, posición y catálogo. No habilitar variantes completas ni Standard. |
+| RP-01 · Revalidar checkpoint y ciclo de vida tras integración | Se guardan UUID/contexto/posición, checkpoints cada 5 s y cierre de sesión al retirar tarea. Ver [3.2](STAGE_3_2_REPORT.md). Suite actual usa un M4A local demasiado corto para un caso. Swift restaura UUID/contexto desde 0, diferencia aprobada. | `AudioPlayerService.kt`, `SoniqPreferences.kt`, `PlaybackSessionTest.kt` | QA-01 y fixture cercano al final de duración suficiente | Dos formatos largos y uno corto. Recientes para y retira notificación. Restaurar pausa y continuar al tiempo guardado. Checkpoint periódico sobrevive finalización abrupta, cambio de pista, permisos y reinicio. Comprobar reapertura inmediata, EOF y posición fuera de duración. |
+| RP-02 · Consolidar orden activo y recuperación en cambios de catálogo | Motor y drag por ID presentes. Faltan matrices nuevas con carga grande, pista indisponible entre saltos y edición simultánea. Swift `PlayerViewModel` y `SoniqQueueView`. | `AudioPlayerService.kt`, `PlaybackQueue.kt`, `MediaSessionConnection.kt`, `SoniqQueueView.kt` | IM-02, NV-02, PF-03 | Cola real permanece consistente con disponibilidad, reordenación/arrastre fuera del viewport, limpieza y final. El mismo UUID mantiene posición durante ordenamiento. Ensayar acción sobre fila obsoleta y con app en segundo plano. |
+| QA-01 · Suite reproducible y matriz de dispositivos | API 37 actual tuvo 2 fallos iniciales y 3 supuestos omitidos. API 26 y teléfono sin verificar en 4.1. Históricos en [3.1](STAGE_3_1_REPORT.md), [3.2](STAGE_3_2_REPORT.md) y [4](STAGE_4_REPORT.md). | Fixtures de `androidTest/assets`, `PlaybackSessionTest.kt`, `SoniqNavigationTest.kt`, app completa | RP-01, NV-01, IM-01 | Inicialización aislada y diagnósticos antes de ejecutar, duración M4A acorde al caso, búsquedas de listas perezosas por scroll, dos fases de reinicio/revocación explícitas. Verde en API 26 y estable reciente. Repetición con teléfono y actualización real conservando datos. |
+| QA-02 · Accesibilidad y diseño bajo restricciones | Semántica existente en botones, slider, filas y manija de cola. Comprobaciones limitadas con tamaño normal. Swift de `Library/` y `Player/Soniq/`. | Vistas SONIQ, `SoniqClickable.kt`, `SoniqLibraryControls.kt`, formularios | VS-01, VS-02, PR-01, TH-01 | Recorrido con TalkBack y teclado, foco visible, acciones alternativas de cola, subtítulos y estados accesibles, objetivos táctiles suficientes, escala 1,3× y 2×, contraste y formularios con IME. Registrar fallos sin forzar la apariencia nativa. |
+| QA-03 · Integridad, seguridad local y candidata | Room v4, SAF lectura, archivos privados, servicio exportado con control de clientes y lint de reglas de copia. Swift `SongLibrary`, `NowPlayingController`. | Manifest, `NowPlayingController.kt`, rutas SAF y Room, informe de entrega | Críticas, QA-01, QA-02, RP-03 | Validar APK de actualización firmado y datos preexistentes, rollback protocolizado, backup/restore coherente con grants, rechazo de clientes sin confianza, offline y cifrado/almacenamiento según plataforma. Comprobar lint y no incorporar capturas ni medios privados al APK. |
+
+## Media
+
+| ID y tarea | Evidencia y Swift de referencia | Kotlin afectado | Dependencias | Aceptación y pruebas |
+|---|---|---|---|---|
+| IM-04 · Verificación de formato, etiquetas y arte defectuoso | ID3/FLAC real verificado. Se requiere corpus más amplio M4A, corrupciones, duración y tamaño inconsistente. Swift `SongLibrary`, `FLACMetadataReader`, `SongNameParser`. | `AudioMetadataAccess.kt`, `FLACMetadataReader.kt`, `SongLibrary.kt` | IM-03 | Casos MP3 CBR/VBR, FLAC multietiqueta, M4A, cero bytes, carátulas corruptas y formato no soportado sin bloquear lote. Precedencia y datos desconocidos visibles. |
+| NV-01 · Completar regresiones de navegación | Pila y mini existentes, pero la prueba actual presupone una tarjeta de álbum visible. Swift `LibraryView`, wrappers de detalle. | `LibraryView.kt`, navegadores de detalle y `SoniqNavigationTest.kt` | VS-01, QA-01 | Atrás desde artista→álbum→hoja, detalle ausente tras borrado, scroll restaurado y última fila sobre mini en pantalla compacta. Pruebas repetibles con y sin favoritos/listas. |
+| RP-03 · Rutas y transportes físicos | ExoPlayer gestiona focus/noisy. Selector API 34+ y respaldo Bluetooth. Swift `AirPlayRoutePicker`, `AudioPlayerService`. | `AudioOutputAction.kt`, `AudioPlayerService.kt`, `NowPlayingController.kt` | QA-01 | Probar altavoz, BT y cable reales, desconexión, botones y bloqueo. Una transición no cambia contexto/cola. Documentar selectores de cada versión y ausencia de rutas equivalentes a receptores AirPlay. |
+| VS-01 · Cerrar fidelidad SONIQ con referencias y formatos de pantalla | 15 WebP iOS, corpus y layout Android distintos. Swift de `Library/Components`, `Library/Sections` y `Player/Soniq`. | Vistas SONIQ, `PlayerTheme.kt`, `SoniqLibraryControls.kt`, iconos Compose | NV-01, QA-02 | Capturas comparables por vista y detalle con mismo contenido de prueba, tamaños de pantalla, textos largos y estados vacíos. Ajustar geometría, tipografía, contraste, metal y animación. Mantener barras, selectores y teclado nativos. |
+| VS-02 · Formularios con IME y datos largos | Diálogo de listas usa área segura, parte desplazable y pie. No se ve tratamiento IME explícito en el propio formulario. Swift `SoniqPlaylistEditorView`, `ProfileEditorView`. | `SoniqPlaylistEditorView.kt`, `PlaylistDetailView.kt`, editor de perfil pendiente | PR-01, QA-02 | Confirmar pie y campos utilizables con teclado, gesto Atrás, nombres ≥60, títulos combinados, preview y validación al cancelar. No perder borrador al salir del Photo Picker. |
+| PF-01 · Medir catálogo grande y recomposición | Reconstrucción de catálogo/agrupaciones, búsqueda lineal y validación de todos los documentos en refresco. Swift `SongLibrary` y `LibraryModels`. | `LibraryViewModel.kt`, `LibraryModels.kt`, `SongLibrary.kt`, DAO | IM-01, QA-01 | Casos 500, 2.000 y 10.000 pistas sintéticas, latencia al buscar y reescanear, percentil de frames, cancelación y audio continuo. Perfil trace antes de cambiar índices o paralelismo. |
+| PF-02 · Caché y decodificación bajo presión | LRU de 8 MiB, paralelismo 2, lectura/caché de vistas y arte de notificación. Swift `EmbeddedArtworkView`, `SongLibrary`, `NowPlayingController`. | `ArtworkFiles.kt`, `EmbeddedArtworkView.kt`, `SoniqPlayerView.kt`, `NowPlayingController.kt` | PR-01, PF-01 | Medir PSS, picos y latencia al cambiar 100 pistas con/sin arte y portadas grandes. Fallo de lectura/fuera de memoria degrada sin arte incorrecto ni bloqueo. Revisar rotación EXIF para fotos. |
+| PF-03 · Tamaño IPC, trabajo del servicio y batería | Extras Media3 llevan IDs completos, `publishMetadata` construye candidatos en el hilo del servicio, checkpoints frecuentes. Es riesgo estático, sin fallo de tamaño ni batería observado. Swift `NowPlayingController` y `PlayerViewModel`. | `AudioPlayerService.kt`, `MediaSessionConnection.kt`, `SoniqPreferences.kt` | PF-01, RP-01 | Medir parcel real, cambios rápidos de pista, bloqueo prolongado, consumo y eventos en catálogos grandes. Preservar una sesión, recuperación y exactitud de cola. Guardar trazas antes de ajustar protocolo. |
+| DOC-01 · Recuperar evidencia visual histórica | En esta copia existen capturas de etapas 1–3 y referencias iOS. Las capturas y logs bajo `build/stage4` citados por el informe histórico no están en esta máquina. Swift de colección y editor. | Sin cambio de Kotlin. Evidencia de pruebas en `build/` | VS-01, QA-01 | Referencias comprobables para las siete secciones, detalles y formulario. Mantener capturas sintéticas y separar pruebas históricas de pruebas actuales. |
+
+## Baja
+
+| ID y tarea | Evidencia y Swift de referencia | Kotlin afectado | Dependencias | Aceptación y pruebas |
+|---|---|---|---|---|
+| AR-01 · Cerrar decisiones de arquitectura espejo | Varias vistas selectoras Swift se resuelven directamente en SONIQ, `LibraryView` acumula navegación/hojas y `SongLibrary` mezcla importador, arte y catálogo. [Matriz](IOS_ANDROID_PARITY_FINAL_AUDIT.md). | `LibraryView.kt`, `SongLibrary.kt`, `LibraryCollectionContent.kt`, `SoniqLibraryControls.kt`, tema | TH-01, IM-01, PR-01 | Mantener equivalencias de archivos con responsabilidad real. Registrar delegaciones justificadas y eliminar duplicación de criterios detectada. Evitar crear wrappers o mover clases por conteo. Pruebas de comportamiento y auditoría de imports. |
+| DOC-02 · Sincronizar documentos y advertencias | AGENTS aún habla de etapa 3, ROADMAP propone completar otros temas y secciones de ARCHITECTURE describen posiciones/modos como solo vivos. Swift y políticas aprobadas originan la comparación. | Documentación, inventario y análisis de lint. Sin cambios Kotlin requeridos | FINAL_ROADMAP aprobado | Una fuente vigente para alcance y checkpoints, glosa de excepciones, lista de avisos con responsable y caducidad. Validar enlaces y mantener referencias históricas. |
+
+## Cobertura funcional auditada
+
+Cada fila vale una unidad. **I** indica recorrido principal implementado, con evidencia de código o prueba nombrada. **P** indica cobertura parcial, variante nativa pendiente o validación requerida. **F** indica función ausente. El porcentaje se calcula como `I / 38` sin otorgar crédito fraccional. No es una métrica de cobertura de tests ni de aceptación física. Alcance excluido: bibliotecas y reproductores completos Neón/Aurora/Standard, AirPlay, DSP, Cast, widget y transferencia entre plataformas.
+
+**21/38 implementadas (55,3 %), 13 parciales y 4 ausentes.** Véase la [métrica arquitectónica separada](IOS_ANDROID_PARITY_FINAL_AUDIT.md#cobertura-y-lectura).
+
+| ID de cobertura | Capacidad | Estado | Evidencia o pendiente |
+|---|---|---|---|
+| CF-01 | Inventario Swift–Kotlin y fundación Android | I | Matriz y Gradle auditados |
+| CF-02 | Identidad Room y migraciones de catálogo | I | CatalogMigrationTest y CatalogPersistenceTest |
+| CF-03 | Importación de uno y varios documentos | I | Rutas SAF y recorridos etapas 1 y 2 |
+| CF-04 | Árbol SAF persistente y escaneo de subdirectorios | F | IM-01 |
+| CF-05 | Validación de permitidos, movidos, renombrados, perdidos y borrados | P | IM-02 |
+| CF-06 | Recuperación robusta sin tamaño y mayores de 64 MiB | P | IM-03 |
+| CF-07 | MP3/FLAC/M4A, procedencia de metadatos y fallback | I | CatalogMetadataTest e históricos de M4A |
+| CF-08 | Carátulas propias, de álbum y de reserva | I | Lector / arte y precedencia verificados en catálogo |
+| CF-09 | Archivos parciales, corruptos o formatos rechazados | P | IM-04 |
+| CF-10 | Progreso, cancelación y reintento en lotes grandes | P | IM-05 |
+| CF-11 | Estadísticas por pista y catálogo con valores conocidos | I | Modelos y pruebas de metadatos |
+| CF-12 | Declaración de origen y grupos de carpeta | P | IM-01, IM-03 |
+| CF-13 | Búsqueda por título y filas con estados | I | SONIQ Canciones y CatalogMetadataTest |
+| CF-14 | Favoritos desde fila y reproductor, orden y persistencia | I | Room, interfaz y prueba de colección |
+| CF-15 | CRUD de listas, descripción y título | I | CatalogCollectionsTest + editor existente |
+| CF-16 | Portadas privadas de listas y reemplazo/retirada | I | CatalogCollectionsTest + Photo Picker |
+| CF-17 | Membresías, orden, duplicados y borrado relacional | I | CatalogCollectionsTest |
+| CF-18 | Agrupación y detalle de álbum y artista | I | Vistas, modelos y agrupación ejecutada |
+| CF-19 | Géneros y detalle con metadatos reales | I | Vistas, catálogo y agrupación |
+| CF-20 | Orden idéntico entre transporte contextual y detalle | P | NV-02 |
+| CF-21 | Siete destinos, navegación y minirreproductor persistente | I | Recorrido Compose implementado; QA-01 corrige fragilidad de prueba |
+| CF-22 | Minirreproductor, reproductor, slider y estado único | I | Service y pruebas de transporte |
+| CF-23 | Cola real, historial, arrastre y autoscroll | I | Prueba de arrastre y evidencia 3.1 |
+| CF-24 | Aleatorio, repetición, anterior y final natural | I | PlaybackQueueTest y sesión |
+| CF-25 | Recientes, cierre, checkpoint y restauración en pausa | I | Pruebas de sesión y reportes 3.1/3.2 |
+| CF-26 | Controles externos, foco e interrupciones de audio | I | Prueba de foco y evidencia emulador |
+| CF-27 | Rutas físicas, auriculares y Bluetooth | P | RP-03 |
+| CF-28 | Orientación vertical y presentación adaptada | I | Manifest, evidencia 3.1. Límites de dispositivos en QA-01 |
+| CF-29 | Portadas durante cambios rápidos y estados de pulsación | I | Evidencia 3.1 y código. Repetir matriz visual VS-01 |
+| CF-30 | Tema SONIQ activo y catálogo de diseño centralizado | P | TH-01 |
+| CF-31 | Demostración estática Neón/Aurora y selector | F | TH-01 |
+| CF-32 | Perfil local con nombre y almacenamiento | F | PR-01 |
+| CF-33 | Avatar, selector, recorte y sustitución/retirada | F | PR-01 |
+| CF-34 | Ajustes, datos de biblioteca y ecualizador informativo | P | PR-02 |
+| CF-35 | Validación de diseño en detalles, vacíos, formularios y teclado | P | VS-01, VS-02 |
+| CF-36 | Accesibilidad y contraste con TalkBack y texto grande | P | QA-02 |
+| CF-37 | Escala, disco, memoria, IPC y batería medidos | P | PF-01, PF-02, PF-03 |
+| CF-38 | Matriz física/API 26, distribución, datos y privacidad final | P | QA-01, QA-03 |
+
+## Seguimiento de la etapa 5.1
+
+Las tablas anteriores conservan los criterios originales y la medición de 4.1 como línea de base. La etapa 5.1 tiene evidencia por ID en el [informe](STAGE_5_1_REPORT.md). La validación física sigue abierta. Los resultados automatizados corresponden a JVM o a Android 17, API 37, en emulador.
+
+| ID | Implementación y evidencia de 5.1 | Pendiente de aceptación |
+|---|---|---|
+| IM-01 | Selector de árbol, procedencia, índice incremental, exclusiones y desvinculación. Reescaneo, arranque nuevo y raíz compartida comprobados. [Selector y reescaneo](build/stage5.1/03-reescaneo.png) · [Reinicio](build/stage5.1/reinicio-controlado.log) · [Desvinculación](build/stage5.1/exclusiones-y-desvinculacion.log). | API 26, otros proveedores y fallo temporal de listado inducido. |
+| IM-02 | UUID, favoritos y membresía preservados en migraciones y recuperación. El M4A renombrado conserva relaciones. Se verificó la liberación del grant individual anterior y la conservación del grant compartido. [Recuperación](build/stage5.1/recuperacion-grande.log). | Proveedores externos y casos concurrentes de la matriz original. |
+| IM-03 | SHA-256 hasta EOF y conteo real. Recuperación de 68.409.241 bytes verificada. Las pruebas JVM cubren cancelación y dos archivos de la misma longitud que difieren en el último byte. [Pruebas JVM](app/build/reports/tests/testDebugUnitTest/index.html). | Proveedor real con tamaño omitido o inexacto. |
+| IM-04 | MP3, FLAC y M4A probados. El árbol rechazó un MP3 vacío y continuó. [Importación](build/stage5.1/02-importacion-en-reproduccion.png) · [Instrumentación](build/stage5.1/instrumentation-final.log). | Corpus completo de variantes CBR/VBR y arte M4A dañado. |
+| IM-05 | Resumen, cancelación y reintento. Se comprobó un alta confirmada antes de cancelar y una nueva pasada sin duplicados. La captura de primera importación muestra el MP3 en reproducción. [Informe 5.1](STAGE_5_1_REPORT.md). | Proveedor que interrumpe o bloquea un lote real. |
+| NV-01 | Prueba de siete destinos, desplazamiento de cuadrícula y navegación artista→álbum con minirreproductor. [Instrumentación](build/stage5.1/instrumentation-final.log). | Matriz de tamaños y variaciones de datos. |
+| NV-02 | Los UUID elegibles se cotejaron en ambos sentidos para los botones y las filas. El selector de cabecera inició la pista esperada en ambos sentidos. Electrónica incluyó un homónimo sin acceso. [Evidencia de orden](STAGE_5_1_REPORT.md#evidencia-por-identificador). | Aplicar los criterios originales a las combinaciones y dispositivos restantes. |
+| RP-01 | M4A con salto basado en duración real, restauración en pausa e inicio desde 21.543 ms tras reinicio controlado. [Reinicio](build/stage5.1/reinicio-controlado.log). | Matriz física y escenarios de compatibilidad. |
+| QA-01 | Se corrigieron las dos pruebas frágiles de 4.1. La suite registró 22 aprobadas, 0 fallos y cinco casos condicionados. Las fases de reinicio, SAF, revocación, árbol y escala tienen evidencia separada. [Informe](STAGE_5_1_REPORT.md). | API 26, teléfono y actualización de instalación física. |
+| PF-01 | Medición preliminar de 100 y 1.000 archivos sintéticos con tiempo y PSS. [Mediciones](build/stage5.1/escala-preliminar.log). | Auditoría formal de 500, 2.000 y 10.000 pistas con percentiles y audio continuo. |
+| DOC-02 | AGENTS, ARCHITECTURE, ROADMAP, plan definitivo y matrices sincronizados. Se preservaron los informes históricos. [Plan definitivo](FINAL_ROADMAP.md). | Seguimiento de los avisos abiertos en la candidata. |

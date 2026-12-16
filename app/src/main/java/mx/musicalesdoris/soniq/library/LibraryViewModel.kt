@@ -15,7 +15,47 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class LibraryViewModel(private val library: SongLibrary) : ViewModel() {
+class LibraryViewModel internal constructor(
+    private val library: SongLibrary,
+    private val folders: FolderImportCoordinator
+) : ViewModel() {
+    internal val folderRoot = folders.root.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    private val mutableFolderScan = MutableStateFlow<FolderImportState?>(null)
+    internal val folderScan = mutableFolderScan.asStateFlow()
+    private var folderJob: Job? = null
+
+    internal fun scanFolder(selection: Uri? = null) {
+        if (folderJob?.isActive == true || mutableImporting.value) return
+        val initial = FolderImportState(running = true)
+        mutableFolderScan.value = initial
+        folderJob = viewModelScope.launch {
+            try {
+                val result = if (selection == null || folders.choose(selection)) {
+                    folders.scan { mutableFolderScan.value = initial.copy(progress = it) }
+                } else FolderScanProgress(rootUnavailable = true)
+                mutableFolderScan.value = FolderImportState(progress = result)
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                mutableFolderScan.value = FolderImportState(
+                    progress = mutableFolderScan.value?.progress ?: FolderScanProgress(), cancelled = true
+                )
+                throw error
+            } catch (_: SQLiteException) {
+                mutableFolderScan.value = FolderImportState(failed = true)
+            }
+        }
+    }
+
+    internal fun cancelFolderScan() { folderJob?.cancel() }
+    internal fun dismissFolderScan() { mutableFolderScan.value = null }
+
+    internal fun detachFolder() {
+        if (folderJob?.isActive == true) return
+        folderJob = viewModelScope.launch {
+            if (folders.detach()) dismissFolderScan()
+            else mutableFolderScan.value = FolderImportState(failed = true)
+        }
+    }
+
     enum class ImportNotice { DUPLICATE, FAILED, RECOVERED, RECOVERY_FAILED, REFRESH_FAILED, COLLECTION_FAILED }
 
     val catalog = combine(library.songs, library.playlists) { songs, playlists ->
@@ -31,7 +71,7 @@ class LibraryViewModel(private val library: SongLibrary) : ViewModel() {
     val notice = mutableNotice.asStateFlow()
 
     fun importSongs(uris: List<Uri>, onImported: (Song) -> Unit, recoverySongID: String? = null) {
-        if (uris.isEmpty() || mutableImporting.value) return
+        if (uris.isEmpty() || mutableImporting.value || folderJob?.isActive == true) return
         mutableImporting.value = true
         mutableNotice.value = null
         viewModelScope.launch {
@@ -53,7 +93,7 @@ class LibraryViewModel(private val library: SongLibrary) : ViewModel() {
     }
 
     fun refresh(forceMetadata: Boolean = false) {
-        if (refreshJob?.isActive == true) return
+        if (refreshJob?.isActive == true || folderJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
             mutableRefreshing.value = true
             try {
@@ -107,3 +147,10 @@ class LibraryViewModel(private val library: SongLibrary) : ViewModel() {
         mutableNotice.value = null
     }
 }
+
+internal data class FolderImportState(
+    val running: Boolean = false,
+    val progress: FolderScanProgress = FolderScanProgress(),
+    val cancelled: Boolean = false,
+    val failed: Boolean = false
+)

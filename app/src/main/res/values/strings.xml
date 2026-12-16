@@ -66,4 +66,16 @@
         <item quantity="one">%d canción</item>
         <item quantity="other">%d canciones</item>
     </plurals>
+    <string name="folder_import">Importar carpeta</string>
+    <string name="folder_change">Elegir otra carpeta</string>
+    <string name="folder_rescan">Reescanear %1$s</string>
+    <string name="folder_detach">Desvincular carpeta</string>
+    <string name="folder_scan_running">Escaneando carpeta</string>
+    <string name="folder_scan_complete">Reescaneo terminado</string>
+    <string name="folder_scan_cancelled">Escaneo cancelado. Puedes reescanear para continuar.</string>
+    <string name="folder_scan_unavailable">No hay acceso a la carpeta. Vuelve a seleccionarla en Configuración.</string>
+    <string name="folder_scan_failed">No se pudo completar el escaneo.</string>
+    <string name="folder_scan_summary">Añadidas %1$d · Existentes %2$d · Excluidas %3$d · Rechazadas %4$d · Errores de carpeta %5$d</string>
+    <string name="folder_scan_cancel">Cancelar escaneo</string>
+    <string name="folder_scan_close">Cerrar resumen</string>
 </resources>

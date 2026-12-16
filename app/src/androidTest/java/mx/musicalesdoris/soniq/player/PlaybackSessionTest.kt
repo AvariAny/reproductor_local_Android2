@@ -289,7 +289,7 @@ class PlaybackSessionTest {
     @Test fun restoresPlayingAndImmediateSeekAcrossFormats() = withSession { controller, catalog ->
         val mp3 = catalog.single { it.title == "Tono MP3 SONIQ" }
         val m4a = catalog.single { it.title == "Tono M4A SONIQ" }
-        val nearEnd = 87_654L
+        var observedNearEnd: Long? = null
         val activePosition = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             select(controller, mp3)
             awaitPlayer(controller, "MP3 listo") { currentMediaItem?.mediaId == mp3.id && isPlaying }
@@ -312,15 +312,20 @@ class PlaybackSessionTest {
                 awaitRestoredPosition(restored, mp3, activePosition)
                 select(restored, m4a)
                 awaitPlayer(restored, "M4A listo") { currentMediaItem?.mediaId == m4a.id && isPlaying }
+                val duration = onPlayer(restored) { duration }
+                assertTrue("El fixture M4A debe permitir un salto cercano al final", duration > 8_000)
+                val target = duration - minOf(7_000, duration / 8)
+                observedNearEnd = target
                 onPlayer(restored) { pause() }
                 scenario.onActivity {
-                    restored.seekTo(nearEnd)
+                    restored.seekTo(target)
                     it.finishAndRemoveTask()
                 }
                 awaitPlayer(restored, "tarea retirada inmediatamente después del salto") { !isConnected }
             }
         }
 
+        val nearEnd = requireNotNull(observedNearEnd)
         repeat(2) {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 withController { restored -> awaitRestoredPosition(restored, m4a, nearEnd) }
@@ -340,7 +345,7 @@ class PlaybackSessionTest {
 
         ActivityScenario.launch(MainActivity::class.java).use {
             withController { restored ->
-                awaitPlayer(restored, "la nueva pista no hereda los 87 654 ms") {
+                awaitPlayer(restored, "la nueva pista no hereda el salto del M4A") {
                     currentMediaItem?.mediaId == mp3.id && playbackState == Player.STATE_READY &&
                         !playWhenReady && currentPosition in 0..1_500
                 }
@@ -426,7 +431,21 @@ class PlaybackSessionTest {
                     currentMediaItem?.mediaId?.let { it != song.id } == true &&
                         playbackState == Player.STATE_READY && !playWhenReady && currentPosition == 0L
                 }
-                bounds("Horizonte FLAC")
+                val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+                val search = kotlinx.coroutines.withTimeoutOrNull(5_000) {
+                    var editable: AccessibilityNodeInfo? = null
+                    while (editable == null) {
+                        editable = automation.rootInActiveWindow?.let(::findEditable)
+                        if (editable == null) delay(50)
+                    }
+                    editable
+                } ?: error("No se encontró el buscador del catálogo")
+                assertTrue("La búsqueda del fixture debe aplicarse",
+                    search.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
+                        putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, song.title)
+                    }))
+                bounds(song.title)
+                bounds("Sin acceso · toca para recuperarlo")
             }
         }
     }
@@ -469,13 +488,21 @@ class PlaybackSessionTest {
 
     private suspend fun bounds(label: String): Rect {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        return kotlinx.coroutines.withTimeout(5_000) {
+        return kotlinx.coroutines.withTimeoutOrNull(5_000) {
             var found: Rect? = null
             while (found == null) {
                 found = automation.rootInActiveWindow?.let { findBounds(it, label) }
                 if (found == null) delay(50)
             }
             found
+        } ?: error("Elemento ausente en reproducción: $label")
+    }
+
+    private fun findEditable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val setText = AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_TEXT
+        if (node.isVisibleToUser && setText in node.actionList) return node
+        return (0 until node.childCount).firstNotNullOfOrNull { index ->
+            node.getChild(index)?.let(::findEditable)
         }
     }
 
