@@ -1,6 +1,6 @@
 # Arquitectura de SONIQ para Android
 
-**Estado · arquitectura aprobada, etapa 5.2 incorporada.** La arquitectura espejo de Reproductor_Local_iOS es el criterio principal para mantener ambos proyectos. La referencia es el commit `35552f75e306ffefc939609d7c697998f6716a61`. Kotlin, Jetpack Compose, MVVM ligero, Media3, Room, DataStore y SAF son las tecnologías aprobadas.
+**Estado · arquitectura aprobada, etapa 5.3 incorporada.** La arquitectura espejo de Reproductor_Local_iOS es el criterio principal para mantener ambos proyectos. La referencia es el commit `35552f75e306ffefc939609d7c697998f6716a61`. Kotlin, Jetpack Compose, MVVM ligero, Media3, Room, DataStore y SAF son las tecnologías aprobadas.
 
 ## Regla del espejo
 
@@ -39,7 +39,11 @@ La UI recibe estado inmutable y emite acciones. Los ViewModels de AndroidX expon
 
 SAF mantiene permisos de lectura según la capacidad del proveedor. Si un documento deja de abrirse, el catálogo conserva su registro y relaciones. La aplicación abre el archivo original por su URI. Solo el arte derivado usa almacenamiento privado. [Acceso a documentos de Android](https://developer.android.com/training/data-storage/shared/documents-files).
 
-`ThemeStore.kt` resuelve SONIQ como tema predeterminado y operativo. `LibraryComponent.kt` conserva IDs de componentes. Las fichas de Neón y Aurora en `ThemePickerView.kt`, con arte de `ThemeArtworkView.kt`, representan sus paletas y anticipan las demostraciones. Standard queda diferido. `LocalProfileStore.kt` conserva el nombre y la referencia al JPEG de perfil mediante las mismas preferencias DataStore. La posición de reanudación en milisegundos se guarda en DataStore junto al UUID de la pista y el contexto. El checkpoint guarda la secuencia efectiva, una copia del orden secuencial, el historial de la última permutación por colección y los modos de aleatorio y repetición. Las portadas se almacenan fuera de Room. Las listas copian el resultado del selector nativo a una imagen privada acotada y conservan su nombre de archivo en Room. La referencia a la imagen se confirma antes de retirar la antigua. [Selector de fotos de Android](https://developer.android.com/training/data-storage/shared/photo-picker).
+`ThemeStore.kt` resuelve SONIQ como tema predeterminado y operativo. `LibraryComponent.kt` conserva IDs de componentes. Las fichas de Neón y Aurora en `ThemePickerView.kt` abren una vista previa en la misma hoja. `ThemeArtworkView.kt` carga el arte del tema y `LibraryComponent.playerScreen` identifica la variante ilustrada. Standard queda diferido. `LocalProfileStore.kt` conserva el nombre y la referencia al JPEG de perfil mediante las mismas preferencias DataStore. La posición de reanudación en milisegundos se guarda en DataStore junto al UUID de la pista y el contexto. El checkpoint guarda la secuencia efectiva, una copia del orden secuencial, el historial de la última permutación por colección y los modos de aleatorio y repetición. Las portadas se almacenan fuera de Room. Las listas copian el resultado del selector nativo a una imagen privada acotada y conservan su nombre de archivo en Room. La referencia a la imagen se confirma antes de retirar la antigua. [Selector de fotos de Android](https://developer.android.com/training/data-storage/shared/photo-picker).
+
+### Demostraciones de temas
+
+`ThemePickerView.kt` guarda el ID de la vista previa en estado de navegación de Compose. La preferencia de tema se escribe mediante `ThemeStore.kt` al seleccionar SONIQ. `ThemePreviewView.kt` recibe el descriptor visual `PlayerTheme`. Adapta la portada, composición y transporte de `PlayerView.swift` con una muestra estática que usa recursos locales. Atrás vuelve al selector y recupera su desplazamiento. La vista se presenta en la misma hoja de Compose y comparte los iconos existentes. El transporte ilustrado carece de acciones y de dependencias de Media3, perfil o catálogo. [Informe de etapa 5.3](STAGE_5_3_REPORT.md).
 
 ### Perfil y configuración
 

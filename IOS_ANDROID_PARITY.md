@@ -222,11 +222,11 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 
 | Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
-| `Themes/LibraryComponent.swift` | `themes/LibraryComponent.kt` | Directa | — | IDs estables de las piezas y sus variantes. | Implementado en 5.2 |
-| `Themes/PlayerTheme.swift` | `themes/PlayerTheme.kt` | Directa | ComponentVariantID, LibraryComponent | Paleta, arte, nombre, descripción y estado operativo de los temas. | Implementado en 5.2 |
-| `Themes/ThemeArtworkView.swift` | `themes/ThemeArtworkView.kt` | Directa | PlayerTheme | Miniaturas SONIQ y Neón y onda de Aurora sobre su gradiente. | Implementado en 5.2 |
-| `Themes/ThemePickerView.swift` | `themes/ThemePickerView.kt` | Directa | PlayerTheme, ThemeArtworkView, ThemeStore | Hoja de temas, selección SONIQ y fichas rotuladas para Neón y Aurora. | Implementado en 5.2 |
-| `Themes/ThemeStore.swift` | `themes/ThemeStore.kt` | Directa | ComponentVariantID, LibraryComponent, PlayerTheme, PlayerThemeID | Resuelve selección persistente, variantes y SONIQ por defecto. Rechaza IDs de demostración. | Implementado en 5.2 |
+| `Themes/LibraryComponent.swift` | `themes/LibraryComponent.kt` | Directa | — | El registro de playerScreen identifica las dos variantes ilustrativas. | Vigente en 5.3 |
+| `Themes/PlayerTheme.swift` | `themes/PlayerTheme.kt` | Directa | ComponentVariantID, LibraryComponent | Paletas originales, disposiciones inmersiva/compacta y radios de portada para las muestras. | Vigente en 5.3 |
+| `Themes/ThemeArtworkView.swift` | `themes/ThemeArtworkView.kt` | Directa | PlayerTheme | Miniaturas compartidas y portadas de muestra. Neón reutiliza NeonSunset y Aurora la onda sobre gradiente. | Vigente en 5.3 |
+| `Themes/ThemePickerView.swift` | `themes/ThemePickerView.kt` | Directa | PlayerTheme, ThemeArtworkView, ThemeStore | Selector SONIQ y navegación hacia dos demostraciones en la misma hoja, con retorno y desplazamiento guardados. | Vigente en 5.3 |
+| `Themes/ThemeStore.swift` | `themes/ThemeStore.kt` | Directa | ComponentVariantID, LibraryComponent, PlayerTheme, PlayerThemeID | SONIQ conserva el registro de preferencia y las únicas opciones operativas. | Vigente en 5.3 |
 
 ## Correspondencias y auxiliares incorporados en 5.1
 
@@ -266,3 +266,17 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `theme_soniq_orbit.jpg` y `theme_neon_sunset.jpg` | Miniaturas de `SoniqOrbit.imageset` y `NeonSunset.imageset`. Aurora conserva el símbolo de onda de Swift. |
 
 [Informe 5.2](STAGE_5_2_REPORT.md) · [Evidencia por criterio](PENDING_TASKS.md#seguimiento-de-la-etapa-52).
+
+## Etapa 5.3
+
+| Android | Swift y alcance |
+|---|---|
+| `themes/ThemePickerView.kt` y `ThemeStore.kt` | `Themes/ThemePickerView.swift` y `ThemeStore.swift`. El selector abre muestras locales y mantiene el contrato operativo de SONIQ. |
+| `themes/PlayerTheme.kt`, `LibraryComponent.kt` y `ThemeArtworkView.kt` | Archivos homónimos de `Themes/`. Solo `playerScreen` se registra como muestra para Neón y Aurora. La portada y los tokens se reutilizan entre ficha y muestra. |
+| `themes/ThemePreviewView.kt` y `platform/ui/SoniqPageSheet.kt` | Auxiliares Android que presentan un extracto estático de `Player/PlayerView.swift` dentro de la hoja de temas. `PlayerView.kt` conserva su ubicación como base estándar diferida. |
+| `theme_neon_sunset_preview.jpg` | Derivación de 768 × 768 px de `NeonSunset.imageset`, usada en la muestra. Aurora reproduce la onda sobre su gradiente. |
+| `SoniqNavigationTest.kt` y `LocalProfileStoreTest.kt` | Verifican navegación, accesibilidad semántica, reproducción y reinicio en Android. |
+
+Los 35 Swift excluidos por alcance en 4.1 conservan esa clasificación. Incluyen cabeceras y navegación de Neón y Aurora, sus filas y tarjetas de canciones, álbumes, artistas, listas, géneros y carpetas, los minirreproductores alternos y las composiciones Standard. Los cuatro Kotlin de ese grupo ya presentes corresponden al reproductor estándar y a los tres archivos del minirreproductor alterno (dos contenedores y contenido compartido). La muestra de `PlayerView.swift` carece de responsabilidad de reproducción y se contabiliza como auxiliar de presentación. [Informe de etapa 5.3](STAGE_5_3_REPORT.md).
+
+Cobertura estructural vigente de 5.3, **78/127 (61,4 %)** para el alcance original y **74/92 (80,4 %)** para el alcance reducido. El cálculo usa rutas existentes y conserva la tabla histórica como inventario de planificación. [Método y denominadores](IOS_ANDROID_PARITY_FINAL_AUDIT.md#recuento-estructural-en-53).

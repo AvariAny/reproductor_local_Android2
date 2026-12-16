@@ -1,6 +1,7 @@
 package mx.musicalesdoris.soniq.library
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -20,6 +21,7 @@ import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerThemeID
 import mx.musicalesdoris.soniq.themes.ThemeStore
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -27,6 +29,55 @@ import org.junit.runner.RunWith
 class LocalProfileStoreTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val app = AppContainer.from(context)
+
+    @Test fun restoresSoniqAndTheLocalAvatarAfterAndroidRestart() = runBlocking<Unit> {
+        val phase = InstrumentationRegistry.getArguments().getString("soniqThemeReboot")
+        assumeTrue(phase == "write" || phase == "verify")
+        val previousName = File(context.cacheDir, "stage53-profile-name.txt")
+        val previousAvatar = File(context.cacheDir, "stage53-profile-avatar.png")
+        val fixtureName = "Perfil de prueba 5.3"
+        val fixtureColor = Color.rgb(28, 154, 139)
+        if (phase == "write") {
+            val before = app.profile.profile.first()
+            previousName.writeText(before.name)
+            val original = before.avatar
+            if (original == null) previousAvatar.delete() else {
+                previousAvatar.outputStream().use { original.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            val avatar = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+            try {
+                avatar.eraseColor(fixtureColor)
+                app.profile.saveAvatar(fixtureName, ProfileAvatarEdit.Replace(avatar))
+                assertTrue(app.themes.select(PlayerThemeID.soniq))
+                assertEquals(PlayerThemeID.soniq.id, app.preferences.selectedThemeID.first())
+            } finally {
+                avatar.recycle()
+            }
+        } else {
+            try {
+                assertEquals(PlayerThemeID.soniq, app.themes.selectedID.first())
+                assertEquals(PlayerThemeID.soniq.id, app.preferences.selectedThemeID.first())
+                val restored = app.profile.profile.first()
+                assertEquals(fixtureName, restored.name)
+                val avatar = requireNotNull(restored.avatar)
+                assertEquals(512, avatar.width)
+                assertEquals(512, avatar.height)
+                val pixel = avatar.getPixel(256, 256)
+                assertEquals(Color.green(fixtureColor).toDouble(), Color.green(pixel).toDouble(), 3.0)
+                assertEquals(Color.blue(fixtureColor).toDouble(), Color.blue(pixel).toDouble(), 3.0)
+                println("TH-01 después de reiniciar: SONIQ persistido y perfil con avatar privado 512 × 512 restaurado")
+            } finally {
+                val backup = if (previousAvatar.isFile) BitmapFactory.decodeFile(previousAvatar.path) else null
+                if (previousName.isFile) {
+                    val edit = backup?.let { ProfileAvatarEdit.Replace(it) } ?: ProfileAvatarEdit.Remove
+                    app.profile.saveAvatar(previousName.readText(), edit)
+                }
+                backup?.recycle()
+                previousName.delete()
+                previousAvatar.delete()
+            }
+        }
+    }
 
     @Test fun profilePreservesGraphemesAndARejectedNameDoesNotChangeTheSavedProfile() = runBlocking {
         val previous = app.profile.profile.first()

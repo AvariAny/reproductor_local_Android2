@@ -1,6 +1,7 @@
 package mx.musicalesdoris.soniq
 
 import android.content.ComponentName
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
@@ -14,6 +15,7 @@ import androidx.media3.session.SessionResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -26,6 +28,8 @@ import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.player.AudioPlayerService
 import mx.musicalesdoris.soniq.player.NowPlayingController
 import mx.musicalesdoris.soniq.platform.AppContainer
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
@@ -36,6 +40,109 @@ import org.junit.runner.RunWith
 class SoniqNavigationTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val automation = instrumentation.uiAutomation
+
+    @Test
+    @OptIn(UnstableApi::class)
+    fun themePreviewsPreservePlaybackProfileAndThemePreference() = runBlocking<Unit> {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue(args.getString("soniqPlayback") == "true")
+        val context = instrumentation.targetContext
+        val app = AppContainer.from(context)
+        val savedTheme = app.preferences.selectedThemeID.first()
+        val savedProfile = app.preferences.localProfile.first()
+        val tone = app.library.snapshot().single { it.title == "Tono MP3 SONIQ" }
+        val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, AudioPlayerService::class.java)))
+            .buildAsync()
+        val controller = future.get(15, TimeUnit.SECONDS)
+        suspend fun verifyTrack(playing: Boolean): Long = withContext(Dispatchers.Main) {
+            assertEquals(tone.id, controller.currentMediaItem?.mediaId)
+            assertEquals(playing, controller.isPlaying)
+            controller.currentPosition
+        }
+        fun capture(name: String) {
+            if (args.getString("soniqEvidence") != "true") return
+            instrumentation.waitForIdleSync()
+            SystemClock.sleep(160)
+            val screenshot = requireNotNull(automation.takeScreenshot())
+            try {
+                File(context.cacheDir, name).outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            } finally {
+                screenshot.recycle()
+            }
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                await("Colección completa")
+                val result = withContext(Dispatchers.Main) {
+                    controller.sendCustomCommand(NowPlayingController.selectCommand, Bundle().apply {
+                        putString(NowPlayingController.SONG_ID, tone.id)
+                    })
+                }
+                assertEquals(SessionResult.RESULT_SUCCESS, result.get(10, TimeUnit.SECONDS).resultCode)
+                assertTrue(withTimeoutOrNull(8_000) {
+                    while (!withContext(Dispatchers.Main) { controller.isPlaying && controller.currentMediaItem?.mediaId == tone.id }) {
+                        delay(40)
+                    }
+                    true
+                } == true)
+                suspend fun queueState() = withContext(Dispatchers.Main) {
+                    val extras = controller.sessionExtras
+                    extras.getStringArrayList(NowPlayingController.QUEUE_IDS)?.toList() to
+                        extras.getString(NowPlayingController.CONTEXT)
+                }
+                val queue = queueState()
+                val mini = miniPlayerBounds()
+                click("Configuración")
+                click("Perfil")
+                click(waitFor("Temas") { it.text?.toString()?.startsWith("Temas") == true })
+                await("Elige un tema")
+                capture("stage53-selector.png")
+                for ((name, file) in listOf("Neón" to "stage53-neon.png", "Aurora" to "stage53-aurora.png")) {
+                    val origin = verifyTrack(true)
+                    val started = SystemClock.elapsedRealtime()
+                    click(waitFor(name) { it.text?.toString()?.startsWith(name) == true })
+                    val controls = waitFor("controles ilustrativos") {
+                        it.contentDescription?.toString()?.startsWith("Ilustración de progreso") == true
+                    }
+                    assertFalse("La ilustración de transporte carece de acción", controls.isClickable)
+                    inScrollableCollection("Paleta")
+                    val position = verifyTrack(true)
+                    val elapsed = SystemClock.elapsedRealtime() - started
+                    assertTrue("Posición continua: ${position - origin} ms en ${elapsed} ms",
+                        position >= origin && kotlin.math.abs(position - origin - elapsed) < 1_500)
+                    assertEquals(queue, queueState())
+                    assertEquals(savedTheme, app.preferences.selectedThemeID.first())
+                    assertEquals(PlayerThemeID.soniq, app.themes.selectedID.first())
+                    capture(file)
+                    println("TH-01 $name · activa ${tone.id} · ${origin}→${position} ms · cola ${queue.first}")
+                    if (name == "Neón") click("Atrás") else input("keyevent KEYCODE_BACK")
+                    await("Elige un tema")
+                }
+                withContext(Dispatchers.Main) { controller.pause() }
+                assertTrue(withTimeoutOrNull(5_000) {
+                    while (withContext(Dispatchers.Main) { controller.isPlaying }) delay(40)
+                    true
+                } == true)
+                val pausedAt = verifyTrack(false)
+                click(waitFor("Neón") { it.text?.toString()?.startsWith("Neón") == true })
+                await("Demostración visual")
+                click("Atrás")
+                await("Elige un tema")
+                assertEquals(pausedAt, verifyTrack(false))
+                assertEquals(queue, queueState())
+                assertEquals(savedTheme, app.preferences.selectedThemeID.first())
+                assertEquals(savedProfile, app.preferences.localProfile.first())
+                click("Cerrar")
+                assertEquals(mini, miniPlayerBounds())
+                println("TH-01 pausa conservada en $pausedAt ms y DataStore de perfil y tema conservados")
+            }
+        } finally {
+            withContext(Dispatchers.Main) {
+                controller.pause()
+                MediaController.releaseFuture(future)
+            }
+        }
+    }
 
     @Test
     @OptIn(UnstableApi::class)

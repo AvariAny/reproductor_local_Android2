@@ -143,3 +143,23 @@ La autorización de 5.2 registra **17 pruebas físicas satisfactorias** para la 
 | Etapa original 7 | Orden cotejado con Swift. Canciones mantiene el orden de catálogo y Favoritos el orden reversible por incorporación. | Escenarios de QA-02 y NV-01 existentes. |
 
 [Pruebas y evidencia por criterio de 5.2](STAGE_5_2_REPORT.md).
+
+## Seguimiento de la etapa 5.3
+
+Al autorizar 5.3, el usuario confirmó **21 comprobaciones físicas satisfactorias de 5.2**. El dato agregado acredita el cierre funcional de los temas operativos y el perfil/configuración, etapas originales 5 y 11. El cotejo de Canciones y Favoritos con Swift sustenta el cierre de la etapa original 7. El informe automatizado de 5.2 conserva sus resultados históricos. [Informe 5.2](STAGE_5_2_REPORT.md).
+
+| ID | Estado y alcance | Evidencia |
+|---|---|---|
+| TH-01 | Etapa original 12 implementada con dos vistas previas, transporte ilustrativo y selección operativa SONIQ. Standard y las variantes funcionales de Neón y Aurora quedan diferidos. | [Capturas, retorno y sesión activa](STAGE_5_3_REPORT.md). La aceptación física específica de 5.3 queda pendiente. |
+| PR-01 / PR-02 | Cierre funcional de la etapa original 11. Perfil, avatar y configuración aceptados en el checklist físico de 5.2. | [Informe histórico](STAGE_5_2_REPORT.md) · [Regresiones 5.3](STAGE_5_3_REPORT.md). |
+| NV-01 / NV-02 | Cierre por equivalencia de la etapa original 7. Orden de catálogo en Canciones y orden reversible de incorporación en Favoritos. | [Roadmap original](FINAL_ROADMAP.md#evaluación-del-checklist-original-del-0-al-13). Se conservan las verificaciones transversales de navegación en tamaños y corpus variados. |
+
+## Pendientes consolidados para la auditoría final
+
+| Área | Pendientes y criterios vigentes |
+|---|---|
+| Compatibilidad y datos | QA-01, IM-01–06. Probar API 26, 32 y 33, más la versión reciente de referencia. Cubrir instalación nueva y actualización física, permisos, proveedores SAF y de fotos, almacenamiento extraíble, formatos y errores parciales de acceso. |
+| Reproducción | RP-01–03, NV-01/02. Matriz física de bloqueo, Recientes, foco, Bluetooth y cable. Disposición de controles, cambios de catálogo, largas colas y recorridos de navegación y orden. |
+| Rendimiento | PF-01–03. Corpus de 500, 2.000 y 10.000 pistas, arranque/importación y recomposición, percentiles, PSS, trazas de arte y decodificación, IPC y consumo con audio activo. |
+| Fidelidad y accesibilidad | VS-01/02, QA-02. Contraste, TalkBack, teclado externo, escalas 1,3× y 2×, estados largos/vacíos, portadas durante cambios y validación física de 5.3. |
+| Candidata y documentación | QA-03, AR-01, DOC-01/02. Permisos, respaldo/privacidad, firma y actualización de candidata, evidencia histórica y revisión de avisos de lint. La auditoría final comienza tras autorización. |

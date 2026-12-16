@@ -3,6 +3,7 @@ package mx.musicalesdoris.soniq.themes
 import java.io.IOException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -12,12 +13,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,13 +33,28 @@ internal fun ThemePickerView(store: ThemeStore, theme: PlayerTheme, onClose: () 
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
-    SoniqPageSheet("Temas", theme, onClose, canClose = !saving) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+    var previewID by rememberSaveable { mutableStateOf<PlayerThemeID?>(null) }
+    val selectorScroll = rememberScrollState()
+    val preview = PlayerTheme.all.firstOrNull { it.id == previewID && it.hasPreview }
+    val backdrop: (@Composable BoxScope.() -> Unit)? = if (preview == null) null else { { ThemePreviewBackdrop(preview) } }
+    SoniqPageSheet(preview?.name ?: "Temas", preview ?: theme,
+        onClose = if (preview == null) onClose else { { previewID = null } },
+        closeLabel = if (preview == null) "Cerrar" else "Atrás",
+        canClose = !saving, background = backdrop) {
+        if (preview != null) {
+            ThemePreviewView(preview, Modifier.weight(1f).fillMaxWidth())
+            return@SoniqPageSheet
+        }
+        Column(Modifier.fillMaxWidth().verticalScroll(selectorScroll).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Elige un tema", color = theme.primaryText, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 for (choice in PlayerTheme.all) {
                     ThemeChoice(choice, choice.id == selected, !saving) {
+                        if (choice.hasPreview) {
+                            previewID = choice.id
+                            return@ThemeChoice
+                        }
                         scope.launch {
                             saving = true
                             try {
@@ -64,7 +79,10 @@ private fun ThemeChoice(choice: PlayerTheme, active: Boolean, canSelect: Boolean
     val shape = RoundedCornerShape(22.dp)
     val modifier = if (choice.isOperational) {
         Modifier.selectable(active, enabled = canSelect, role = Role.RadioButton, onClick = onSelect)
-    } else Modifier.semantics(mergeDescendants = true) { stateDescription = "Vista previa sin selección" }
+    } else Modifier.clickable(
+        enabled = choice.hasPreview && canSelect, role = Role.Button,
+        onClickLabel = "Ver demostración de ${choice.name}", onClick = onSelect
+    )
     Row(Modifier.fillMaxWidth().clip(shape)
         .background(if (choice.isOperational) choice.surface else choice.background)
         .border(1.dp, if (active) choice.accent else choice.border, shape).then(modifier).padding(12.dp),
@@ -77,5 +95,6 @@ private fun ThemeChoice(choice: PlayerTheme, active: Boolean, canSelect: Boolean
                 fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
         if (active) SoniqIcon(SoniqSymbol.Check, choice.accent, 23.dp)
+        if (choice.hasPreview) SoniqIcon(SoniqSymbol.Right, choice.accent, 20.dp)
     }
 }

@@ -4,7 +4,7 @@ El código Swift equivalente es la fuente de verdad para colores, dimensiones, c
 
 ## Catálogo y colores
 
-IDs persistentes `neon`, `aurora`, `soniq`. iOS presenta los temas en ese orden y arranca con Neón si falta una preferencia válida. Android presenta SONIQ primero como tema predeterminado y operativo, seguido de las fichas rotuladas «Demostración visual» de Neón y Aurora. Standard permanece diferido. Los valores RGB hexadecimales redondean los decimales de iOS a 8 bits.
+IDs persistentes `neon`, `aurora`, `soniq`. iOS presenta los temas en ese orden y arranca con Neón si falta una preferencia válida. Android presenta SONIQ primero como tema predeterminado y operativo. Las fichas de Neón y Aurora llevan el rótulo «Demostración visual» y abren sus vistas previas. Standard permanece diferido. Los valores RGB hexadecimales redondean los decimales de iOS a 8 bits.
 
 | Token | SONIQ claro | Neón oscuro | Aurora oscuro |
 |---|---|---|---|
@@ -44,6 +44,12 @@ En `library/components/song/` quedan `SongRow.kt`, `SoniqSongRow.kt`, `NeonSongR
 - Perfil conserva el gradiente azul hielo, avatar circular a 112 dp, título y tres indicadores cromados. Comparte los 80 dp de la cabecera de biblioteca. «Tu espacio» conserva Temas, Biblioteca local y Carpetas de música, con accesos directos y recuentos de Álbumes, Artistas y Géneros. El avatar del editor mide 104 dp. Las filas crecen con texto ampliado. Los indicadores pasan a una columna cuando el ancho disponible resulta insuficiente.
 - Configuración conserva Perfil, Ecualizador e Importar en un menú cromado único, con las acciones nativas de archivos, árbol y permiso de música. El minirreproductor digital se monta una sola vez en la biblioteca y el perfil.
 - Temas reutiliza las ilustraciones de iOS a tamaño de miniatura, con tarjeta de 22 dp y arte de 80 dp. Aurora usa la onda sobre un degradado. El estado seleccionado pertenece a SONIQ. El selector y los diálogos respetan los insets nativos de Android.
+
+## Demostraciones Neón y Aurora
+
+- Se usan las paletas e ilustraciones de `PlayerTheme.swift` y los dos halos radiales de `PlayerView.swift`. La disposición inmersiva de Neón parte de 52 dp de sangría total, máximo de 490 dp y radio de 28 dp. Aurora parte de 80 dp, máximo de 360 dp y radio de 36 dp. La portada se acota por altura para dejar visibles el transporte y la paleta. El contenido es desplazable.
+- Neón usa `NeonSunset` en resolución de vista previa. Aurora conserva la onda blanca sobre el gradiente diagonal de tres colores de `ThemeArtworkView.swift`. Título, texto secundario y tiempos monoespaciados siguen la jerarquía SwiftUI.
+- El transporte conserva la ilustración circular de 82 dp, los saltos de 15 segundos y el símbolo de repetición. El lector de pantalla recibe una descripción de conjunto. Atrás y las fichas son las acciones del recorrido de demostración. [Capturas y decisiones](STAGE_5_3_REPORT.md).
 
 ## Tipografía, imágenes y accesibilidad
 

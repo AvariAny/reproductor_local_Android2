@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -28,23 +29,31 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 internal fun SoniqPageSheet(
     title: String, theme: PlayerTheme, onClose: () -> Unit, closeLabel: String = "Cerrar",
     canClose: Boolean = true, action: @Composable (() -> Unit)? = null,
+    background: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Dialog(onDismissRequest = { if (canClose) onClose() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(),
             contentAlignment = Alignment.BottomCenter) {
-            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.94f)
-                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-                .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background, theme.bottomGlow)))) {
-                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onClose, enabled = canClose) { Text(closeLabel) }
-                    Text(title, Modifier.weight(1f).semantics { heading() }, color = theme.primaryText,
-                        textAlign = TextAlign.Center, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    if (action != null) action() else Spacer(Modifier.width(58.dp))
+            Box(Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.94f)
+                .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))) {
+                if (background != null) background() else {
+                    Box(Modifier.matchParentSize()
+                        .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background, theme.bottomGlow))))
                 }
-                content()
+                Column(Modifier.fillMaxSize()) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = onClose, enabled = canClose) {
+                            Text(closeLabel, color = if (theme.isOperational) Color.Unspecified else theme.primaryText)
+                        }
+                        Text(title, Modifier.weight(1f).semantics { heading() }, color = theme.primaryText,
+                            textAlign = TextAlign.Center, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                        if (action != null) action() else Spacer(Modifier.width(58.dp))
+                    }
+                    content()
+                }
             }
         }
     }
