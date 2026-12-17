@@ -14,6 +14,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -61,36 +63,45 @@ internal fun rememberPlayerDragMotion(): PlayerDragMotion {
 
 @Composable
 internal fun Modifier.playerVerticalDrag(
-    down: Boolean, motion: PlayerDragMotion, onComplete: (Float, Float) -> Unit
+    down: Boolean,
+    motion: PlayerDragMotion,
+    startRegion: (() -> Rect?)? = null,
+    onComplete: (Float, Float) -> Unit
 ): Modifier {
     val complete by rememberUpdatedState(onComplete)
+    val region by rememberUpdatedState(startRegion)
     val coordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
     val density = LocalDensity.current.density
-    return onGloballyPositioned { coordinates.value = it }.pointerInput(down, density, motion) {
+    val pass = if (startRegion == null) PointerEventPass.Main else PointerEventPass.Initial
+    return onGloballyPositioned { coordinates.value = it }.pointerInput(down, density, motion, pass) {
         // Keep distance independent of the graphics layer moving the gesture surface.
         fun windowPoint(position: Offset): Offset =
             coordinates.value?.takeIf { it.isAttached }?.localToWindow(position) ?: position
         val direction = if (down) 1f else -1f
         val slop = viewConfiguration.touchSlop
         awaitEachGesture {
-            val first = awaitFirstDown(requireUnconsumed = false)
+            val first = awaitFirstDown(requireUnconsumed = false, pass = pass)
             val start = windowPoint(first.position)
-            var path = Offset.Zero
+            val bounds = region
+            if (bounds != null && bounds()?.contains(start) != true) return@awaitEachGesture
             var dragging = false
             var settled = false
             val velocity = VelocityTracker()
             velocity.addPosition(first.uptimeMillis, Offset.Zero)
             try {
                 while (true) {
-                    val changes = awaitPointerEvent().changes
+                    val changes = awaitPointerEvent(pass).changes
                     val change = changes.firstOrNull { it.id == first.id } ?: break
                     if (change.isConsumed || changes.any { it.id != first.id && it.pressed }) break
+                    val path = windowPoint(change.position) - start
+                    val travel = path.y * direction
+                    velocity.addPosition(change.uptimeMillis, path)
                     if (!change.pressed) {
                         if (dragging) {
                             change.consume()
-                            velocity.addPosition(change.uptimeMillis, path)
                             val speed = velocity.calculateVelocity().y * direction
-                            val distance = motion.distance
+                            val distance = (travel - slop).coerceAtLeast(0f)
+                            motion.dragTo(distance)
                             if (completesPlayerDrag(distance / density, speed / density)) {
                                 complete(distance, speed.coerceAtLeast(0f))
                                 settled = true
@@ -98,9 +109,6 @@ internal fun Modifier.playerVerticalDrag(
                         }
                         break
                     }
-                    path = windowPoint(change.position) - start
-                    val travel = path.y * direction
-                    velocity.addPosition(change.uptimeMillis, path)
                     if (!dragging && path.getDistance() >= slop) {
                         if (travel <= 0f || travel < abs(path.x) * 1.25f) break
                         dragging = true

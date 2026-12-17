@@ -39,6 +39,12 @@ Se agregó `PlaybackPresentationTest.kt` en JVM. Los cuatro informes B.1 son nue
 
 La reproducción y la cola conservan el mismo servicio, ExoPlayer, MediaSession y ViewModel. Importación SAF, MediaStore, base de datos, checkpoints, permisos y arte musical conservan sus rutas originales. Las pruebas distinguen conservación por inspección, evidencia de ejecución y aceptación física. [QA](STAGE_6_1_B_1_QA_REPORT.md) · [Correcciones](STAGE_6_1_B_1_BUG_FIX_REPORT.md) · [Gestos](STAGE_6_1_B_1_GESTURES_REPORT.md).
 
+## Continuación del respaldo e732814
+
+El último commit de develop contenía la implementación de AR-01, el perfil, el slider y los dos gestos. La evidencia del respaldo dejó un cierre intermitente del reproductor y dos escenarios SAF detenidos en el selector de Android. El cierre se reconoce ahora desde la capa fija del diálogo, con la portada como límite de inicio. Se actualizaron ThemedPlayerView, SoniqPlayerView, PlayerVerticalDrag y la regresión de navegación. El selector del ensayo se ajustó para desplazar las carpetas que quedaban cubiertas por el botón inferior. [Diagnóstico y resultados](STAGE_6_1_B_1_QA_REPORT.md).
+
+Las tres pasadas generales del mismo APK en API 37 registraron 34 aprobadas, 9 omitidas por parámetros y cero fallos cada una. Los ocho casos condicionados y el caso adicional de orden en géneros y carpetas se aprobaron con sus parámetros. Se verificaron también la firma y el identificador de la aplicación. [Verificación consolidada](build/stage6.1B.1/validar-entrega.log).
+
 ## Entrega
 
 [APK de depuración](build/stage6.1B.1/SONIQ-6.1B.1-debug.apk) · [SHA-256](build/stage6.1B.1/SHA256SUMS.txt) · [Firma de depuración](build/stage6.1B.1/apk-firma.log) · [Evidencias](build/stage6.1B.1/). La aceptación definitiva queda pendiente de validación física.

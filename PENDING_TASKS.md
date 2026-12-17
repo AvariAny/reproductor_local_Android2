@@ -205,6 +205,6 @@ Los números históricos de 4.1 quedan preservados: **21 implementadas, 13 parci
 | AR-01 | Siete archivos recuperados. 92/92 reducido y 96/127 original. Demos vigentes y variantes operativas pendientes. | [Matriz](FINAL_ARCHITECTURE_MATRIX.md) · [QA](STAGE_6_1_B_1_QA_REPORT.md). Validación física pendiente. |
 | BUG-01 | Estados de hidratación y de foto, caché por archivo y observación desde LibraryView. | [Correcciones y evidencia](STAGE_6_1_B_1_BUG_FIX_REPORT.md). Validación física pendiente. |
 | UI-01 | Pista y pulgar comparten eje de dibujo. | [Correcciones y evidencia](STAGE_6_1_B_1_BUG_FIX_REPORT.md). Validación física pendiente. |
-| UX-01 | Deslizar hacia arriba desde el mini y hacia abajo desde la portada. | [Gestos y evidencia](STAGE_6_1_B_1_GESTURES_REPORT.md). Validación física pendiente. |
+| UX-01 | Deslizar hacia arriba desde el mini y hacia abajo desde la portada. El diálogo comprueba el inicio sobre la portada visible. | Aprobados los veinte ciclos y la comprobación de origen fuera de la portada. [Gestos y evidencia](STAGE_6_1_B_1_GESTURES_REPORT.md). Validación física pendiente. |
 | UX-02 | Pager de las siete raíces con pestañas sincronizadas y estado guardable por sección. | [Gestos y evidencia](STAGE_6_1_B_1_GESTURES_REPORT.md). Validación física pendiente. |
-| QA-01 | Evidencia por ejecución y parámetros. | [Informe de QA](STAGE_6_1_B_1_QA_REPORT.md). Validación definitiva pendiente. |
+| QA-01 | Tres pasadas consecutivas en API 37. Cada una registró 34 aprobadas y cero fallos. | Ocho casos condicionados y la cobertura adicional de orden aprobados. [Informe de QA](STAGE_6_1_B_1_QA_REPORT.md). Validación física pendiente. |

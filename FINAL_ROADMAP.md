@@ -54,7 +54,7 @@ El usuario informó **12 comprobaciones físicas satisfactorias** de 5.3 al auto
 | --- | --- |
 | 6.1 · Diagnóstico y plan | Cotejo 128 Swift y 123 Kotlin, 78/127 y 74/92 nominales, 32/6/0 funcionales. Los 18 faltantes del alcance reducido tienen decisión individual. [Matriz](FINAL_ARCHITECTURE_MATRIX.md) · [Cobertura](FINAL_FUNCTIONAL_COVERAGE.md) · [Visual](FINAL_VISUAL_AUDIT.md). |
 | 6.1 B · Arquitectura y QA | Once componentes recuperados, siete delegaciones justificadas, 85/92. Se aprobaron **tres pasadas consecutivas** de la suite general sobre el APK de entrega. [Informe](STAGE_6_1_B_REPORT.md) · [Resultado QA-01](STAGE_6_1_B_QA_REPORT.md). |
-| 6.1 B.1 · Arquitectura, avatar, slider y gestos | AR-01 recupera siete puntos comunes. Estructura 92/92 reducida y 96/127 original. Validación física pendiente. [Informe](STAGE_6_1_B_1_REPORT.md) · [QA](STAGE_6_1_B_1_QA_REPORT.md). |
+| 6.1 B.1 · Arquitectura, avatar, slider y gestos | AR-01 recupera siete puntos comunes. Estructura 92/92 reducida y 96/127 original. Tres pasadas generales y ocho casos condicionados aprobados. Validación física pendiente. [Informe](STAGE_6_1_B_1_REPORT.md) · [QA](STAGE_6_1_B_1_QA_REPORT.md). |
 | 6.1 C · Correcciones visuales | Pendiente de validación física del usuario y de autorización. Legibilidad ampliada, fidelidad y formularios se mantienen en su propio bloque. [Plan](STAGE_6_1_CORRECTION_PLAN.md). |
 | 6.2 · Rendimiento | Pendiente de autorización. PF-01 a PF-03, corpus de 500, 2.000 y 10.000 canciones, presión de arte y memoria, IPC y energía. |
 | 6.3 · Validación final | Pendiente de autorización. API, dependencias de proveedor, accesibilidad, hardware, datos, privacidad y candidata de distribución. |

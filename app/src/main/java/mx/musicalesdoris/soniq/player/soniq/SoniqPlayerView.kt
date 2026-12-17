@@ -50,7 +50,7 @@ import mx.musicalesdoris.soniq.player.PlayerViewModel
 import mx.musicalesdoris.soniq.player.playbackTimeString
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
-// The cover owns the sheet gesture modifier.
+// The presentation measures the artwork as the start region for the drag.
 @SuppressLint("ModifierParameter")
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

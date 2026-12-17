@@ -27,6 +27,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -49,6 +52,7 @@ internal fun ThemedPlayerView(
     var entering by remember { mutableStateOf(openingPull > 0f) }
     var entryFraction by remember { mutableFloatStateOf(if (entering) 1f else 0f) }
     var closing by remember { mutableStateOf(false) }
+    val artworkCoordinates = remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     LaunchedEffect(entering, sheetHeight) {
         if (entering && sheetHeight > 0) {
@@ -57,13 +61,17 @@ internal fun ThemedPlayerView(
         }
     }
 
-    val sheetModifier = Modifier.onSizeChanged { sheetHeight = it.height }.graphicsLayer {
-        translationY = (size.height - openingPull).coerceAtLeast(0f) * entryFraction + motion.distance
-    }
-    val artworkModifier = if (closing) Modifier else Modifier.playerVerticalDrag(down = true, motion) { _, speed ->
+    val gesture = if (closing || theme.id != PlayerThemeID.soniq) Modifier else Modifier.playerVerticalDrag(
+        down = true, motion = motion,
+        startRegion = { artworkCoordinates.value?.takeIf { it.isAttached }?.boundsInWindow() }
+    ) { _, speed ->
         closing = true
         motion.settle(sheetHeight.toFloat(), speed, onDismiss)
     }
+    val sheetModifier = gesture.onSizeChanged { sheetHeight = it.height }.graphicsLayer {
+        translationY = (size.height - openingPull).coerceAtLeast(0f) * entryFraction + motion.distance
+    }
+    val artworkModifier = Modifier.onGloballyPositioned { artworkCoordinates.value = it }
     PlayerSheet(theme, onDismiss, sheetModifier) {
         when (theme.id) {
             PlayerThemeID.soniq -> SoniqPlayerView(player, catalog, theme, onFavorite, onDismiss, artworkModifier)

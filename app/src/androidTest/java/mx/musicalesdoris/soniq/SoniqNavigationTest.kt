@@ -601,6 +601,15 @@ class SoniqNavigationTest {
                     }
                 }
                 assertFalse(withContext(Dispatchers.Main) { controller.isPlaying })
+
+                click(awaitMiniPlayer())
+                awaitRestingCover()
+                val coverX = firstCover.centerX()
+                val aboveCover = firstCover.top - firstCover.height() / 20
+                input("swipe $coverX $aboveCover $coverX ${firstCover.centerY()} 330")
+                awaitRestingCover()
+                input("keyevent 4")
+                awaitRestingMini()
             }
         } finally {
             withContext(Dispatchers.Main) {
