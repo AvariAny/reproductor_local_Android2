@@ -1,5 +1,6 @@
 package mx.musicalesdoris.soniq.player.soniq
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -49,9 +50,14 @@ import mx.musicalesdoris.soniq.player.PlayerViewModel
 import mx.musicalesdoris.soniq.player.playbackTimeString
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
+// The cover owns the sheet gesture modifier.
+@SuppressLint("ModifierParameter")
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, theme: PlayerTheme, onFavorite: (Song) -> Unit, onDismiss: () -> Unit) {
+internal fun SoniqPlayerView(
+    player: PlayerViewModel, catalog: CatalogSnapshot, theme: PlayerTheme, onFavorite: (Song) -> Unit,
+    onDismiss: () -> Unit, artworkModifier: Modifier = Modifier
+) {
     val playback by player.playback.collectAsStateWithLifecycle()
     val song = catalog.songs.firstOrNull { it.id == playback.selectedSongID }
     val artwork = song?.let(catalog::artworkCandidates).orEmpty()
@@ -83,7 +89,8 @@ internal fun SoniqPlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, 
                 PlayerLabel(stringResource(if (song?.isAvailable == false) R.string.player_no_access else R.string.on_device), theme.accent)
             }
             Spacer(Modifier.height(17.dp))
-            SoniqPlayerArtwork(song, artwork, Modifier.widthIn(max = artworkMaximum).fillMaxWidth().aspectRatio(1f))
+            SoniqPlayerArtwork(song, artwork, Modifier.widthIn(max = artworkMaximum).fillMaxWidth().aspectRatio(1f)
+                .testTag(SoniqUiTags.PLAYER_ARTWORK).then(artworkModifier))
             Spacer(Modifier.height(23.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {

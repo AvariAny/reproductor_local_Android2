@@ -15,7 +15,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import mx.musicalesdoris.soniq.library.components.album.SoniqAlbumCard
+import mx.musicalesdoris.soniq.library.components.album.AlbumCard
 
 @Composable
 internal fun SoniqAlbumsView(catalog: CatalogSnapshot, theme: PlayerTheme, onOpen: (AlbumSummary) -> Unit) {
@@ -32,7 +32,7 @@ internal fun SoniqAlbumsView(catalog: CatalogSnapshot, theme: PlayerTheme, onOpe
                 newestFirst, theme) { newestFirst = !newestFirst }
         }
         if (entries.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { LibraryEmpty("Aún no hay álbumes", SoniqSymbol.Grid, theme) }
-        items(entries, key = AlbumSummary::id) { entry -> SoniqAlbumCard(entry, theme) { onOpen(entry) } }
+        items(entries, key = AlbumSummary::id) { entry -> AlbumCard(entry, theme) { onOpen(entry) } }
         }
     }
 }

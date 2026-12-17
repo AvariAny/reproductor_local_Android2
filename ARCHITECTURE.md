@@ -8,6 +8,12 @@ Cada archivo Swift aplicable tiene un archivo Kotlin independiente. Se conserva 
 
 `ContentView.kt` se mantiene en la raíz y compone biblioteca, destinos y tema. `MainActivity.kt` es la entrada nativa equivalente a `MyApp.swift`. `library/`, `player/` y `themes/` siguen la organización de iOS. `library/components/`, `library/sections/` y `player/soniq/` mantienen sus subdivisiones. Los auxiliares de Android viven bajo `platform/`, con `LibraryViewModel.kt` junto a la biblioteca para que la frontera de presentación se localice fácilmente.
 
+El objetivo permanente es conservar el 100 % de los componentes aplicables de iOS con sus nombres, jerarquías, responsabilidades, dependencias y puntos de extensión. Android puede usar APIs nativas equivalentes. Las variantes Standard, Neón, Aurora y Segmentada pendientes permanecen en la [matriz](FINAL_ARCHITECTURE_MATRIX.md). Las demostraciones Neón y Aurora conservan su alcance actual.
+
+En B.1, `AlbumCard`, `ArtistRow`, `LibrarySectionNavigation`, `SongRow`, `FavoritesView` y `SongsView` resuelven la variante de cada componente desde `PlayerTheme`, con SONIQ como representación operativa disponible. `AlbumCoverImage` posee el recorte y la presentación del bitmap. `EmbeddedArtworkView` conserva la carga de imágenes musicales. La cola consume el mismo punto de entrada de fila y mantiene sus propios eventos de arrastre.
+
+`LibraryView` conserva el `PagerState` de las siete raíces. La cabecera y el minirreproductor se componen fuera del pager. Cada raíz guarda su estado por clave. La pila de detalles y el perfil conservan sus rutas. MainActivity usa adjustResize para recibir los insets del teclado y el pager deshabilita el gesto horizontal mientras el teclado está visible. `LocalProfileStore` mantiene una foto decodificada por referencia de archivo y publica estados de carga e invalidez. El perfil se observa desde la raíz de biblioteca. `PlayerVerticalDrag` controla únicamente la presentación del reproductor. [Informe B.1](STAGE_6_1_B_1_REPORT.md).
+
 ## Responsabilidades y dependencias
 
 ```mermaid

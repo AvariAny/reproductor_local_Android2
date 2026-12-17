@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -17,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,23 +28,26 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import mx.musicalesdoris.soniq.library.components.header.AppHeader
+import mx.musicalesdoris.soniq.library.components.header.LibraryHeaderOptions
 import mx.musicalesdoris.soniq.library.components.header.SoniqSettingsMenu
 import mx.musicalesdoris.soniq.library.components.miniplayer.MiniPlayer
-import mx.musicalesdoris.soniq.library.components.navigation.SoniqSectionNavigation
+import mx.musicalesdoris.soniq.library.components.navigation.LibrarySectionNavigation
 import mx.musicalesdoris.soniq.library.sections.EqualizerInfoView
 import mx.musicalesdoris.soniq.library.sections.LocalProfileView
 import mx.musicalesdoris.soniq.library.sections.LibraryDestinationLayout
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
 import mx.musicalesdoris.soniq.library.sections.albums.AlbumsView
 import mx.musicalesdoris.soniq.library.sections.artists.ArtistsView
-import mx.musicalesdoris.soniq.library.sections.favorites.SoniqFavoritesView
+import mx.musicalesdoris.soniq.library.sections.favorites.FavoritesView
 import mx.musicalesdoris.soniq.library.sections.folders.FoldersView
 import mx.musicalesdoris.soniq.library.sections.genres.GenresView
 import mx.musicalesdoris.soniq.library.sections.playlists.PlaylistsView
 import mx.musicalesdoris.soniq.library.sections.profile.LocalProfileStore
-import mx.musicalesdoris.soniq.library.sections.songs.SoniqSongsView
+import mx.musicalesdoris.soniq.library.sections.songs.SongsView
 import mx.musicalesdoris.soniq.player.PlayerViewModel
 import mx.musicalesdoris.soniq.player.ThemedPlayerView
 import mx.musicalesdoris.soniq.themes.PlayerTheme
@@ -63,13 +69,14 @@ private val detailSaver = listSaver<List<LibraryDetail>, String>(
     }
 )
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun LibraryView(
     library: LibraryViewModel, player: PlayerViewModel, themes: ThemeStore,
     theme: PlayerTheme, profile: LocalProfileStore
 ) {
     val catalog by library.catalog.collectAsStateWithLifecycle()
+    val localProfile by profile.profileState.collectAsStateWithLifecycle(initialValue = null)
     val refreshing by library.refreshing.collectAsStateWithLifecycle()
     val playback by player.playback.collectAsStateWithLifecycle()
     val importing by library.importing.collectAsStateWithLifecycle()
@@ -84,9 +91,19 @@ internal fun LibraryView(
     val songsTitle = stringResource(R.string.songs)
     val importingLabel = stringResource(R.string.importing)
     val refreshLabel = stringResource(R.string.refresh_metadata)
-    var section by rememberSaveable { mutableStateOf(LibrarySection.SONGS) }
+    val sections = LibrarySection.entries
+    val pager = rememberPagerState(initialPage = LibrarySection.SONGS.ordinal) { sections.size }
+    val section = sections[pager.settledPage]
+    val scope = rememberCoroutineScope()
+    val canSwipeSections = !WindowInsets.isImeVisible
     var details by rememberSaveable(stateSaver = detailSaver) { mutableStateOf(emptyList()) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
+    var playerOpeningPull by remember { mutableFloatStateOf(0f) }
+
+    fun openPlayer(pull: Float = 0f) {
+        playerOpeningPull = pull
+        showPlayer = true
+    }
     var showProfile by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
     var recoverySongID by rememberSaveable { mutableStateOf<String?>(null) }
@@ -108,6 +125,10 @@ internal fun LibraryView(
         recoveryPicker.launch(audioMimeTypes)
     }, { library.toggleFavorite(it) }, { library.deleteSong(it) })
 
+    fun selectSection(destination: LibrarySection) {
+        scope.launch { pager.scrollToPage(destination.ordinal) }
+    }
+
     fun openDetail(destination: LibrarySection, id: String) {
         details = details + LibraryDetail(destination, id)
     }
@@ -123,21 +144,21 @@ internal fun LibraryView(
     Column(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.background(Brush.verticalGradient(listOf(theme.topGlow, theme.background)))
         .windowInsetsPadding(WindowInsets.safeDrawing)) {
         if (showProfile) {
-            LocalProfileView(catalog, profile, themes, theme,
+            LocalProfileView(catalog, profile, localProfile, themes, theme,
                 onClose = { showProfile = false },
                 onOpenSection = { destination ->
                     details.forEach { states.removeState(it.stateKey) }
                     details = emptyList()
-                    section = destination
+                    selectSection(destination)
                     showProfile = false
                 }, modifier = Modifier.weight(1f))
         } else {
             val parent = details.getOrNull(details.lastIndex - 1)?.section
-            val layout: LibraryDestinationLayout = { options, content ->
+            val chrome: @Composable (LibraryHeaderOptions?) -> Unit = { options ->
                 AppHeader((parent ?: section).title, theme, if (detail == null) null else ::closeDetail, options) {
                     SoniqSettingsMenu(
                         theme, canImport, canImport && !refreshing && catalog.songs.isNotEmpty(),
-                        openPicker, { library.refresh(forceMetadata = true) }, { showPlayer = true },
+                        openPicker, { library.refresh(forceMetadata = true) }, { openPlayer() },
                         folderRoot?.label, openFolderPicker, { library.scanFolder() }, library::detachFolder,
                         onShuffle = if (detail == null && section == LibrarySection.SONGS && catalog.songs.any(Song::isAvailable)) {
                             { actions.play(catalog.songs, null, true, songsTitle) }
@@ -147,7 +168,7 @@ internal fun LibraryView(
                         onEqualizer = { showEqualizer = true }
                     )
                 }
-                if (detail == null) SoniqSectionNavigation(section, theme, sectionScroll) { section = it }
+                if (detail == null) LibrarySectionNavigation(section, theme, sectionScroll, ::selectSection)
                 if (importing || refreshing || deviceScanning) LinearProgressIndicator(
                     Modifier.fillMaxWidth().semantics {
                         contentDescription = when {
@@ -164,39 +185,65 @@ internal fun LibraryView(
                         Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                         color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                 }
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) { content() }
-                }
             }
-
-            states.SaveableStateProvider(detail?.stateKey ?: section.name) {
-                val id = detail?.id
-                when (detail?.section ?: section) {
-                    LibrarySection.SONGS -> layout(null) {
-                        SoniqSongsView(catalog, actions, theme, { song ->
-                            if (song.isAvailable) player.select(song, songsTitle) else actions.recover(song)
-                        })
+            val destinationContent: @Composable (LibrarySection, String?, LibraryDestinationLayout) -> Unit =
+                { destination, id, layout ->
+                    when (destination) {
+                        LibrarySection.SONGS -> layout(null) {
+                            SongsView(catalog, actions, theme, { song ->
+                                if (song.isAvailable) player.select(song, songsTitle) else actions.recover(song)
+                            })
+                        }
+                        LibrarySection.FAVORITES -> layout(null) { FavoritesView(catalog, theme, actions) }
+                        LibrarySection.PLAYLISTS -> PlaylistsView(id, catalog, library, theme, actions,
+                            { openDetail(LibrarySection.PLAYLISTS, it) }, layout)
+                        LibrarySection.ALBUMS -> AlbumsView(id, catalog, theme, actions,
+                            { openDetail(LibrarySection.ALBUMS, it) }, layout)
+                        LibrarySection.ARTISTS -> ArtistsView(id, catalog, theme, actions,
+                            { openDetail(LibrarySection.ARTISTS, it) }, { openDetail(LibrarySection.ALBUMS, it.id) }, layout)
+                        LibrarySection.GENRES -> GenresView(id, catalog, theme, actions,
+                            { openDetail(LibrarySection.GENRES, it) }, layout)
+                        LibrarySection.FOLDERS -> FoldersView(id, catalog, theme, actions,
+                            { openDetail(LibrarySection.FOLDERS, it) }, layout)
                     }
-                    LibrarySection.FAVORITES -> layout(null) { SoniqFavoritesView(catalog, theme, actions) }
-                    LibrarySection.PLAYLISTS -> PlaylistsView(id, catalog, library, theme, actions,
-                        { openDetail(LibrarySection.PLAYLISTS, it) }, layout)
-                    LibrarySection.ALBUMS -> AlbumsView(id, catalog, theme, actions,
-                        { openDetail(LibrarySection.ALBUMS, it) }, layout)
-                    LibrarySection.ARTISTS -> ArtistsView(id, catalog, theme, actions,
-                        { openDetail(LibrarySection.ARTISTS, it) }, { openDetail(LibrarySection.ALBUMS, it.id) }, layout)
-                    LibrarySection.GENRES -> GenresView(id, catalog, theme, actions,
-                        { openDetail(LibrarySection.GENRES, it) }, layout)
-                    LibrarySection.FOLDERS -> FoldersView(id, catalog, theme, actions,
-                        { openDetail(LibrarySection.FOLDERS, it) }, layout)
+                }
+            if (detail != null) {
+                states.SaveableStateProvider(detail.stateKey) {
+                    destinationContent(detail.section, detail.id) { options, content ->
+                        chrome(options)
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            LibraryContentWidth(content)
+                        }
+                    }
+                }
+            } else {
+                chrome(null)
+                HorizontalPager(
+                    state = pager, modifier = Modifier.weight(1f).fillMaxWidth().testTag(SoniqUiTags.LIBRARY_PAGER),
+                    userScrollEnabled = canSwipeSections, key = { sections[it].name }
+                ) { index ->
+                    val destination = sections[index]
+                    states.SaveableStateProvider(destination.name) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            LibraryContentWidth {
+                                destinationContent(destination, null) { _, content -> content() }
+                            }
+                        }
+                    }
                 }
             }
         }
         MiniPlayer(catalog.songs.firstOrNull { it.id == playback.selectedSongID }, playback, player, theme,
-            onOpenPlayer = { showPlayer = true })
+            onOpenPlayer = { openPlayer() }, onExpandPlayer = ::openPlayer)
     }
 
-    if (showPlayer) ThemedPlayerView(player, catalog, theme, openPicker, actions.favorite, onDismiss = { showPlayer = false })
+    if (showPlayer) ThemedPlayerView(player, catalog, theme, openPicker, actions.favorite, playerOpeningPull, onDismiss = { showPlayer = false })
     if (showEqualizer) EqualizerInfoView(theme) { showEqualizer = false }
+}
+
+@Composable
+private fun LibraryContentWidth(content: @Composable () -> Unit) {
+    Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) { content() }
 }
 
 @Composable

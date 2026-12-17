@@ -11,9 +11,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import mx.musicalesdoris.soniq.library.sections.profile.LocalProfileStore
 import mx.musicalesdoris.soniq.library.sections.profile.ProfileAvatarEdit
+import mx.musicalesdoris.soniq.library.sections.profile.ProfileAvatarState
 import mx.musicalesdoris.soniq.library.sections.profile.limitProfileName
 import mx.musicalesdoris.soniq.platform.AppContainer
 import mx.musicalesdoris.soniq.themes.ComponentVariantID
@@ -144,6 +147,34 @@ class LocalProfileStoreTest {
             app.profile.saveAvatar(originalProfile.name, edited)
             landscape.recycle()
             input.delete()
+        }
+    }
+
+    @Test fun coldPhotoEmitsResolvingThenReadyAndReusesTheDecodedBitmap() = runBlocking<Unit> {
+        val before = app.profile.profile.first()
+        val image = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        try {
+            image.eraseColor(Color.MAGENTA)
+            app.profile.saveAvatar("Avatar 6.1 B.1", ProfileAvatarEdit.Replace(image))
+            val store = LocalProfileStore(context, app.preferences)
+            val cold = store.profileState.take(2).toList()
+            assertEquals(ProfileAvatarState.Resolving, cold.first().avatarState)
+            val resolved = requireNotNull(cold.last().avatar)
+            repeat(20) {
+                val cached = store.profileState.first()
+                assertSame(resolved, cached.avatar)
+            }
+            val filename = requireNotNull(app.preferences.localProfile.first().avatar)
+            File(context.filesDir, "profile/$filename").writeText("archivo inválido de prueba")
+            val invalid = LocalProfileStore(context, app.preferences).profileState.take(2).toList()
+            assertEquals(ProfileAvatarState.Resolving, invalid.first().avatarState)
+            assertEquals(ProfileAvatarState.Invalid, invalid.last().avatarState)
+            app.profile.saveAvatar(before.name, ProfileAvatarEdit.Remove)
+            assertEquals(ProfileAvatarState.Missing, store.profileState.first().avatarState)
+        } finally {
+            val edit = before.avatar?.let { ProfileAvatarEdit.Replace(it) } ?: ProfileAvatarEdit.Remove
+            app.profile.saveAvatar(before.name, edit)
+            image.recycle()
         }
     }
 

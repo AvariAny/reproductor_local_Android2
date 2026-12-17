@@ -25,16 +25,29 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun ProfileAvatar(image: Bitmap?, theme: PlayerTheme, modifier: Modifier = Modifier) {
-    Box(modifier.semantics { contentDescription = if (image == null) "Avatar predeterminado" else "Foto de perfil" }
+    ProfileAvatar(image?.let(ProfileAvatarState::Ready) ?: ProfileAvatarState.Missing, theme, modifier)
+}
+
+@Composable
+internal fun ProfileAvatar(state: ProfileAvatarState, theme: PlayerTheme, modifier: Modifier = Modifier) {
+    val description = when (state) {
+        ProfileAvatarState.Resolving -> "Cargando foto de perfil"
+        ProfileAvatarState.Invalid -> "Foto de perfil no disponible"
+        ProfileAvatarState.Missing -> "Avatar predeterminado"
+        is ProfileAvatarState.Ready -> "Foto de perfil"
+    }
+    Box(modifier.semantics { contentDescription = description }
         .shadow(8.dp, CircleShape).clip(CircleShape)
         .background(Brush.verticalGradient(listOf(Color.White, theme.background)))
         .border(1.dp, theme.border, CircleShape).padding(6.dp), contentAlignment = Alignment.Center) {
-        if (image == null) {
-            Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.8f), CircleShape),
-                contentAlignment = Alignment.Center) { SoniqIcon(SoniqSymbol.Person, theme.accent, 38.dp) }
-        } else {
-            Image(remember(image) { image.asImageBitmap() }, null, Modifier.fillMaxSize().clip(CircleShape),
-                contentScale = ContentScale.Crop)
+        when (state) {
+            ProfileAvatarState.Resolving -> Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.8f), CircleShape))
+            ProfileAvatarState.Missing, ProfileAvatarState.Invalid ->
+                Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.8f), CircleShape),
+                    contentAlignment = Alignment.Center) { SoniqIcon(SoniqSymbol.Person, theme.accent, 38.dp) }
+            is ProfileAvatarState.Ready ->
+                Image(remember(state.bitmap) { state.bitmap.asImageBitmap() }, null, Modifier.fillMaxSize().clip(CircleShape),
+                    contentScale = ContentScale.Crop)
         }
     }
 }

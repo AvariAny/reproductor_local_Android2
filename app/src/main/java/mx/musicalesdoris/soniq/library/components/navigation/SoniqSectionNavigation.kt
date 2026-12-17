@@ -5,9 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,10 +35,14 @@ internal fun SoniqSectionNavigation(selection: LibrarySection, theme: PlayerThem
         horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         LibrarySection.entries.forEach { section ->
             val active = selection == section
+            val requester = remember(section) { BringIntoViewRequester() }
+            LaunchedEffect(active) {
+                if (active) requester.bringIntoView()
+            }
             val highlight = if (active) Modifier.background(Brush.verticalGradient(
                 listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.35f))))
                 .border(1.dp, theme.border, shape) else Modifier
-            Box(Modifier.height(42.dp).clip(shape).then(highlight)
+            Box(Modifier.bringIntoViewRequester(requester).height(42.dp).clip(shape).then(highlight)
                 .soniqClickable(role = Role.Tab, shape = shape, focusColor = theme.accent, onClick = { onSelect(section) })
                 .semantics { selected = active }.padding(horizontal = 9.dp), contentAlignment = Alignment.Center) {
                 Text(section.title, color = if (active) theme.primaryText else theme.secondaryText,

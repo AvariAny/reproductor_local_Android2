@@ -61,7 +61,7 @@ internal fun SoniqProfileView(
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 25.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                ProfileAvatar(profile.avatar, theme, Modifier.size(112.dp))
+                ProfileAvatar(profile.avatarState, theme, Modifier.size(112.dp))
                 Text(profile.name, Modifier.padding(top = 12.dp).semantics { heading() }, color = theme.primaryText,
                     fontSize = 27.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Text("Perfil local · En tu dispositivo", Modifier.padding(top = 3.dp), color = theme.secondaryText, fontSize = 12.sp)

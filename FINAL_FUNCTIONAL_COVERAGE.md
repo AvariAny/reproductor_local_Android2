@@ -52,3 +52,7 @@ El resultado funcional es independiente de la cobertura **estructural** de 78/12
 ## Verificación de 6.1 B
 
 La etapa recupera once propietarios de responsabilidades existentes y alcanza 85/92 equivalencias estructurales. La cobertura funcional conserva **32 implementadas, 6 parciales y 0 ausentes**. Se aprobaron **tres pasadas consecutivas** de la suite general sobre el APK de entrega. Se verificaron 8/8 casos condicionados con su configuración correspondiente. La medición preliminar y la validación física tienen criterios separados. [Resultados actuales de 6.1 B](STAGE_6_1_B_QA_REPORT.md) · [Matriz de archivos](FINAL_ARCHITECTURE_MATRIX.md).
+
+## Verificación de 6.1 B.1
+
+**32 implementadas, 6 parciales y 0 ausentes** en los 38 recorridos funcionales del inventario operativo. AR-01 cambia la correspondencia de archivos a **92/92** en el alcance reducido y **96/127** en el original. BUG-01, UI-01 y UX-01/02 cambian comportamiento de recorridos ya contabilizados. Standard, Neón y Aurora tienen cobertura operativa futura pendiente. [Matriz de archivos](FINAL_ARCHITECTURE_MATRIX.md) · [Validación de B.1](STAGE_6_1_B_1_QA_REPORT.md).

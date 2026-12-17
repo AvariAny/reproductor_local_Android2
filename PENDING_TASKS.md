@@ -53,7 +53,7 @@ Las tablas de prioridad y cobertura conservan la línea de base de la auditoría
 
 ## Cobertura funcional auditada
 
-Cada fila vale una unidad. **I** indica recorrido principal implementado, con evidencia de código o prueba nombrada. **P** indica cobertura parcial, variante nativa pendiente o validación requerida. **F** indica función ausente. El porcentaje se calcula como `I / 38` sin otorgar crédito fraccional. No es una métrica de cobertura de tests ni de aceptación física. Alcance excluido: bibliotecas y reproductores completos Neón/Aurora/Standard, AirPlay, DSP, Cast, widget y transferencia entre plataformas.
+Cada fila vale una unidad. **I** indica recorrido principal implementado, con evidencia de código o prueba nombrada. **P** indica cobertura parcial, variante nativa pendiente o validación requerida. **F** indica función ausente. El porcentaje se calcula como `I / 38` sin otorgar crédito fraccional. No es una métrica de cobertura de tests ni de aceptación física. Bibliotecas y reproductores completos Neón, Aurora y Standard están pendientes de implementación futura y conservan sus filas arquitectónicas. AirPlay, DSP, Cast, widget y transferencia entre plataformas quedan fuera de esta cobertura funcional.
 
 **21/38 implementadas (55,3 %), 13 parciales y 4 ausentes.** Véase la [métrica arquitectónica separada](IOS_ANDROID_PARITY_FINAL_AUDIT.md#cobertura-y-lectura).
 
@@ -197,3 +197,14 @@ Los números históricos de 4.1 quedan preservados: **21 implementadas, 13 parci
 | PF-01–03 / QA-03 | Auditoría formal a escala en 6.2 y candidata física en 6.3. Ambos bloques esperan autorización. |
 
 [Informe y APK de 6.1 B](STAGE_6_1_B_REPORT.md).
+
+## Registro de 6.1 B.1
+
+| ID | Implementación | Pruebas y aceptación |
+| --- | --- | --- |
+| AR-01 | Siete archivos recuperados. 92/92 reducido y 96/127 original. Demos vigentes y variantes operativas pendientes. | [Matriz](FINAL_ARCHITECTURE_MATRIX.md) · [QA](STAGE_6_1_B_1_QA_REPORT.md). Validación física pendiente. |
+| BUG-01 | Estados de hidratación y de foto, caché por archivo y observación desde LibraryView. | [Correcciones y evidencia](STAGE_6_1_B_1_BUG_FIX_REPORT.md). Validación física pendiente. |
+| UI-01 | Pista y pulgar comparten eje de dibujo. | [Correcciones y evidencia](STAGE_6_1_B_1_BUG_FIX_REPORT.md). Validación física pendiente. |
+| UX-01 | Deslizar hacia arriba desde el mini y hacia abajo desde la portada. | [Gestos y evidencia](STAGE_6_1_B_1_GESTURES_REPORT.md). Validación física pendiente. |
+| UX-02 | Pager de las siete raíces con pestañas sincronizadas y estado guardable por sección. | [Gestos y evidencia](STAGE_6_1_B_1_GESTURES_REPORT.md). Validación física pendiente. |
+| QA-01 | Evidencia por ejecución y parámetros. | [Informe de QA](STAGE_6_1_B_1_QA_REPORT.md). Validación definitiva pendiente. |

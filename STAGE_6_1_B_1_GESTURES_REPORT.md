@@ -1,0 +1,21 @@
+# SONIQ Android2 · Gestos UX-01 y UX-02
+
+## UX-01 · Presentación del reproductor
+
+En el minirreproductor, un arrastre hacia arriba sobre su superficie expande el reproductor. La portada del reproductor completo acepta el arrastre hacia abajo. Se conservan el toque de apertura, el botón de cierre y Atrás de Android. El gesto mide el recorrido en coordenadas de la ventana, mueve la superficie durante el arrastre y la anima de vuelta tras un gesto incompleto. SwiftUI usa su presentación de hoja. Android conserva el diálogo nativo ya utilizado y controla su desplazamiento mediante Compose.
+
+`PlayerVerticalDrag` espera el umbral táctil configurado por Android. Exige que el componente vertical en la dirección esperada sea al menos 1,25 veces el horizontal. Respeta eventos ya consumidos y abandona si aparece otro dedo. Tras el umbral, completa al recorrer 96 dp o al combinar 24 dp con velocidad hacia el destino de 650 dp/s. Solo entonces actúa sobre la visibilidad. El resto de la interfaz conserva sus superficies existentes de interacción. El slider, la cola y sus tiradores quedan fuera del reconocedor de la portada. La transición de apertura por gesto usa el desplazamiento soltado como punto de partida. El reconocedor de la portada permanece conectado durante la entrada para admitir un arrastre sobre la superficie visible antes de que termine la animación. La minimización animada termina antes de cerrar el diálogo.
+
+La biblioteca, la vista completa y el mini reciben el mismo `PlayerViewModel`. El desplazamiento vive en la composición y no participa en la persistencia de la sesión. La instrumentación compara pista, cola, contexto, repetición y aleatorio, y comprueba avance activo y estado en pausa.
+
+## UX-02 · Biblioteca
+
+`HorizontalPager` monta el contenido visible y mantiene el orden Canciones, Favoritos, Listas, Álbumes, Artistas, Géneros y Carpetas. `settledPage` gobierna la selección, la cabecera y las opciones de la sección. Tocar una pestaña cambia esa página. El selector desplaza su propia barra para volver visible la pestaña activa. Se preservan el tamaño de la cabecera y el minirreproductor externo al pager.
+
+Cada página usa la clave de su sección con `SaveableStateHolder`. Los detalles siguen la pila de rutas existente y se componen fuera del pager. El perfil reemplaza el contenido principal de la biblioteca. Los diálogos y selectores conservan sus ventanas. El pager consulta la visibilidad del teclado mediante WindowInsets. La Activity usa adjustResize para recibir los insets. La revisión anterior midió solo el espacio del IME y permitió un cambio accidental detectado en la inspección del AVD. La regresión confirmada mantiene la búsqueda mientras el teclado está visible y recupera el gesto al cerrarlo. El detector horizontal de Compose coordina el umbral táctil y el desplazamiento vertical de las listas. [Visibilidad del IME en Compose](https://developer.android.com/reference/kotlin/androidx/compose/foundation/layout/WindowInsets.Companion#isImeVisible()) · [Ajuste edge-to-edge](https://developer.android.com/develop/ui/compose/system/setup-e2e) · [Regresión del teclado](build/stage6.1B.1/teclado-regresion/instrumentation.log) · [HorizontalPager en Jetpack Compose](https://developer.android.com/develop/ui/compose/layouts/pager).
+
+## Evidencia y resultado
+
+[Arrastre desde el mini en 6.1 B](build/stage6.1B.1/baseline/mini-tras-deslizar.png) · [Arrastre de portada en 6.1 B](build/stage6.1B.1/baseline/portada-tras-deslizar.png) · [Arrastre de biblioteca en 6.1 B](build/stage6.1B.1/baseline/biblioteca-tras-deslizar.png) · [Resultados por ejecución](STAGE_6_1_B_1_QA_REPORT.md). Las observaciones de emulador corresponden a esta etapa. El rendimiento formal y la aceptación física conservan sus propias autorizaciones.
+
+La captura posterior incluye el teclado en Canciones, la apertura del reproductor desde el mini y el retorno a la biblioteca al deslizar la portada. [Vídeo de la secuencia](build/stage6.1B.1/capturas/despues.mp4) · [Búsqueda con teclado](build/stage6.1B.1/capturas/busqueda-teclado.png) · [Reproductor expandido](build/stage6.1B.1/capturas/expandido.png) · [Biblioteca restaurada](build/stage6.1B.1/capturas/minimizado.png).

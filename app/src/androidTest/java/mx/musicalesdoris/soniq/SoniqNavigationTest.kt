@@ -2,12 +2,16 @@ package mx.musicalesdoris.soniq
 
 import android.content.ComponentName
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.OptIn
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -24,6 +28,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
+import mx.musicalesdoris.soniq.library.sections.profile.ProfileAvatarEdit
 import mx.musicalesdoris.soniq.player.AudioPlayerService
 import mx.musicalesdoris.soniq.player.NowPlayingController
 import mx.musicalesdoris.soniq.platform.AppContainer
@@ -385,6 +390,242 @@ class SoniqNavigationTest {
         }
     }
 
+    @Test fun pagerKeepsTheMiniPlayerAndSynchronizesButtonsAcrossTenRoundTrips() = runBlocking<Unit> {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
+        withSoniqActivity {
+            awaitFullCollection()
+            val initialMini = miniPlayerBounds()
+            val tabs = listOf("Canciones", "Favoritos", "Listas", "Álbumes", "Artistas", "Géneros", "Carpetas")
+            val page = boundsOf(tagged(SoniqUiTags.LIBRARY_PAGER))
+            val y = page.top + page.height() * 2 / 3
+            val left = page.left + page.width() / 6
+            val right = page.right - page.width() / 6
+            fun swipe(forward: Boolean) {
+                if (forward) input("swipe $right $y $left $y 230") else input("swipe $left $y $right $y 230")
+            }
+            fun selected(label: String) {
+                waitFor("Pestaña seleccionada: $label") { node ->
+                    node.isSelected && (node.matches(label) || search(node) { it.matches(label) } != null)
+                }
+                assertEquals(initialMini, miniPlayerBounds())
+            }
+            swipe(false)
+            selected(tabs.first())
+            val x = page.centerX()
+            input("swipe $x $y ${x + 20} ${page.top + page.height() / 3} 380")
+            selected(tabs.first())
+            input("swipe $x $y ${x - 30} $y 350")
+            selected(tabs.first())
+            repeat(10) { trip ->
+                tabs.drop(1).forEachIndexed { index, label ->
+                    swipe(true)
+                    selected(label)
+                    if (trip == 0) stageScreenshot("pager-${index + 1}")
+                }
+                swipe(true)
+                selected(tabs.last())
+                tabs.asReversed().drop(1).forEach { label -> swipe(false); selected(label) }
+            }
+            val row = "Tono MP3 SONIQ"
+            val scrolled = boundsOf(await(row))
+            swipe(true)
+            selected("Favoritos")
+            swipe(false)
+            selected("Canciones")
+            assertEquals(scrolled, boundsOf(await(row)))
+            openTab("Listas", "Tus listas")
+            selected("Listas")
+            swipe(false)
+            selected("Favoritos")
+            await("Tus canciones")
+        }
+    }
+
+    @Test fun pagerRemainsOnSongsWhileTheSearchKeyboardIsVisible() = runBlocking<Unit> {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
+        withSoniqActivity { scenario ->
+            awaitFullCollection()
+            val closedViewport = boundsOf(tagged(SoniqUiTags.LIBRARY_PAGER))
+            fun keyboardIsVisible(): Boolean {
+                var visible = false
+                scenario.onActivity { activity ->
+                    visible = ViewCompat.getRootWindowInsets(activity.window.decorView)
+                        ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                }
+                return visible
+            }
+            suspend fun awaitKeyboard(visible: Boolean) {
+                assertTrue("Visibilidad del teclado esperada: $visible", withTimeoutOrNull(8_000) {
+                    while (keyboardIsVisible() != visible) delay(50)
+                    true
+                } == true)
+            }
+            fun swipeOnContent(forward: Boolean = true) {
+                val page = boundsOf(tagged(SoniqUiTags.LIBRARY_PAGER))
+                val left = page.left + page.width() / 6
+                val right = page.right - page.width() / 6
+                val y = page.top + page.height() * 2 / 3
+                if (forward) input("swipe $right $y $left $y 330") else input("swipe $left $y $right $y 330")
+            }
+            val field = boundsOf(waitFor("Buscador editable") { it.isEditable })
+            input("tap ${field.centerX()} ${field.centerY()}")
+            awaitKeyboard(true)
+            input("text SONIQ")
+            val results = instrumentation.targetContext.getString(R.string.search_results)
+            await(results)
+            swipeOnContent()
+            repeat(8) {
+                assertTrue("Canciones sigue visible mientras está abierto el teclado", SoniqUiEvidence.appRoot()
+                    ?.let { root -> search(root) { node -> node.isEditable } } != null)
+                assertTrue(keyboardIsVisible())
+                delay(70)
+            }
+            stageScreenshot("pager-teclado")
+            input("keyevent 4")
+            awaitKeyboard(false)
+            waitFor("Pager restaurado después del teclado") {
+                SoniqUiEvidence.hasTag(it, SoniqUiTags.LIBRARY_PAGER) && boundsOf(it) == closedViewport &&
+                    it.actionList.any { action ->
+                        action.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ||
+                            (Build.VERSION.SDK_INT >= 29 && action == AccessibilityNodeInfo.AccessibilityAction.ACTION_PAGE_RIGHT)
+                    }
+            }
+            swipeOnContent()
+            await("Tus canciones")
+            swipeOnContent(forward = false)
+            await(results)
+            waitFor("Búsqueda conservada") { it.isEditable && it.text?.toString() == "SONIQ" }
+        }
+    }
+
+    @Test fun profileShowsTheResolvedPhotoInTwentyOpeningsFromEverySection() = runBlocking<Unit> {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
+        val profile = AppContainer.from(instrumentation.targetContext).profile
+        val previous = profile.profile.first()
+        val image = Bitmap.createBitmap(512, 512, Bitmap.Config.ARGB_8888)
+        try {
+            image.eraseColor(Color.MAGENTA)
+            profile.saveAvatar("Perfil B.1", ProfileAvatarEdit.Replace(image))
+            withSoniqActivity {
+                awaitFullCollection()
+                val tabs = listOf("Canciones" to "Colección completa", "Favoritos" to "Tus canciones",
+                    "Listas" to "Tus listas", "Álbumes" to "Tus álbumes", "Artistas" to "Tus artistas",
+                    "Géneros" to "Tus géneros", "Carpetas" to "Tus carpetas")
+                repeat(20) { index ->
+                    val (tab, heading) = tabs[index % tabs.size]
+                    openTab(tab, heading)
+                    click("Configuración")
+                    click("Perfil")
+                    val firstAvatar = waitFor("Primer estado visible del avatar") {
+                        it.matches("Cargando foto de perfil") || it.matches("Foto de perfil") ||
+                            it.matches("Avatar predeterminado") || it.matches("Foto de perfil no disponible")
+                    }
+                    assertFalse(firstAvatar.matches("Avatar predeterminado"))
+                    assertFalse(firstAvatar.matches("Foto de perfil no disponible"))
+                    await("Foto de perfil")
+                    if (index == 0 || index == 19) stageScreenshot("avatar-$index")
+                    click("Volver a la biblioteca")
+                    await(heading)
+                }
+            }
+        } finally {
+            val edit = previous.avatar?.let { ProfileAvatarEdit.Replace(it) } ?: ProfileAvatarEdit.Remove
+            profile.saveAvatar(previous.name, edit)
+            image.recycle()
+        }
+    }
+
+    @Test
+    @OptIn(UnstableApi::class)
+    fun playerGesturesCompleteAndCancelWithoutChangingTheSessionAcrossTwentyCycles() = runBlocking<Unit> {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
+        val context = instrumentation.targetContext
+        val tone = AppContainer.from(context).library.snapshot().single { it.title == "Tono MP3 SONIQ" }
+        val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, AudioPlayerService::class.java)))
+            .buildAsync()
+        val controller = future.get(15, TimeUnit.SECONDS)
+        try {
+            withSoniqActivity {
+                awaitFullCollection()
+                val result = withContext(Dispatchers.Main) {
+                    controller.sendCustomCommand(NowPlayingController.selectCommand, Bundle().apply {
+                        putString(NowPlayingController.SONG_ID, tone.id)
+                    })
+                }
+                assertEquals(SessionResult.RESULT_SUCCESS, result.get(10, TimeUnit.SECONDS).resultCode)
+                assertTrue(withTimeoutOrNull(8_000) {
+                    while (!withContext(Dispatchers.Main) { controller.isPlaying }) delay(40)
+                    true
+                } == true)
+                suspend fun session() = withContext(Dispatchers.Main) {
+                    listOf(controller.currentMediaItem?.mediaId, controller.mediaItemCount, controller.repeatMode,
+                        controller.shuffleModeEnabled, controller.sessionExtras.getString(NowPlayingController.CONTEXT),
+                        controller.sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)?.toList())
+                }
+                val initialSession = session()
+                val mini = miniPlayerBounds()
+                val y = mini.centerY()
+                val x = mini.centerX()
+                fun awaitRestingMini(cycle: Int? = null) = waitFor(
+                    if (cycle == null) "Minirreproductor en su posición" else "Minirreproductor en su posición tras el ciclo ${cycle + 1}"
+                ) {
+                    SoniqUiEvidence.hasTag(it, SoniqUiTags.OPEN_PLAYER) && boundsOf(it) == mini
+                }
+                input("swipe $x $y $x ${y - mini.height() / 7} 350")
+                awaitRestingMini()
+                click(awaitMiniPlayer())
+                val firstCover = boundsOf(tagged(SoniqUiTags.PLAYER_ARTWORK))
+                fun awaitRestingCover() = waitFor("Portada en su posición") {
+                    SoniqUiEvidence.hasTag(it, SoniqUiTags.PLAYER_ARTWORK) && boundsOf(it) == firstCover
+                }
+                input("swipe ${firstCover.centerX()} ${firstCover.centerY()} ${firstCover.centerX()} ${firstCover.centerY() + firstCover.height() / 18} 320")
+                awaitRestingCover()
+                click(instrumentation.targetContext.getString(R.string.close_player))
+                awaitRestingMini()
+                val before = withContext(Dispatchers.Main) { controller.currentPosition }
+                repeat(20) { index ->
+                    input("swipe $x $y $x ${y - mini.height() * 2} ${if (index % 2 == 0) 230 else 400}")
+                    awaitRestingCover()
+                    instrumentation.waitForIdleSync()
+                    val cover = boundsOf(awaitRestingCover())
+                    if (index == 1) stageScreenshot("player-expandido")
+                    val coverX = cover.centerX()
+                    val coverY = cover.centerY()
+                    input("swipe $coverX $coverY $coverX ${coverY + cover.height() * 2 / 3} ${if (index % 2 == 0) 250 else 420}")
+                    awaitRestingMini(index)
+                    assertEquals(initialSession, session())
+                    if (index == 1) stageScreenshot("player-minimizado")
+                    if (index == 0) {
+                        assertTrue(withContext(Dispatchers.Main) { controller.isPlaying && controller.currentPosition > before })
+                        withContext(Dispatchers.Main) { controller.pause() }
+                    }
+                }
+                assertFalse(withContext(Dispatchers.Main) { controller.isPlaying })
+            }
+        } finally {
+            withContext(Dispatchers.Main) {
+                controller.pause()
+                MediaController.releaseFuture(future)
+            }
+        }
+    }
+
+    private fun tagged(tag: String) = waitFor(tag) { SoniqUiEvidence.hasTag(it, tag) }
+
+    private fun boundsOf(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen)
+
+    private fun stageScreenshot(label: String) {
+        if (InstrumentationRegistry.getArguments().getString("soniqEvidence") != "true") return
+        val image = requireNotNull(automation.takeScreenshot())
+        try {
+            File(instrumentation.targetContext.cacheDir, "stage61b1-$label.png").outputStream().use {
+                image.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+        } finally {
+            image.recycle()
+        }
+    }
+
     private fun openTab(label: String, heading: String) {
         repeat(4) {
             val bar = waitFor { it.className == "android.widget.HorizontalScrollView" }
@@ -392,11 +633,16 @@ class SoniqNavigationTest {
             val tab = search(bar) { it.matches(label) }
             val tabBounds = Rect().also { rect -> tab?.getBoundsInScreen(rect) }
             val inset = bounds.width() / 7
-            if (tab == null || tabBounds.centerX() > bounds.right - inset / 2) {
+            if (tab == null || tabBounds.centerX() > bounds.right - inset / 2 ||
+                tabBounds.centerX() < bounds.left + inset / 2) {
                 val left = bounds.left + inset
                 val right = bounds.right - inset
                 val y = bounds.centerY()
-                input("swipe $right $y $left $y 450")
+                val sections = mx.musicalesdoris.soniq.library.LibrarySection.entries
+                val wanted = sections.indexOfFirst { it.title == label }
+                val firstVisible = sections.indexOfFirst { entry -> search(bar) { it.matches(entry.title) } != null }
+                val navigateLeft = wanted < firstVisible || (tab != null && tabBounds.centerX() < bounds.left + inset / 2)
+                if (navigateLeft) input("swipe $left $y $right $y 450") else input("swipe $right $y $left $y 450")
             } else {
                 input("tap ${tabBounds.centerX()} ${tabBounds.centerY()}")
             }

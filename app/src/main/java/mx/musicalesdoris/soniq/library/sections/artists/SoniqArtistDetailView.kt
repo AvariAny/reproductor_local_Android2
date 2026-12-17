@@ -13,7 +13,7 @@ import mx.musicalesdoris.soniq.platform.ui.*
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
-import mx.musicalesdoris.soniq.library.components.album.SoniqAlbumCard
+import mx.musicalesdoris.soniq.library.components.album.AlbumCard
 import mx.musicalesdoris.soniq.library.components.artist.ArtistAvatar
 import mx.musicalesdoris.soniq.library.sections.*
 import mx.musicalesdoris.soniq.library.sections.favorites.SoniqFavoritesActions
@@ -41,7 +41,7 @@ internal fun SoniqArtistDetailView(
             if (albums.isEmpty()) item { LibraryEmpty("Aún no hay álbumes de este artista", SoniqSymbol.Grid, theme) }
             items(albumRows, key = { "album:" + it.first().id }) { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { album -> SoniqAlbumCard(album, theme, Modifier.weight(1f)) { onAlbum(album) } }
+                    row.forEach { album -> AlbumCard(album, theme, Modifier.weight(1f)) { onAlbum(album) } }
                     if (columns == 2 && row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }

@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
-import mx.musicalesdoris.soniq.library.components.song.SoniqSongRow
+import mx.musicalesdoris.soniq.library.components.song.SongRow
 import mx.musicalesdoris.soniq.library.sections.LibraryEmptySectionView
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
 import mx.musicalesdoris.soniq.themes.PlayerTheme
@@ -48,7 +48,7 @@ internal fun SoniqSongsView(
         } else {
             item { SoniqCollectionHeading(songs.size, query.isNotBlank(), theme) }
             items(songs, key = Song::id) { song ->
-                SoniqSongRow(song, catalog.artworkCandidates(song), song.id == actions.selectedSongID, theme,
+                SongRow(song, catalog.artworkCandidates(song), song.id == actions.selectedSongID, theme,
                     onFavorite = { actions.favorite(song) }, onDelete = { actions.delete(song) }) { onSelect(song) }
             }
         }

@@ -10,7 +10,7 @@ import mx.musicalesdoris.soniq.platform.ui.*
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
-import mx.musicalesdoris.soniq.library.components.artist.SoniqArtistRow
+import mx.musicalesdoris.soniq.library.components.artist.ArtistRow
 
 @Composable
 internal fun SoniqArtistsView(catalog: CatalogSnapshot, theme: PlayerTheme, onOpen: (ArtistSummary) -> Unit) {
@@ -24,7 +24,7 @@ internal fun SoniqArtistsView(catalog: CatalogSnapshot, theme: PlayerTheme, onOp
                 newestFirst, theme) { newestFirst = !newestFirst }
         }
         if (entries.isEmpty()) item() { LibraryEmpty("Aún no hay artistas", SoniqSymbol.Wave, theme) }
-        items(entries, key = ArtistSummary::id) { entry -> SoniqArtistRow(entry, theme) { onOpen(entry) } }
+        items(entries, key = ArtistSummary::id) { entry -> ArtistRow(entry, theme) { onOpen(entry) } }
 
     }
 }

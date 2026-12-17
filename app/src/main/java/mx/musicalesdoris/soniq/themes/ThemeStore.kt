@@ -18,5 +18,5 @@ class ThemeStore(private val preferences: SoniqPreferences) {
     }
 
     fun variant(component: LibraryComponent, theme: PlayerTheme): ComponentVariantID =
-        theme.componentDefaults[component] ?: ComponentVariantID.soniq
+        theme.variant(component)
 }

@@ -1,11 +1,11 @@
 
 # Plan definitivo de finalización · SONIQ Android2
 
-Plan originado en la auditoría 4.1 del 15 de diciembre de 2026. La etapa original 13 incluye el diagnóstico 6.1 A y la implementación arquitectónica y de QA de 6.1 B. La validación física del usuario, 6.1 C, 6.2 y 6.3 conservan sus puertas de autorización. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
+Plan originado en la auditoría 4.1 del 15 de diciembre de 2026. La etapa original 13 incluye el diagnóstico 6.1 A, la implementación arquitectónica y de QA de 6.1 B y la recuperación de componentes y correcciones de 6.1 B.1. La validación física del usuario, 6.1 C, 6.2 y 6.3 conservan sus puertas de autorización. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
 
 ## Alcance aprobado
 
-SONIQ es el tema operativo. Las fichas de Neón y Aurora abren las dos demostraciones de la etapa original 12. Cada una muestra arte, paleta, gradientes, tipografía y transporte ilustrado. Habrá un solo servicio, ExoPlayer, sesión activa, catálogo, Room y DataStore. La vista Standard y los minirreproductores alternos que hoy compilan quedan fuera de la validación funcional del producto. Las colecciones, los detalles y los formularios operativos son SONIQ.
+SONIQ es el tema operativo. Las fichas de Neón y Aurora abren las dos demostraciones de la etapa original 12. Cada una muestra arte, paleta, gradientes, tipografía y transporte ilustrado. Habrá un solo servicio, ExoPlayer, sesión activa, catálogo, Room y DataStore. Standard, Neón y Aurora tienen implementación operativa completa pendiente. Los archivos de sus variantes siguen en el alcance arquitectónico permanente junto con los puntos comunes de extensión. Las colecciones, los detalles y los formularios operativos son SONIQ.
 
 Se conserva la política Android de guardar posición y detener audio al quitar Recientes. Inicio, bloqueo y cambio de app deben mantener la reproducción. El alcance incluye un ecualizador informativo según Swift. El ajuste de audio DSP, AirPlay, Cast, widgets y migrar la biblioteca entre dispositivos quedan fuera del plan de finalización.
 
@@ -54,6 +54,7 @@ El usuario informó **12 comprobaciones físicas satisfactorias** de 5.3 al auto
 | --- | --- |
 | 6.1 · Diagnóstico y plan | Cotejo 128 Swift y 123 Kotlin, 78/127 y 74/92 nominales, 32/6/0 funcionales. Los 18 faltantes del alcance reducido tienen decisión individual. [Matriz](FINAL_ARCHITECTURE_MATRIX.md) · [Cobertura](FINAL_FUNCTIONAL_COVERAGE.md) · [Visual](FINAL_VISUAL_AUDIT.md). |
 | 6.1 B · Arquitectura y QA | Once componentes recuperados, siete delegaciones justificadas, 85/92. Se aprobaron **tres pasadas consecutivas** de la suite general sobre el APK de entrega. [Informe](STAGE_6_1_B_REPORT.md) · [Resultado QA-01](STAGE_6_1_B_QA_REPORT.md). |
+| 6.1 B.1 · Arquitectura, avatar, slider y gestos | AR-01 recupera siete puntos comunes. Estructura 92/92 reducida y 96/127 original. Validación física pendiente. [Informe](STAGE_6_1_B_1_REPORT.md) · [QA](STAGE_6_1_B_1_QA_REPORT.md). |
 | 6.1 C · Correcciones visuales | Pendiente de validación física del usuario y de autorización. Legibilidad ampliada, fidelidad y formularios se mantienen en su propio bloque. [Plan](STAGE_6_1_CORRECTION_PLAN.md). |
 | 6.2 · Rendimiento | Pendiente de autorización. PF-01 a PF-03, corpus de 500, 2.000 y 10.000 canciones, presión de arte y memoria, IPC y energía. |
 | 6.3 · Validación final | Pendiente de autorización. API, dependencias de proveedor, accesibilidad, hardware, datos, privacidad y candidata de distribución. |

@@ -2,6 +2,9 @@
 
 Referencia estática del commit `35552f75e306ffefc939609d7c697998f6716a61`. El inventario se obtuvo de los archivos reales, se contrastó con el árbol de trabajo y se cruzó con la auditoría Swift. Los destinos se aprobaron en etapa 0. La columna de estado identifica el alcance implementado. En la etapa 4 hay **69 equivalentes Swift incorporados** y **85 archivos Kotlin de producción**. Los **16 auxiliares** se registran en su tabla. Las cifras describen la estructura presente, con las adaptaciones funcionales de cada fila. La implementación del reproductor y la validación visual se documentan por alcance. [Etapa 1](STAGE_1_REPORT.md) · [Etapa 2](STAGE_2_REPORT.md) · [Etapa 3](STAGE_3_REPORT.md) · [Etapa 4](STAGE_4_REPORT.md).
 
+
+La [matriz 6.1 B.1](FINAL_ARCHITECTURE_MATRIX.md) contiene el cotejo vigente contra el árbol real y las métricas verificadas. Las cifras prospectivas de esta tabla pertenecen al plan de la etapa 0.
+
 ## Comparación de árboles
 
 [Árbol completo de iOS](IOS_AUDIT_REPORT.md#árbol-actual-de-ios) · [Árbol objetivo de Android](ARCHITECTURE.md#árbol-objetivo-de-android).
@@ -92,15 +95,15 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 
 | Archivo Swift | Archivo Kotlin | Tipo | Referencias internas en Swift | Adaptación particular | Estado de implementación |
 |---|---|---|---|---|---|
-| `Library/Components/Album/AlbumCard.swift` | `library/components/album/AlbumCard.kt` | Directa | AlbumSummary, AuroraAlbumCard, ComponentVariantID, NeonAlbumCard, PlayerTheme, SoniqAlbumCard | — | Pendiente |
-| `Library/Components/Album/AlbumCoverImage.swift` | `library/components/album/AlbumCoverImage.kt` | Directa | — | — | Pendiente |
+| `Library/Components/Album/AlbumCard.swift` | `library/components/album/AlbumCard.kt` | Directa | AlbumSummary, AuroraAlbumCard, ComponentVariantID, NeonAlbumCard, PlayerTheme, SoniqAlbumCard | — | Recuperado en 6.1 B.1 · variantes operativas pendientes |
+| `Library/Components/Album/AlbumCoverImage.swift` | `library/components/album/AlbumCoverImage.kt` | Directa | — | — | Recuperado en 6.1 B.1 |
 | `Library/Components/Album/AuroraAlbumCard.swift` | `library/components/album/AuroraAlbumCard.kt` | Directa | AlbumCoverImage, AlbumSummary, PlayerTheme | — | Pendiente |
 | `Library/Components/Album/EmbeddedArtworkView.swift` | `library/components/album/EmbeddedArtworkView.kt` | Directa | AlbumCoverImage | La lectura asíncrona usa la caché de ArtworkFiles y distingue carga, ausencia y error. | Ajustado en etapa 3.1 |
 | `Library/Components/Album/NeonAlbumCard.swift` | `library/components/album/NeonAlbumCard.kt` | Directa | AlbumCoverImage, AlbumSummary, PlayerTheme | — | Pendiente |
 | `Library/Components/Album/SoniqAlbumArtwork.swift` | `library/components/album/SoniqAlbumArtwork.kt` | Directa | AlbumSummary, EmbeddedArtworkView | — | Implementado en alcance de etapa 4 |
 | `Library/Components/Album/SoniqAlbumCard.swift` | `library/components/album/SoniqAlbumCard.kt` | Directa | AlbumSummary, PlayerTheme, SoniqAlbumArtwork | — | Implementado en alcance de etapa 4 |
 | `Library/Components/Artist/ArtistAvatar.swift` | `library/components/artist/ArtistAvatar.kt` | Directa | ArtistSummary, PlayerTheme | — | Implementado en alcance de etapa 4 |
-| `Library/Components/Artist/ArtistRow.swift` | `library/components/artist/ArtistRow.kt` | Directa | ArtistSummary, AuroraArtistRow, ComponentVariantID, NeonArtistRow, PlayerTheme, SoniqArtistRow | — | Pendiente |
+| `Library/Components/Artist/ArtistRow.swift` | `library/components/artist/ArtistRow.kt` | Directa | ArtistSummary, AuroraArtistRow, ComponentVariantID, NeonArtistRow, PlayerTheme, SoniqArtistRow | — | Recuperado en 6.1 B.1 · variantes operativas pendientes |
 | `Library/Components/Artist/AuroraArtistRow.swift` | `library/components/artist/AuroraArtistRow.kt` | Directa | ArtistAvatar, ArtistSummary, PlayerTheme | — | Pendiente |
 | `Library/Components/Artist/NeonArtistRow.swift` | `library/components/artist/NeonArtistRow.kt` | Directa | ArtistAvatar, ArtistSummary, PlayerTheme | — | Pendiente |
 | `Library/Components/Artist/SoniqArtistRow.swift` | `library/components/artist/SoniqArtistRow.kt` | Directa | ArtistAvatar, ArtistSummary, PlayerTheme | — | Implementado en alcance de etapa 4 |
@@ -124,7 +127,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Components/MiniPlayer/NeonMiniPlayer.swift` | `library/components/miniplayer/NeonMiniPlayer.kt` | Directa | MiniPlayerContent, PlayerTheme, PlayerViewModel | — | Etapa 3 · portátil; activación visual de temas en etapa 5 |
 | `Library/Components/MiniPlayer/SoniqMiniPlayer.swift` | `library/components/miniplayer/SoniqMiniPlayer.kt` | Directa | PlayerTheme, PlayerViewModel | — | Etapa 3 · implementado en SONIQ |
 | `Library/Components/Navigation/AuroraSectionNavigation.swift` | `library/components/navigation/AuroraSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | — | Pendiente |
-| `Library/Components/Navigation/LibrarySectionNavigation.swift` | `library/components/navigation/LibrarySectionNavigation.kt` | Directa | AuroraSectionNavigation, ComponentVariantID, LibrarySection, NeonSectionNavigation, PlayerTheme, SegmentedSectionNavigation, SoniqSectionNavigation | — | Pendiente |
+| `Library/Components/Navigation/LibrarySectionNavigation.swift` | `library/components/navigation/LibrarySectionNavigation.kt` | Directa | AuroraSectionNavigation, ComponentVariantID, LibrarySection, NeonSectionNavigation, PlayerTheme, SegmentedSectionNavigation, SoniqSectionNavigation | — | Recuperado en 6.1 B.1 · variantes operativas pendientes |
 | `Library/Components/Navigation/NeonSectionNavigation.swift` | `library/components/navigation/NeonSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | — | Pendiente |
 | `Library/Components/Navigation/SegmentedSectionNavigation.swift` | `library/components/navigation/SegmentedSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | Variante existente con selector interno. Queda en su propio archivo y conserva la falta de asignación en los tres temas. | Pendiente |
 | `Library/Components/Navigation/SoniqSectionNavigation.swift` | `library/components/navigation/SoniqSectionNavigation.kt` | Directa | LibrarySection, PlayerTheme | — | Implementado en alcance de etapa 4 |
@@ -136,7 +139,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Components/Playlist/SoniqPlaylistRow.swift` | `library/components/playlist/SoniqPlaylistRow.kt` | Directa | PlayerTheme, PlaylistSummary, SoniqPlaylistArtwork | — | Implementado en alcance de etapa 4 |
 | `Library/Components/Song/AuroraSongRow.swift` | `library/components/song/AuroraSongRow.kt` | Directa | EmbeddedArtworkView, PlayerTheme, Song, SongRowActions | — | Pendiente |
 | `Library/Components/Song/NeonSongRow.swift` | `library/components/song/NeonSongRow.kt` | Directa | EmbeddedArtworkView, PlayerTheme, Song, SongRowActions | — | Pendiente |
-| `Library/Components/Song/SongRow.swift` | `library/components/song/SongRow.kt` | Directa | AuroraSongRow, ComponentVariantID, NeonSongRow, PlayerTheme, Song, SoniqSongRow | — | Pendiente |
+| `Library/Components/Song/SongRow.swift` | `library/components/song/SongRow.kt` | Directa | AuroraSongRow, ComponentVariantID, NeonSongRow, PlayerTheme, Song, SoniqSongRow | — | Recuperado en 6.1 B.1 · variantes operativas pendientes |
 | `Library/Components/Song/SongRowActions.swift` | `library/components/song/SongRowActions.kt` | Directa | PlayerTheme, Song | Las acciones de favoritos y eliminación se presentan dentro del menú SONIQ. | Implementado en alcance de etapa 4 |
 | `Library/Components/Song/SoniqSongArtwork.swift` | `library/components/song/SoniqSongArtwork.kt` | Directa | EmbeddedArtworkView, Song | — | Implementado en alcance de etapa 4 |
 | `Library/Components/Song/SoniqSongRow.swift` | `library/components/song/SoniqSongRow.kt` | Directa | PlayerTheme, Song, SoniqSongArtwork | — | Implementado en alcance de etapa 4 |
@@ -158,7 +161,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Sections/Artists/StandardArtistDetailView.swift` | `library/sections/artists/StandardArtistDetailView.kt` | Directa | AlbumCard, AlbumSummary, ArtistAvatar, ArtistSummary, ComponentVariantID, PlayerTheme, PlayerViewModel, Song, SongLibrary, SongRow | — | Pendiente |
 | `Library/Sections/Artists/StandardArtistsView.swift` | `library/sections/artists/StandardArtistsView.kt` | Directa | ArtistRow, ArtistSummary, ComponentVariantID, LibraryEmptySectionView, PlayerTheme, SongLibrary | — | Pendiente |
 | `Library/Sections/EqualizerInfoView.swift` | `library/sections/EqualizerInfoView.kt` | Directa | PlayerTheme | Mismo mensaje informativo de Swift y cierre del diálogo. | Implementado en 5.2 |
-| `Library/Sections/Favorites/FavoritesView.swift` | `library/sections/favorites/FavoritesView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqFavoritesView, StandardFavoritesView | — | Pendiente |
+| `Library/Sections/Favorites/FavoritesView.swift` | `library/sections/favorites/FavoritesView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqFavoritesView, StandardFavoritesView | — | Recuperado en 6.1 B.1 · variantes operativas pendientes |
 | `Library/Sections/Favorites/SoniqFavoritesActions.swift` | `library/sections/favorites/SoniqFavoritesActions.kt` | Directa | — | — | Implementado en alcance de etapa 4 |
 | `Library/Sections/Favorites/SoniqFavoritesCover.swift` | `library/sections/favorites/SoniqFavoritesCover.kt` | Directa | — | — | Implementado en alcance de etapa 4 |
 | `Library/Sections/Favorites/SoniqFavoritesHeading.swift` | `library/sections/favorites/SoniqFavoritesHeading.kt` | Directa | — | — | Implementado en alcance de etapa 4 |
@@ -193,7 +196,7 @@ El origen es relativo a `Reproductor_Local_iOS/ReproductorLocal/`. Cada destino 
 | `Library/Sections/Profile/ProfileEditorView.swift` | `library/sections/profile/ProfileEditorView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | Edición con límite de grafemas, Photo Picker, vista previa centrada, sustitución y retirada. | Implementado en 5.2 |
 | `Library/Sections/Profile/SoniqProfileView.swift` | `library/sections/profile/SoniqProfileView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | Estadísticas y accesos reales desde CatalogSnapshot, avatar y navegación SONIQ. | Implementado en 5.2 |
 | `Library/Sections/Profile/StandardProfileView.swift` | `library/sections/profile/StandardProfileView.kt` | Directa | LocalProfileStore, PlayerTheme, ProfileAvatar | — | Pendiente |
-| `Library/Sections/Songs/SongsView.swift` | `library/sections/songs/SongsView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqSongsView, StandardSongsView | — | Pendiente |
+| `Library/Sections/Songs/SongsView.swift` | `library/sections/songs/SongsView.kt` | Directa | ComponentVariantID, PlayerTheme, PlayerViewModel, SongLibrary, SoniqSongsView, StandardSongsView | — | Recuperado en 6.1 B.1 · variantes operativas pendientes |
 | `Library/Sections/Songs/SoniqCollectionHeading.swift` | `library/sections/songs/SoniqCollectionHeading.kt` | Directa | — | — | Implementado en alcance de etapa 4 |
 | `Library/Sections/Songs/SoniqLibraryStatsCard.swift` | `library/sections/songs/SoniqLibraryStatsCard.kt` | Directa | Song | — | Implementado en alcance de etapa 4 |
 | `Library/Sections/Songs/SoniqSongSearchField.swift` | `library/sections/songs/SoniqSongSearchField.kt` | Directa | — | — | Implementado en alcance de etapa 4 |

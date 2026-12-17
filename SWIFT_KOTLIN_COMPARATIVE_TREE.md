@@ -1,8 +1,6 @@
 # Árbol comparativo Swift–Kotlin
 
-Árboles de los archivos versionados y de los entregables/código presentes en el árbol de trabajo de Android 6.1 B, incluyendo recursos, configuración, documentación y pruebas. Los niveles son reales. Los subárboles se ordenan de forma independiente; la alineación de dos renglones no indica que sean equivalentes. Examen nominal y redistribución de responsabilidades en la [matriz final](FINAL_ARCHITECTURE_MATRIX.md).
-
-iOS **141 archivos** · Android **210 archivos**. El APK y demás artefactos ignorados están enumerados en el [informe 6.1 B](STAGE_6_1_B_REPORT.md).
+iOS **141 archivos** en el commit `35552f75e306ffefc939609d7c697998f6716a61`. Android2 **223 archivos** versionados o nuevos en el árbol de trabajo de B.1. Cada árbol conserva su orden y sus niveles. La alineación entre renglones es solo visual. Los artefactos ignorados se enumeran en el [informe de entrega](STAGE_6_1_B_1_REPORT.md). Consulta la [matriz final](FINAL_ARCHITECTURE_MATRIX.md) para correspondencia por componente y estado de variantes.
 
 ```text
 Reproductor_Local_iOS                                   │ reproductor_local_Android2
@@ -51,133 +49,141 @@ Reproductor_Local_iOS                                   │ reproductor_local_An
 │   │   │   │   ├── AuroraAppHeader.swift               │ │   │   │   │               ├── library/
 │   │   │   │   ├── LibraryHeaderMenu.swift             │ │   │   │   │               │   ├── components/
 │   │   │   │   ├── NeonAppHeader.swift                 │ │   │   │   │               │   │   ├── album/
-│   │   │   │   ├── SoniqAppHeader.swift                │ │   │   │   │               │   │   │   ├── EmbeddedArtworkView.kt
-│   │   │   │   └── SoniqSettingsMenu.swift             │ │   │   │   │               │   │   │   ├── SoniqAlbumArtwork.kt
-│   │   │   ├── MiniPlayer/                             │ │   │   │   │               │   │   │   └── SoniqAlbumCard.kt
-│   │   │   │   ├── AuroraMiniPlayer.swift              │ │   │   │   │               │   │   ├── artist/
-│   │   │   │   ├── MiniPlayer.swift                    │ │   │   │   │               │   │   │   ├── ArtistAvatar.kt
-│   │   │   │   ├── MiniPlayerContent.swift             │ │   │   │   │               │   │   │   └── SoniqArtistRow.kt
-│   │   │   │   ├── NeonMiniPlayer.swift                │ │   │   │   │               │   │   ├── folder/
-│   │   │   │   └── SoniqMiniPlayer.swift               │ │   │   │   │               │   │   │   ├── FolderRow.kt
-│   │   │   ├── Navigation/                             │ │   │   │   │               │   │   │   └── SoniqFolderRow.kt
-│   │   │   │   ├── AuroraSectionNavigation.swift       │ │   │   │   │               │   │   ├── genre/
-│   │   │   │   ├── LibrarySectionNavigation.swift      │ │   │   │   │               │   │   │   ├── GenreRow.kt
-│   │   │   │   ├── NeonSectionNavigation.swift         │ │   │   │   │               │   │   │   └── SoniqGenreRow.kt
-│   │   │   │   ├── SegmentedSectionNavigation.swift    │ │   │   │   │               │   │   ├── header/
-│   │   │   │   └── SoniqSectionNavigation.swift        │ │   │   │   │               │   │   │   ├── AppHeader.kt
-│   │   │   ├── Playlist/                               │ │   │   │   │               │   │   │   ├── LibraryHeaderMenu.kt
-│   │   │   │   ├── AuroraPlaylistRow.swift             │ │   │   │   │               │   │   │   ├── SoniqAppHeader.kt
-│   │   │   │   ├── NeonPlaylistRow.swift               │ │   │   │   │               │   │   │   └── SoniqSettingsMenu.kt
-│   │   │   │   ├── PlaylistCoverImage.swift            │ │   │   │   │               │   │   ├── miniplayer/
-│   │   │   │   ├── PlaylistRow.swift                   │ │   │   │   │               │   │   │   ├── AuroraMiniPlayer.kt
-│   │   │   │   ├── SoniqPlaylistArtwork.swift          │ │   │   │   │               │   │   │   ├── MiniPlayer.kt
-│   │   │   │   └── SoniqPlaylistRow.swift              │ │   │   │   │               │   │   │   ├── MiniPlayerContent.kt
-│   │   │   └── Song/                                   │ │   │   │   │               │   │   │   ├── NeonMiniPlayer.kt
-│   │   │       ├── AuroraSongRow.swift                 │ │   │   │   │               │   │   │   └── SoniqMiniPlayer.kt
-│   │   │       ├── NeonSongRow.swift                   │ │   │   │   │               │   │   ├── navigation/
-│   │   │       ├── SongRow.swift                       │ │   │   │   │               │   │   │   └── SoniqSectionNavigation.kt
-│   │   │       ├── SongRowActions.swift                │ │   │   │   │               │   │   ├── playlist/
-│   │   │       ├── SoniqSongArtwork.swift              │ │   │   │   │               │   │   │   ├── PlaylistCoverImage.kt
-│   │   │       └── SoniqSongRow.swift                  │ │   │   │   │               │   │   │   ├── PlaylistRow.kt
-│   │   ├── Sections/                                   │ │   │   │   │               │   │   │   ├── SoniqPlaylistArtwork.kt
-│   │   │   ├── Albums/                                 │ │   │   │   │               │   │   │   └── SoniqPlaylistRow.kt
-│   │   │   │   ├── AlbumDetailView.swift               │ │   │   │   │               │   │   └── song/
-│   │   │   │   ├── AlbumsView.swift                    │ │   │   │   │               │   │       ├── SongRowActions.kt
-│   │   │   │   ├── SoniqAlbumDetailView.swift          │ │   │   │   │               │   │       ├── SoniqSongArtwork.kt
-│   │   │   │   ├── SoniqAlbumsView.swift               │ │   │   │   │               │   │       └── SoniqSongRow.kt
-│   │   │   │   ├── StandardAlbumDetailView.swift       │ │   │   │   │               │   ├── sections/
-│   │   │   │   └── StandardAlbumsView.swift            │ │   │   │   │               │   │   ├── albums/
-│   │   │   ├── Artists/                                │ │   │   │   │               │   │   │   ├── AlbumDetailView.kt
-│   │   │   │   ├── ArtistDetailView.swift              │ │   │   │   │               │   │   │   ├── AlbumsView.kt
-│   │   │   │   ├── ArtistsView.swift                   │ │   │   │   │               │   │   │   ├── SoniqAlbumDetailView.kt
-│   │   │   │   ├── SoniqArtistDetailView.swift         │ │   │   │   │               │   │   │   └── SoniqAlbumsView.kt
-│   │   │   │   ├── SoniqArtistsView.swift              │ │   │   │   │               │   │   ├── artists/
-│   │   │   │   ├── StandardArtistDetailView.swift      │ │   │   │   │               │   │   │   ├── ArtistDetailView.kt
-│   │   │   │   └── StandardArtistsView.swift           │ │   │   │   │               │   │   │   ├── ArtistsView.kt
-│   │   │   ├── Favorites/                              │ │   │   │   │               │   │   │   ├── SoniqArtistDetailView.kt
-│   │   │   │   ├── FavoritesView.swift                 │ │   │   │   │               │   │   │   └── SoniqArtistsView.kt
-│   │   │   │   ├── SoniqFavoritesActions.swift         │ │   │   │   │               │   │   ├── favorites/
-│   │   │   │   ├── SoniqFavoritesCover.swift           │ │   │   │   │               │   │   │   ├── SoniqFavoritesActions.kt
-│   │   │   │   ├── SoniqFavoritesHeading.swift         │ │   │   │   │               │   │   │   ├── SoniqFavoritesCover.kt
-│   │   │   │   ├── SoniqFavoritesHero.swift            │ │   │   │   │               │   │   │   ├── SoniqFavoritesHeading.kt
-│   │   │   │   ├── SoniqFavoritesView.swift            │ │   │   │   │               │   │   │   ├── SoniqFavoritesHero.kt
-│   │   │   │   └── StandardFavoritesView.swift         │ │   │   │   │               │   │   │   └── SoniqFavoritesView.kt
-│   │   │   ├── Folders/                                │ │   │   │   │               │   │   ├── folders/
-│   │   │   │   ├── FolderDetailView.swift              │ │   │   │   │               │   │   │   ├── FolderDetailView.kt
-│   │   │   │   ├── FoldersView.swift                   │ │   │   │   │               │   │   │   ├── FoldersView.kt
-│   │   │   │   ├── SoniqFolderDetailView.swift         │ │   │   │   │               │   │   │   ├── SoniqFolderDetailView.kt
-│   │   │   │   ├── SoniqFoldersView.swift              │ │   │   │   │               │   │   │   └── SoniqFoldersView.kt
-│   │   │   │   ├── StandardFolderDetailView.swift      │ │   │   │   │               │   │   ├── genres/
-│   │   │   │   └── StandardFoldersView.swift           │ │   │   │   │               │   │   │   ├── GenreDetailView.kt
-│   │   │   ├── Genres/                                 │ │   │   │   │               │   │   │   ├── GenresView.kt
-│   │   │   │   ├── GenreDetailView.swift               │ │   │   │   │               │   │   │   ├── SoniqGenreDetailView.kt
-│   │   │   │   ├── GenresView.swift                    │ │   │   │   │               │   │   │   └── SoniqGenresView.kt
-│   │   │   │   ├── SoniqGenreDetailView.swift          │ │   │   │   │               │   │   ├── playlists/
-│   │   │   │   ├── SoniqGenresView.swift               │ │   │   │   │               │   │   │   ├── PlaylistDetailView.kt
-│   │   │   │   ├── StandardGenreDetailView.swift       │ │   │   │   │               │   │   │   ├── PlaylistEditorView.kt
-│   │   │   │   └── StandardGenresView.swift            │ │   │   │   │               │   │   │   ├── PlaylistsView.kt
-│   │   │   ├── Playlists/                              │ │   │   │   │               │   │   │   ├── SoniqPlaylistDetailView.kt
-│   │   │   │   ├── PlaylistDetailView.swift            │ │   │   │   │               │   │   │   ├── SoniqPlaylistEditorView.kt
-│   │   │   │   ├── PlaylistEditorView.swift            │ │   │   │   │               │   │   │   └── SoniqPlaylistsView.kt
-│   │   │   │   ├── PlaylistsView.swift                 │ │   │   │   │               │   │   ├── profile/
-│   │   │   │   ├── SoniqPlaylistDetailView.swift       │ │   │   │   │               │   │   │   ├── LocalProfileStore.kt
-│   │   │   │   ├── SoniqPlaylistEditorView.swift       │ │   │   │   │               │   │   │   ├── ProfileAvatar.kt
-│   │   │   │   ├── SoniqPlaylistsView.swift            │ │   │   │   │               │   │   │   ├── ProfileEditorView.kt
-│   │   │   │   ├── StandardPlaylistDetailView.swift    │ │   │   │   │               │   │   │   └── SoniqProfileView.kt
-│   │   │   │   ├── StandardPlaylistEditorView.swift    │ │   │   │   │               │   │   ├── songs/
-│   │   │   │   └── StandardPlaylistsView.swift         │ │   │   │   │               │   │   │   ├── SoniqCollectionHeading.kt
-│   │   │   ├── Profile/                                │ │   │   │   │               │   │   │   ├── SoniqLibraryStatsCard.kt
-│   │   │   │   ├── LocalProfileStore.swift             │ │   │   │   │               │   │   │   ├── SoniqSongSearchField.kt
-│   │   │   │   ├── ProfileAvatar.swift                 │ │   │   │   │               │   │   │   └── SoniqSongsView.kt
-│   │   │   │   ├── ProfileEditorView.swift             │ │   │   │   │               │   │   ├── EqualizerInfoView.kt
-│   │   │   │   ├── SoniqProfileView.swift              │ │   │   │   │               │   │   ├── LibraryCollectionContent.kt
-│   │   │   │   └── StandardProfileView.swift           │ │   │   │   │               │   │   ├── LibraryEmptySectionView.kt
-│   │   │   ├── Songs/                                  │ │   │   │   │               │   │   └── LocalProfileView.kt
-│   │   │   │   ├── SongsView.swift                     │ │   │   │   │               │   ├── DeviceMusicDiscovery.kt
-│   │   │   │   ├── SoniqCollectionHeading.swift        │ │   │   │   │               │   ├── FLACMetadataReader.kt
-│   │   │   │   ├── SoniqLibraryStatsCard.swift         │ │   │   │   │               │   ├── FolderImportCoordinator.kt
-│   │   │   │   ├── SoniqSongSearchField.swift          │ │   │   │   │               │   ├── LibraryModels.kt
-│   │   │   │   ├── SoniqSongsView.swift                │ │   │   │   │               │   ├── LibraryView.kt
-│   │   │   │   └── StandardSongsView.swift             │ │   │   │   │               │   ├── LibraryViewModel.kt
-│   │   │   ├── EqualizerInfoView.swift                 │ │   │   │   │               │   ├── MediaCatalogReconciler.kt
-│   │   │   ├── LibraryEmptySectionView.swift           │ │   │   │   │               │   ├── Song.kt
-│   │   │   └── LocalProfileView.swift                  │ │   │   │   │               │   ├── SongDocumentImporter.kt
-│   │   ├── FLACMetadataReader.swift                    │ │   │   │   │               │   ├── SongLibrary.kt
-│   │   ├── LibraryModels.swift                         │ │   │   │   │               │   ├── SongNameParser.kt
-│   │   ├── LibraryView.swift                           │ │   │   │   │               │   ├── SoniqDeviceMusicPermission.kt
-│   │   ├── Song.swift                                  │ │   │   │   │               │   └── SoniqFolderImport.kt
-│   │   ├── SongLibrary.swift                           │ │   │   │   │               ├── platform/
-│   │   └── SongNameParser.swift                        │ │   │   │   │               │   ├── documents/
-│   ├── Player/                                         │ │   │   │   │               │   │   ├── AudioDocumentAccess.kt
-│   │   ├── Soniq/                                      │ │   │   │   │               │   │   ├── AudioTreeAccess.kt
-│   │   │   ├── SoniqPlayerArtwork.swift                │ │   │   │   │               │   │   └── SafGrants.kt
-│   │   │   ├── SoniqPlayerHeader.swift                 │ │   │   │   │               │   ├── media/
-│   │   │   ├── SoniqPlayerView.swift                   │ │   │   │   │               │   │   ├── AudioMetadataAccess.kt
-│   │   │   ├── SoniqQueueCard.swift                    │ │   │   │   │               │   │   ├── AudioOutputAction.kt
-│   │   │   ├── SoniqQueueView.swift                    │ │   │   │   │               │   │   ├── MediaSessionConnection.kt
-│   │   │   └── SoniqTransportControls.swift            │ │   │   │   │               │   │   ├── MediaStoreAudioAccess.kt
-│   │   ├── AirPlayRoutePicker.swift                    │ │   │   │   │               │   │   └── ProfilePhotoAccess.kt
-│   │   ├── AudioPlayerService.swift                    │ │   │   │   │               │   ├── storage/
-│   │   ├── NowPlayingController.swift                  │ │   │   │   │               │   │   ├── ArtworkFiles.kt
-│   │   ├── PlaybackProgressSlider.swift                │ │   │   │   │               │   │   ├── CatalogDao.kt
-│   │   ├── PlayerView.swift                            │ │   │   │   │               │   │   ├── CatalogEntities.kt
-│   │   ├── PlayerViewModel.swift                       │ │   │   │   │               │   │   ├── MediaCatalogDao.kt
-│   │   └── ThemedPlayerView.swift                      │ │   │   │   │               │   │   ├── PlaylistDao.kt
-│   ├── Themes/                                         │ │   │   │   │               │   │   ├── SafTreeDao.kt
-│   │   ├── LibraryComponent.swift                      │ │   │   │   │               │   │   ├── SoniqDatabase.kt
-│   │   ├── PlayerTheme.swift                           │ │   │   │   │               │   │   └── SoniqPreferences.kt
-│   │   ├── ThemeArtworkView.swift                      │ │   │   │   │               │   ├── ui/
-│   │   ├── ThemePickerView.swift                       │ │   │   │   │               │   │   ├── SoniqClickable.kt
-│   │   └── ThemeStore.swift                            │ │   │   │   │               │   │   ├── SoniqLibraryControls.kt
-│   ├── ARCHITECTURE.md                                 │ │   │   │   │               │   │   ├── SoniqPageSheet.kt
-│   ├── ContentView.swift                               │ │   │   │   │               │   │   └── SoniqUiTags.kt
-│   └── MyApp.swift                                     │ │   │   │   │               │   └── AppContainer.kt
-├── ReproductorLocal.xcodeproj/                         │ │   │   │   │               ├── player/
-│   ├── project.xcworkspace/                            │ │   │   │   │               │   ├── soniq/
-│   │   └── contents.xcworkspacedata                    │ │   │   │   │               │   │   ├── SoniqPlayerArtwork.kt
-│   └── project.pbxproj                                 │ │   │   │   │               │   │   ├── SoniqPlayerHeader.kt
-├── .gitignore                                          │ │   │   │   │               │   │   ├── SoniqPlayerView.kt
-└── Info.plist                                          │ │   │   │   │               │   │   ├── SoniqQueueCard.kt
+│   │   │   │   ├── SoniqAppHeader.swift                │ │   │   │   │               │   │   │   ├── AlbumCard.kt
+│   │   │   │   └── SoniqSettingsMenu.swift             │ │   │   │   │               │   │   │   ├── AlbumCoverImage.kt
+│   │   │   ├── MiniPlayer/                             │ │   │   │   │               │   │   │   ├── EmbeddedArtworkView.kt
+│   │   │   │   ├── AuroraMiniPlayer.swift              │ │   │   │   │               │   │   │   ├── SoniqAlbumArtwork.kt
+│   │   │   │   ├── MiniPlayer.swift                    │ │   │   │   │               │   │   │   └── SoniqAlbumCard.kt
+│   │   │   │   ├── MiniPlayerContent.swift             │ │   │   │   │               │   │   ├── artist/
+│   │   │   │   ├── NeonMiniPlayer.swift                │ │   │   │   │               │   │   │   ├── ArtistAvatar.kt
+│   │   │   │   └── SoniqMiniPlayer.swift               │ │   │   │   │               │   │   │   ├── ArtistRow.kt
+│   │   │   ├── Navigation/                             │ │   │   │   │               │   │   │   └── SoniqArtistRow.kt
+│   │   │   │   ├── AuroraSectionNavigation.swift       │ │   │   │   │               │   │   ├── folder/
+│   │   │   │   ├── LibrarySectionNavigation.swift      │ │   │   │   │               │   │   │   ├── FolderRow.kt
+│   │   │   │   ├── NeonSectionNavigation.swift         │ │   │   │   │               │   │   │   └── SoniqFolderRow.kt
+│   │   │   │   ├── SegmentedSectionNavigation.swift    │ │   │   │   │               │   │   ├── genre/
+│   │   │   │   └── SoniqSectionNavigation.swift        │ │   │   │   │               │   │   │   ├── GenreRow.kt
+│   │   │   ├── Playlist/                               │ │   │   │   │               │   │   │   └── SoniqGenreRow.kt
+│   │   │   │   ├── AuroraPlaylistRow.swift             │ │   │   │   │               │   │   ├── header/
+│   │   │   │   ├── NeonPlaylistRow.swift               │ │   │   │   │               │   │   │   ├── AppHeader.kt
+│   │   │   │   ├── PlaylistCoverImage.swift            │ │   │   │   │               │   │   │   ├── LibraryHeaderMenu.kt
+│   │   │   │   ├── PlaylistRow.swift                   │ │   │   │   │               │   │   │   ├── SoniqAppHeader.kt
+│   │   │   │   ├── SoniqPlaylistArtwork.swift          │ │   │   │   │               │   │   │   └── SoniqSettingsMenu.kt
+│   │   │   │   └── SoniqPlaylistRow.swift              │ │   │   │   │               │   │   ├── miniplayer/
+│   │   │   └── Song/                                   │ │   │   │   │               │   │   │   ├── AuroraMiniPlayer.kt
+│   │   │       ├── AuroraSongRow.swift                 │ │   │   │   │               │   │   │   ├── MiniPlayer.kt
+│   │   │       ├── NeonSongRow.swift                   │ │   │   │   │               │   │   │   ├── MiniPlayerContent.kt
+│   │   │       ├── SongRow.swift                       │ │   │   │   │               │   │   │   ├── NeonMiniPlayer.kt
+│   │   │       ├── SongRowActions.swift                │ │   │   │   │               │   │   │   └── SoniqMiniPlayer.kt
+│   │   │       ├── SoniqSongArtwork.swift              │ │   │   │   │               │   │   ├── navigation/
+│   │   │       └── SoniqSongRow.swift                  │ │   │   │   │               │   │   │   ├── LibrarySectionNavigation.kt
+│   │   ├── Sections/                                   │ │   │   │   │               │   │   │   └── SoniqSectionNavigation.kt
+│   │   │   ├── Albums/                                 │ │   │   │   │               │   │   ├── playlist/
+│   │   │   │   ├── AlbumDetailView.swift               │ │   │   │   │               │   │   │   ├── PlaylistCoverImage.kt
+│   │   │   │   ├── AlbumsView.swift                    │ │   │   │   │               │   │   │   ├── PlaylistRow.kt
+│   │   │   │   ├── SoniqAlbumDetailView.swift          │ │   │   │   │               │   │   │   ├── SoniqPlaylistArtwork.kt
+│   │   │   │   ├── SoniqAlbumsView.swift               │ │   │   │   │               │   │   │   └── SoniqPlaylistRow.kt
+│   │   │   │   ├── StandardAlbumDetailView.swift       │ │   │   │   │               │   │   └── song/
+│   │   │   │   └── StandardAlbumsView.swift            │ │   │   │   │               │   │       ├── SongRow.kt
+│   │   │   ├── Artists/                                │ │   │   │   │               │   │       ├── SongRowActions.kt
+│   │   │   │   ├── ArtistDetailView.swift              │ │   │   │   │               │   │       ├── SoniqSongArtwork.kt
+│   │   │   │   ├── ArtistsView.swift                   │ │   │   │   │               │   │       └── SoniqSongRow.kt
+│   │   │   │   ├── SoniqArtistDetailView.swift         │ │   │   │   │               │   ├── sections/
+│   │   │   │   ├── SoniqArtistsView.swift              │ │   │   │   │               │   │   ├── albums/
+│   │   │   │   ├── StandardArtistDetailView.swift      │ │   │   │   │               │   │   │   ├── AlbumDetailView.kt
+│   │   │   │   └── StandardArtistsView.swift           │ │   │   │   │               │   │   │   ├── AlbumsView.kt
+│   │   │   ├── Favorites/                              │ │   │   │   │               │   │   │   ├── SoniqAlbumDetailView.kt
+│   │   │   │   ├── FavoritesView.swift                 │ │   │   │   │               │   │   │   └── SoniqAlbumsView.kt
+│   │   │   │   ├── SoniqFavoritesActions.swift         │ │   │   │   │               │   │   ├── artists/
+│   │   │   │   ├── SoniqFavoritesCover.swift           │ │   │   │   │               │   │   │   ├── ArtistDetailView.kt
+│   │   │   │   ├── SoniqFavoritesHeading.swift         │ │   │   │   │               │   │   │   ├── ArtistsView.kt
+│   │   │   │   ├── SoniqFavoritesHero.swift            │ │   │   │   │               │   │   │   ├── SoniqArtistDetailView.kt
+│   │   │   │   ├── SoniqFavoritesView.swift            │ │   │   │   │               │   │   │   └── SoniqArtistsView.kt
+│   │   │   │   └── StandardFavoritesView.swift         │ │   │   │   │               │   │   ├── favorites/
+│   │   │   ├── Folders/                                │ │   │   │   │               │   │   │   ├── FavoritesView.kt
+│   │   │   │   ├── FolderDetailView.swift              │ │   │   │   │               │   │   │   ├── SoniqFavoritesActions.kt
+│   │   │   │   ├── FoldersView.swift                   │ │   │   │   │               │   │   │   ├── SoniqFavoritesCover.kt
+│   │   │   │   ├── SoniqFolderDetailView.swift         │ │   │   │   │               │   │   │   ├── SoniqFavoritesHeading.kt
+│   │   │   │   ├── SoniqFoldersView.swift              │ │   │   │   │               │   │   │   ├── SoniqFavoritesHero.kt
+│   │   │   │   ├── StandardFolderDetailView.swift      │ │   │   │   │               │   │   │   └── SoniqFavoritesView.kt
+│   │   │   │   └── StandardFoldersView.swift           │ │   │   │   │               │   │   ├── folders/
+│   │   │   ├── Genres/                                 │ │   │   │   │               │   │   │   ├── FolderDetailView.kt
+│   │   │   │   ├── GenreDetailView.swift               │ │   │   │   │               │   │   │   ├── FoldersView.kt
+│   │   │   │   ├── GenresView.swift                    │ │   │   │   │               │   │   │   ├── SoniqFolderDetailView.kt
+│   │   │   │   ├── SoniqGenreDetailView.swift          │ │   │   │   │               │   │   │   └── SoniqFoldersView.kt
+│   │   │   │   ├── SoniqGenresView.swift               │ │   │   │   │               │   │   ├── genres/
+│   │   │   │   ├── StandardGenreDetailView.swift       │ │   │   │   │               │   │   │   ├── GenreDetailView.kt
+│   │   │   │   └── StandardGenresView.swift            │ │   │   │   │               │   │   │   ├── GenresView.kt
+│   │   │   ├── Playlists/                              │ │   │   │   │               │   │   │   ├── SoniqGenreDetailView.kt
+│   │   │   │   ├── PlaylistDetailView.swift            │ │   │   │   │               │   │   │   └── SoniqGenresView.kt
+│   │   │   │   ├── PlaylistEditorView.swift            │ │   │   │   │               │   │   ├── playlists/
+│   │   │   │   ├── PlaylistsView.swift                 │ │   │   │   │               │   │   │   ├── PlaylistDetailView.kt
+│   │   │   │   ├── SoniqPlaylistDetailView.swift       │ │   │   │   │               │   │   │   ├── PlaylistEditorView.kt
+│   │   │   │   ├── SoniqPlaylistEditorView.swift       │ │   │   │   │               │   │   │   ├── PlaylistsView.kt
+│   │   │   │   ├── SoniqPlaylistsView.swift            │ │   │   │   │               │   │   │   ├── SoniqPlaylistDetailView.kt
+│   │   │   │   ├── StandardPlaylistDetailView.swift    │ │   │   │   │               │   │   │   ├── SoniqPlaylistEditorView.kt
+│   │   │   │   ├── StandardPlaylistEditorView.swift    │ │   │   │   │               │   │   │   └── SoniqPlaylistsView.kt
+│   │   │   │   └── StandardPlaylistsView.swift         │ │   │   │   │               │   │   ├── profile/
+│   │   │   ├── Profile/                                │ │   │   │   │               │   │   │   ├── LocalProfileStore.kt
+│   │   │   │   ├── LocalProfileStore.swift             │ │   │   │   │               │   │   │   ├── ProfileAvatar.kt
+│   │   │   │   ├── ProfileAvatar.swift                 │ │   │   │   │               │   │   │   ├── ProfileEditorView.kt
+│   │   │   │   ├── ProfileEditorView.swift             │ │   │   │   │               │   │   │   └── SoniqProfileView.kt
+│   │   │   │   ├── SoniqProfileView.swift              │ │   │   │   │               │   │   ├── songs/
+│   │   │   │   └── StandardProfileView.swift           │ │   │   │   │               │   │   │   ├── SongsView.kt
+│   │   │   ├── Songs/                                  │ │   │   │   │               │   │   │   ├── SoniqCollectionHeading.kt
+│   │   │   │   ├── SongsView.swift                     │ │   │   │   │               │   │   │   ├── SoniqLibraryStatsCard.kt
+│   │   │   │   ├── SoniqCollectionHeading.swift        │ │   │   │   │               │   │   │   ├── SoniqSongSearchField.kt
+│   │   │   │   ├── SoniqLibraryStatsCard.swift         │ │   │   │   │               │   │   │   └── SoniqSongsView.kt
+│   │   │   │   ├── SoniqSongSearchField.swift          │ │   │   │   │               │   │   ├── EqualizerInfoView.kt
+│   │   │   │   ├── SoniqSongsView.swift                │ │   │   │   │               │   │   ├── LibraryCollectionContent.kt
+│   │   │   │   └── StandardSongsView.swift             │ │   │   │   │               │   │   ├── LibraryEmptySectionView.kt
+│   │   │   ├── EqualizerInfoView.swift                 │ │   │   │   │               │   │   └── LocalProfileView.kt
+│   │   │   ├── LibraryEmptySectionView.swift           │ │   │   │   │               │   ├── DeviceMusicDiscovery.kt
+│   │   │   └── LocalProfileView.swift                  │ │   │   │   │               │   ├── FLACMetadataReader.kt
+│   │   ├── FLACMetadataReader.swift                    │ │   │   │   │               │   ├── FolderImportCoordinator.kt
+│   │   ├── LibraryModels.swift                         │ │   │   │   │               │   ├── LibraryModels.kt
+│   │   ├── LibraryView.swift                           │ │   │   │   │               │   ├── LibraryView.kt
+│   │   ├── Song.swift                                  │ │   │   │   │               │   ├── LibraryViewModel.kt
+│   │   ├── SongLibrary.swift                           │ │   │   │   │               │   ├── MediaCatalogReconciler.kt
+│   │   └── SongNameParser.swift                        │ │   │   │   │               │   ├── Song.kt
+│   ├── Player/                                         │ │   │   │   │               │   ├── SongDocumentImporter.kt
+│   │   ├── Soniq/                                      │ │   │   │   │               │   ├── SongLibrary.kt
+│   │   │   ├── SoniqPlayerArtwork.swift                │ │   │   │   │               │   ├── SongNameParser.kt
+│   │   │   ├── SoniqPlayerHeader.swift                 │ │   │   │   │               │   ├── SoniqDeviceMusicPermission.kt
+│   │   │   ├── SoniqPlayerView.swift                   │ │   │   │   │               │   └── SoniqFolderImport.kt
+│   │   │   ├── SoniqQueueCard.swift                    │ │   │   │   │               ├── platform/
+│   │   │   ├── SoniqQueueView.swift                    │ │   │   │   │               │   ├── documents/
+│   │   │   └── SoniqTransportControls.swift            │ │   │   │   │               │   │   ├── AudioDocumentAccess.kt
+│   │   ├── AirPlayRoutePicker.swift                    │ │   │   │   │               │   │   ├── AudioTreeAccess.kt
+│   │   ├── AudioPlayerService.swift                    │ │   │   │   │               │   │   └── SafGrants.kt
+│   │   ├── NowPlayingController.swift                  │ │   │   │   │               │   ├── media/
+│   │   ├── PlaybackProgressSlider.swift                │ │   │   │   │               │   │   ├── AudioMetadataAccess.kt
+│   │   ├── PlayerView.swift                            │ │   │   │   │               │   │   ├── AudioOutputAction.kt
+│   │   ├── PlayerViewModel.swift                       │ │   │   │   │               │   │   ├── MediaSessionConnection.kt
+│   │   └── ThemedPlayerView.swift                      │ │   │   │   │               │   │   ├── MediaStoreAudioAccess.kt
+│   ├── Themes/                                         │ │   │   │   │               │   │   └── ProfilePhotoAccess.kt
+│   │   ├── LibraryComponent.swift                      │ │   │   │   │               │   ├── storage/
+│   │   ├── PlayerTheme.swift                           │ │   │   │   │               │   │   ├── ArtworkFiles.kt
+│   │   ├── ThemeArtworkView.swift                      │ │   │   │   │               │   │   ├── CatalogDao.kt
+│   │   ├── ThemePickerView.swift                       │ │   │   │   │               │   │   ├── CatalogEntities.kt
+│   │   └── ThemeStore.swift                            │ │   │   │   │               │   │   ├── MediaCatalogDao.kt
+│   ├── ARCHITECTURE.md                                 │ │   │   │   │               │   │   ├── PlaylistDao.kt
+│   ├── ContentView.swift                               │ │   │   │   │               │   │   ├── SafTreeDao.kt
+│   └── MyApp.swift                                     │ │   │   │   │               │   │   ├── SoniqDatabase.kt
+├── ReproductorLocal.xcodeproj/                         │ │   │   │   │               │   │   └── SoniqPreferences.kt
+│   ├── project.xcworkspace/                            │ │   │   │   │               │   ├── ui/
+│   │   └── contents.xcworkspacedata                    │ │   │   │   │               │   │   ├── PlayerVerticalDrag.kt
+│   └── project.pbxproj                                 │ │   │   │   │               │   │   ├── SoniqClickable.kt
+├── .gitignore                                          │ │   │   │   │               │   │   ├── SoniqLibraryControls.kt
+└── Info.plist                                          │ │   │   │   │               │   │   ├── SoniqPageSheet.kt
+                                                        │ │   │   │   │               │   │   └── SoniqUiTags.kt
+                                                        │ │   │   │   │               │   └── AppContainer.kt
+                                                        │ │   │   │   │               ├── player/
+                                                        │ │   │   │   │               │   ├── soniq/
+                                                        │ │   │   │   │               │   │   ├── SoniqPlayerArtwork.kt
+                                                        │ │   │   │   │               │   │   ├── SoniqPlayerHeader.kt
+                                                        │ │   │   │   │               │   │   ├── SoniqPlayerView.kt
+                                                        │ │   │   │   │               │   │   ├── SoniqQueueCard.kt
                                                         │ │   │   │   │               │   │   ├── SoniqQueueView.kt
                                                         │ │   │   │   │               │   │   └── SoniqTransportControls.kt
                                                         │ │   │   │   │               │   ├── AudioPlayerService.kt
@@ -217,6 +223,7 @@ Reproductor_Local_iOS                                   │ reproductor_local_An
                                                         │ │   │                       │   ├── PlaylistTitleTest.kt
                                                         │ │   │                       │   └── SongNameParserTest.kt
                                                         │ │   │                       └── player/
+                                                        │ │   │                           ├── PlaybackPresentationTest.kt
                                                         │ │   │                           └── PlaybackQueueTest.kt
                                                         │ │   └── build.gradle.kts
                                                         │ ├── design-reference/
@@ -274,9 +281,12 @@ Reproductor_Local_iOS                                   │ reproductor_local_An
                                                         │ ├── STAGE_5_2_REPORT.md
                                                         │ ├── STAGE_5_3_REPORT.md
                                                         │ ├── STAGE_6_1_AUDIT_REPORT.md
+                                                        │ ├── STAGE_6_1_B_1_BUG_FIX_REPORT.md
+                                                        │ ├── STAGE_6_1_B_1_GESTURES_REPORT.md
+                                                        │ ├── STAGE_6_1_B_1_QA_REPORT.md
+                                                        │ ├── STAGE_6_1_B_1_REPORT.md
                                                         │ ├── STAGE_6_1_B_QA_REPORT.md
                                                         │ ├── STAGE_6_1_B_REPORT.md
                                                         │ ├── STAGE_6_1_CORRECTION_PLAN.md
                                                         │ └── SWIFT_KOTLIN_COMPARATIVE_TREE.md
 ```
-

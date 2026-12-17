@@ -3,11 +3,11 @@ package mx.musicalesdoris.soniq.library.sections
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.LibrarySection
 import mx.musicalesdoris.soniq.library.sections.profile.LocalProfile
 import mx.musicalesdoris.soniq.library.sections.profile.LocalProfileStore
+import mx.musicalesdoris.soniq.library.sections.profile.ProfileAvatarState
 import mx.musicalesdoris.soniq.library.sections.profile.ProfileEditorView
 import mx.musicalesdoris.soniq.library.sections.profile.SoniqProfileView
 import mx.musicalesdoris.soniq.platform.ui.SoniqInformationSheet
@@ -20,14 +20,13 @@ private enum class ProfilePage { Editor, Themes, About }
 
 @Composable
 internal fun LocalProfileView(
-    catalog: CatalogSnapshot, store: LocalProfileStore, themes: ThemeStore, theme: PlayerTheme,
+    catalog: CatalogSnapshot, store: LocalProfileStore, loaded: LocalProfile?, themes: ThemeStore, theme: PlayerTheme,
     onClose: () -> Unit, onOpenSection: (LibrarySection) -> Unit, modifier: Modifier = Modifier
 ) {
-    val loaded by store.profile.collectAsStateWithLifecycle(null)
     var page by rememberSaveable { mutableStateOf<ProfilePage?>(null) }
-    val profile = loaded ?: LocalProfile()
+    val profile = loaded ?: LocalProfile(avatarState = ProfileAvatarState.Resolving)
     SoniqProfileView(profile, theme, catalog, onClose,
-        onEdit = if (loaded == null) null else { { page = ProfilePage.Editor } },
+        onEdit = if (profile.avatarState == ProfileAvatarState.Resolving) null else { { page = ProfilePage.Editor } },
         onThemes = { page = ProfilePage.Themes }, onOpenSection = onOpenSection,
         onAbout = { page = ProfilePage.About }, modifier = modifier)
     val closePage = { page = null }

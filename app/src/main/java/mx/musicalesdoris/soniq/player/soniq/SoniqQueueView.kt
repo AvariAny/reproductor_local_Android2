@@ -72,7 +72,7 @@ import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.library.components.album.EmbeddedArtworkView
-import mx.musicalesdoris.soniq.library.components.song.SoniqQueueSongRow
+import mx.musicalesdoris.soniq.library.components.song.SongRow
 import mx.musicalesdoris.soniq.library.components.song.queueRowEndPadding
 import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
 import mx.musicalesdoris.soniq.platform.ui.soniqClickable
@@ -279,7 +279,7 @@ internal fun SoniqQueueView(
                         } else Modifier
                         Column(Modifier.then(rowModifier).fillMaxWidth().clip(shape).background(surface)) {
                             if (index > 0) HorizontalDivider(Modifier.padding(start = 70.dp), color = muted.copy(alpha = 0.20f))
-                            SoniqQueueSongRow(song, theme, onSelect = { player.selectQueued(song) }) {
+                            SongRow(song, theme, onSelect = { player.selectQueued(song) }) {
                                 Box(Modifier.size(handleSize).semantics {
                                     contentDescription = dragLabel
                                     customActions = actions
@@ -298,7 +298,7 @@ internal fun SoniqQueueView(
                         }
                     }
                     if (showsPlayed) itemsIndexed(played, key = { _, song -> song.id }) { _, song ->
-                        SoniqQueueSongRow(song, theme, onSelect = { player.selectQueued(song) })
+                        SongRow(song, theme, onSelect = { player.selectQueued(song) })
                     }
                 }
                 drag?.let { active ->
@@ -307,7 +307,7 @@ internal fun SoniqQueueView(
                         Box(Modifier.offset { IntOffset(0, (active.center - active.height / 2f).roundToInt()) }
                             .fillMaxWidth().shadow(7.dp, floatingShape).clip(floatingShape)
                             .background(Color(0xFFD5E7FC)).semantics { hideFromAccessibility() }) {
-                            SoniqQueueSongRow(song, theme, onSelect = {}, interactive = false) {
+                            SongRow(song, theme, onSelect = {}, interactive = false) {
                                 Box(Modifier.size(handleSize), contentAlignment = Alignment.Center) {
                                     SoniqIcon(SoniqSymbol.Handle, muted, 16.dp)
                                 }

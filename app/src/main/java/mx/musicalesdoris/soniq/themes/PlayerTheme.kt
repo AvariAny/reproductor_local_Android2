@@ -30,6 +30,9 @@ data class PlayerTheme(
         Immersive(52.dp, 490.dp), Compact(80.dp, 360.dp)
     }
 
+    internal fun variant(component: LibraryComponent): ComponentVariantID =
+        componentDefaults[component] ?: ComponentVariantID.soniq
+
     val hasPreview: Boolean
         get() = !isOperational && LibraryComponent.playerScreen in componentDefaults
 

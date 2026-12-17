@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.library.*
 import mx.musicalesdoris.soniq.library.components.header.LibraryHeaderOptions
-import mx.musicalesdoris.soniq.library.components.song.SoniqSongRow
+import mx.musicalesdoris.soniq.library.components.song.SongRow
 import mx.musicalesdoris.soniq.platform.ui.*
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
@@ -60,7 +60,7 @@ internal fun LazyListScope.collectionSongs(
     removeTitle: String = "Quitar de la biblioteca", remove: (Song) -> Unit = actions.delete
 ) {
     items(songs, key = Song::id) { song ->
-        SoniqSongRow(song, catalog.artworkCandidates(song), song.id == actions.selectedSongID, theme,
+        SongRow(song, catalog.artworkCandidates(song), song.id == actions.selectedSongID, theme,
             onFavorite = { actions.favorite(song) }, onDelete = { remove(song) }, destructiveActionTitle = removeTitle) {
             actions.select(song, songs, title)
         }

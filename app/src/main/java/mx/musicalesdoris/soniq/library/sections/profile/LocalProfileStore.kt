@@ -13,14 +13,24 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import mx.musicalesdoris.soniq.platform.media.ProfilePhotoAccess
 import mx.musicalesdoris.soniq.platform.storage.SoniqPreferences
 
-internal data class LocalProfile(val name: String = "Mi perfil", val avatar: Bitmap? = null)
+internal data class LocalProfile(val name: String = "Mi perfil", val avatarState: ProfileAvatarState = ProfileAvatarState.Missing) {
+    val avatar: Bitmap? get() = (avatarState as? ProfileAvatarState.Ready)?.bitmap
+}
+
+internal sealed interface ProfileAvatarState {
+    data object Resolving : ProfileAvatarState
+    data object Missing : ProfileAvatarState
+    data object Invalid : ProfileAvatarState
+    data class Ready(val bitmap: Bitmap) : ProfileAvatarState
+}
 
 internal sealed interface ProfileAvatarEdit {
     data object Keep : ProfileAvatarEdit
@@ -33,12 +43,29 @@ internal class LocalProfileStore(context: Context, private val preferences: Soni
     private val photos = ProfilePhotoAccess(context.contentResolver)
     private val mutations = Mutex()
 
-    val profile = preferences.localProfile.map { saved ->
-        mutations.withLock {
-            LocalProfile(saved.name ?: LocalProfile().name,
-                saved.avatar?.let(::avatarFile)?.let { BitmapFactory.decodeFile(it.path) })
+    private var decodedAvatar: Pair<String, ProfileAvatarState>? = null
+
+    val profileState = preferences.localProfile.transform { saved ->
+        val name = saved.name ?: LocalProfile().name
+        val filename = saved.avatar
+        val state = mutations.withLock {
+            if (filename == null) {
+                decodedAvatar = null
+                ProfileAvatarState.Missing
+            } else {
+                decodedAvatar?.takeIf { it.first == filename }?.second ?: run {
+                    emit(LocalProfile(name, ProfileAvatarState.Resolving))
+                    val decoded = avatarFile(filename)?.let { BitmapFactory.decodeFile(it.path) }
+                    val resolved = decoded?.let(ProfileAvatarState::Ready) ?: ProfileAvatarState.Invalid
+                    decodedAvatar = filename to resolved
+                    resolved
+                }
+            }
         }
+        emit(LocalProfile(name, state))
     }.flowOn(Dispatchers.IO)
+
+    val profile = profileState.filter { it.avatarState != ProfileAvatarState.Resolving }
 
     suspend fun prepareAvatar(uri: Uri): Bitmap = photos.square(uri)
 
@@ -59,7 +86,10 @@ internal class LocalProfileStore(context: Context, private val preferences: Soni
                     staged?.let(::avatarFile)?.delete()
                     throw error
                 }
-                if (avatar != ProfileAvatarEdit.Keep) previous?.let(::avatarFile)?.delete()
+                if (avatar != ProfileAvatarEdit.Keep) {
+                    decodedAvatar = null
+                    previous?.let(::avatarFile)?.delete()
+                }
             }
         }
     }
