@@ -8,6 +8,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.OptIn
 import androidx.core.view.ViewCompat
@@ -16,6 +18,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.media3.session.SessionResult
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -390,10 +393,134 @@ class SoniqNavigationTest {
         }
     }
 
+    @Test fun headerAndTabFollowTheVisiblePageBeforeTheFingerLifts() = runBlocking<Unit> {
+        withSoniqActivity { scenario ->
+            awaitFullCollection()
+            val settings = boundsOf(await("Configuración"))
+            val page = boundsOf(tagged(SoniqUiTags.LIBRARY_PAGER))
+            val y = page.top + page.height() * 2 / 3
+            fun header(label: String) = waitFor("Cabecera $label durante el arrastre") {
+                it.matches(label) && boundsOf(it).centerY() in settings.top..settings.bottom
+            }
+            fun selected(label: String) = waitFor("Pestaña seleccionada $label durante el arrastre") {
+                it.isSelected && (it.matches(label) || search(it) { child -> child.matches(label) } != null)
+            }
+
+            header("Canciones")
+            holdTouch(scenario, page.right - page.width() / 8, y) { move ->
+                move(page.left + page.width() / 5, y)
+                await("Tus canciones")
+                header("Favoritos")
+                selected("Favoritos")
+                val nearMidpoint = page.right - page.width() / 8 - page.width() * 53 / 100
+                move(nearMidpoint, y)
+                header("Favoritos")
+                selected("Favoritos")
+                move(page.right - page.width() / 7, y)
+                header("Canciones")
+                selected("Canciones")
+            }
+            awaitFullCollection()
+            header("Canciones")
+            selected("Canciones")
+            assertEquals(settings, boundsOf(await("Configuración")))
+        }
+    }
+
+    @Test fun fullPlayerFollowsTheHeldFingerWhileMiniPlayerStaysAnchored() = runBlocking<Unit> {
+        withSoniqActivity { scenario ->
+            awaitFullCollection()
+            val mini = miniPlayerBounds()
+            val x = mini.centerX()
+            val startY = mini.centerY()
+            val travel = mini.height()
+            holdTouch(scenario, x, startY) { move ->
+                move(x, startY - travel)
+                assertEquals("El minirreproductor debe seguir anclado durante el gesto", mini, miniPlayerBounds())
+                val firstEdge = requireNotNull(playerHandleTop(startY - travel * 2, mini.bottom + travel)) {
+                    "La superficie del reproductor debe aparecer al sostener el arrastre"
+                }
+                move(x, startY - travel * 2)
+                val secondEdge = requireNotNull(playerHandleTop(startY - travel * 3, firstEdge)) {
+                    "La superficie del reproductor debe subir cuando avanza el dedo"
+                }
+                assertEquals("El borde de la superficie debe seguir al dedo ($firstEdge → $secondEdge)",
+                    travel.toFloat(), (firstEdge - secondEdge).toFloat(), 4f)
+            }
+            assertTrue("La superficie debe regresar al borde inferior al cancelar", withTimeoutOrNull(4_000) {
+                while (playerHandleTop(startY - travel * 3, mini.bottom + travel) != null) delay(60)
+                true
+            } == true)
+            assertEquals(mini, miniPlayerBounds())
+            click(awaitMiniPlayer())
+            tagged(SoniqUiTags.PLAYER_ARTWORK)
+            input("keyevent 4")
+            assertEquals(mini, miniPlayerBounds())
+        }
+    }
+
+    private fun holdTouch(
+        scenario: ActivityScenario<MainActivity>, startX: Int, startY: Int,
+        actions: (move: (Int, Int) -> Unit) -> Unit
+    ) {
+        lateinit var activity: MainActivity
+        scenario.onActivity { activity = it }
+        val downTime = SystemClock.uptimeMillis()
+        fun inject(action: Int, x: Int, y: Int) {
+            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x.toFloat(), y.toFloat(), 0)
+            try {
+                event.source = InputDevice.SOURCE_TOUCHSCREEN
+                instrumentation.runOnMainSync { activity.dispatchTouchEvent(event) }
+            } finally {
+                event.recycle()
+            }
+        }
+        var x = startX
+        var y = startY
+        inject(MotionEvent.ACTION_DOWN, x, y)
+        try {
+            actions { targetX, targetY ->
+                val steps = 12
+                val fromX = x
+                val fromY = y
+                for (step in 1..steps) {
+                    x = fromX + (targetX - fromX) * step / steps
+                    y = fromY + (targetY - fromY) * step / steps
+                    inject(MotionEvent.ACTION_MOVE, x, y)
+                    SystemClock.sleep(24)
+                }
+                // Give the device time to render the final pointer position before sampling the frame.
+                SystemClock.sleep(100)
+            }
+        } finally {
+            inject(MotionEvent.ACTION_CANCEL, x, y)
+        }
+    }
+
+    private fun playerHandleTop(fromY: Int, untilY: Int): Int? {
+        val image = requireNotNull(automation.takeScreenshot())
+        try {
+            val center = image.width / 2
+            val halfSample = image.width / 35
+            val handle = Color.rgb(164, 180, 194)
+            return (fromY.coerceAtLeast(0) until untilY.coerceAtMost(image.height) - 2).firstOrNull { y ->
+                (y..y + 2).all { row ->
+                    image.getPixel(center - halfSample, row) == handle &&
+                        image.getPixel(center, row) == handle && image.getPixel(center + halfSample, row) == handle
+                }
+            }
+        } finally {
+            image.recycle()
+        }
+    }
+
     @Test fun pagerKeepsTheMiniPlayerAndSynchronizesButtonsAcrossTenRoundTrips() = runBlocking<Unit> {
         assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
         withSoniqActivity {
-            awaitFullCollection()
+            val songsHeadingLeft = boundsOf(awaitFullCollection()).left
+            fun awaitSettledSongs() = waitFor("Canciones asentada horizontalmente") {
+                SoniqUiEvidence.hasTag(it, SoniqUiTags.FULL_COLLECTION) && boundsOf(it).left == songsHeadingLeft
+            }
             val initialMini = miniPlayerBounds()
             val tabs = listOf("Canciones", "Favoritos", "Listas", "Álbumes", "Artistas", "Géneros", "Carpetas")
             val page = boundsOf(tagged(SoniqUiTags.LIBRARY_PAGER))
@@ -426,13 +553,17 @@ class SoniqNavigationTest {
                 selected(tabs.last())
                 tabs.asReversed().drop(1).forEach { label -> swipe(false); selected(label) }
             }
-            val row = "Tono MP3 SONIQ"
-            val scrolled = boundsOf(await(row))
+            fun firstSong() = waitFor("Fila del tono MP3 en Canciones") {
+                it.matches("Tono MP3 SONIQ") && boundsOf(it).centerY() < initialMini.top
+            }
+            awaitSettledSongs()
+            val scrolled = boundsOf(firstSong())
             swipe(true)
             selected("Favoritos")
             swipe(false)
             selected("Canciones")
-            assertEquals(scrolled, boundsOf(await(row)))
+            awaitSettledSongs()
+            assertEquals(scrolled, boundsOf(firstSong()))
             openTab("Listas", "Tus listas")
             selected("Listas")
             swipe(false)
@@ -604,6 +735,24 @@ class SoniqNavigationTest {
 
                 click(awaitMiniPlayer())
                 awaitRestingCover()
+                val slider = boundsOf(await(context.getString(R.string.song_progress)))
+                val sliderY = slider.centerY()
+                val sliderStart = slider.left + slider.width() / 4
+                val sliderEnd = slider.right - slider.width() / 4
+                input("swipe $sliderStart $sliderY $sliderEnd $sliderY 430")
+                assertTrue("El slider debe desplazar la posición sin minimizar", withTimeoutOrNull(6_000) {
+                    while (!withContext(Dispatchers.Main) {
+                            controller.duration > 0 && controller.currentPosition in
+                                (controller.duration * 65 / 100)..(controller.duration * 85 / 100)
+                        }) delay(40)
+                    true
+                } == true)
+                awaitRestingCover()
+                click(context.getString(R.string.playback_queue))
+                await(context.getString(R.string.close_queue))
+                input("keyevent 4")
+                awaitRestingCover()
+                assertEquals(initialSession, session())
                 val coverX = firstCover.centerX()
                 val aboveCover = firstCover.top - firstCover.height() / 20
                 input("swipe $coverX $aboveCover $coverX ${firstCover.centerY()} 330")

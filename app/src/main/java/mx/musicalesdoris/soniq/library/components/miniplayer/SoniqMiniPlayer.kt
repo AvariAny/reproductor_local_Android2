@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,9 +37,9 @@ import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
-import mx.musicalesdoris.soniq.platform.ui.soniqClickable
+import mx.musicalesdoris.soniq.platform.ui.PlayerDragMotion
 import mx.musicalesdoris.soniq.platform.ui.playerVerticalDrag
-import mx.musicalesdoris.soniq.platform.ui.rememberPlayerDragMotion
+import mx.musicalesdoris.soniq.platform.ui.soniqClickable
 import mx.musicalesdoris.soniq.player.playbackTimeString
 import mx.musicalesdoris.soniq.player.soniq.SoniqChromeButtonStyle
 import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
@@ -54,18 +53,15 @@ private val chromeBorder = Color(0xFF78ABD1)
 @Composable
 internal fun SoniqMiniPlayer(
     song: Song?, playback: Playback, theme: PlayerTheme,
-    onTogglePlayback: () -> Unit, onNext: () -> Unit, onOpenPlayer: () -> Unit, onExpandPlayer: (Float) -> Unit
+    onTogglePlayback: () -> Unit, onNext: () -> Unit, onOpenPlayer: () -> Unit,
+    expansion: PlayerDragMotion, onExpansionComplete: (Float, Float) -> Unit
 ) {
     val format = song?.fileFormat ?: stringResource(R.string.generic_audio_format)
-    val motion = rememberPlayerDragMotion()
-    Column(Modifier.fillMaxWidth().graphicsLayer { translationY = -motion.distance }
-        .padding(horizontal = 12.dp, vertical = 4.dp),
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val shell = RoundedCornerShape(24.dp)
-        Row(Modifier.fillMaxWidth().playerVerticalDrag(down = false, motion) { distance, _ ->
-            onExpandPlayer(distance)
-            motion.settle()
-        }.shadow(8.dp, shell).clip(shell)
+        Row(Modifier.fillMaxWidth().playerVerticalDrag(down = false, motion = expansion, onComplete = onExpansionComplete)
+            .shadow(8.dp, shell).clip(shell)
             .background(Brush.verticalGradient(listOf(Color(0xFFCFE8FC), Color(0xFF94C7F2))))
             .border(1.2.dp, theme.border, shell).padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

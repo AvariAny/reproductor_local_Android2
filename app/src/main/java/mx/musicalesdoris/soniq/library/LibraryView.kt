@@ -19,15 +19,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
@@ -50,8 +57,20 @@ import mx.musicalesdoris.soniq.library.sections.profile.LocalProfileStore
 import mx.musicalesdoris.soniq.library.sections.songs.SongsView
 import mx.musicalesdoris.soniq.player.PlayerViewModel
 import mx.musicalesdoris.soniq.player.ThemedPlayerView
+import mx.musicalesdoris.soniq.player.playerSheetTopGap
+import mx.musicalesdoris.soniq.platform.ui.rememberPlayerDragMotion
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 import mx.musicalesdoris.soniq.themes.ThemeStore
+
+internal fun libraryHeaderPage(
+    previousPage: Int, currentPage: Int, offset: Float, settledPage: Int, scrolling: Boolean
+): Int = when {
+    !scrolling -> settledPage
+    // Keep the selection through small reversals around the midpoint.
+    abs(currentPage - previousPage + offset) >= 0.55f -> currentPage
+    else -> previousPage
+}
 
 private val audioMimeTypes = arrayOf("audio/*", "application/flac", "application/x-flac")
 private data class LibraryDetail(val section: LibrarySection, val id: String) {
@@ -93,16 +112,42 @@ internal fun LibraryView(
     val refreshLabel = stringResource(R.string.refresh_metadata)
     val sections = LibrarySection.entries
     val pager = rememberPagerState(initialPage = LibrarySection.SONGS.ordinal) { sections.size }
-    val section = sections[pager.settledPage]
+    var headerPage by remember(pager) { mutableIntStateOf(pager.currentPage) }
+    LaunchedEffect(pager) {
+        snapshotFlow {
+            libraryHeaderPage(headerPage, pager.currentPage, pager.currentPageOffsetFraction,
+                pager.settledPage, pager.isScrollInProgress)
+        }.collect { headerPage = it }
+    }
+    val visibleSection = sections[headerPage]
+    val settledSection = sections[pager.settledPage]
     val scope = rememberCoroutineScope()
     val canSwipeSections = !WindowInsets.isImeVisible
     var details by rememberSaveable(stateSaver = detailSaver) { mutableStateOf(emptyList()) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
-    var playerOpeningPull by remember { mutableFloatStateOf(0f) }
+    val opening = rememberPlayerDragMotion()
+    val revealingPlayer by remember { derivedStateOf { opening.distance > 0f } }
+    val density = LocalDensity.current
+    val topInset = WindowInsets.safeDrawing.getTop(density)
+    var viewportHeight by remember { mutableIntStateOf(0) }
+    val playerTravel = (viewportHeight - topInset - with(density) { playerSheetTopGap.toPx() }).coerceAtLeast(0f)
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
 
-    fun openPlayer(pull: Float = 0f) {
-        playerOpeningPull = pull
+    fun openPlayer() {
+        focus.clearFocus()
+        keyboard?.hide()
         showPlayer = true
+    }
+
+    fun closePlayer() {
+        opening.dragTo(0f)
+        showPlayer = false
+    }
+
+    fun completeExpansion(velocity: Float) {
+        openPlayer()
+        opening.settle(playerTravel, velocity) { opening.dragTo(0f) }
     }
     var showProfile by rememberSaveable { mutableStateOf(false) }
     var showEqualizer by rememberSaveable { mutableStateOf(false) }
@@ -141,103 +186,119 @@ internal fun LibraryView(
     BackHandler(enabled = showProfile || detail != null) {
         if (showProfile) showProfile = false else closeDetail()
     }
-    Column(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.background(Brush.verticalGradient(listOf(theme.topGlow, theme.background)))
-        .windowInsetsPadding(WindowInsets.safeDrawing)) {
-        if (showProfile) {
-            LocalProfileView(catalog, profile, localProfile, themes, theme,
-                onClose = { showProfile = false },
-                onOpenSection = { destination ->
-                    details.forEach { states.removeState(it.stateKey) }
-                    details = emptyList()
-                    selectSection(destination)
-                    showProfile = false
-                }, modifier = Modifier.weight(1f))
-        } else {
-            val parent = details.getOrNull(details.lastIndex - 1)?.section
-            val chrome: @Composable (LibraryHeaderOptions?) -> Unit = { options ->
-                AppHeader((parent ?: section).title, theme, if (detail == null) null else ::closeDetail, options) {
-                    SoniqSettingsMenu(
-                        theme, canImport, canImport && !refreshing && catalog.songs.isNotEmpty(),
-                        openPicker, { library.refresh(forceMetadata = true) }, { openPlayer() },
-                        folderRoot?.label, openFolderPicker, { library.scanFolder() }, library::detachFolder,
-                        onShuffle = if (detail == null && section == LibrarySection.SONGS && catalog.songs.any(Song::isAvailable)) {
-                            { actions.play(catalog.songs, null, true, songsTitle) }
-                        } else null,
-                        onAllowDeviceMusic = allowDeviceMusic,
-                        onProfile = { showProfile = true },
-                        onEqualizer = { showEqualizer = true }
-                    )
-                }
-                if (detail == null) LibrarySectionNavigation(section, theme, sectionScroll, ::selectSection)
-                if (importing || refreshing || deviceScanning) LinearProgressIndicator(
-                    Modifier.fillMaxWidth().semantics {
-                        contentDescription = when {
-                            importing -> importingLabel
-                            deviceScanning -> deviceScanLabel
-                            else -> refreshLabel
-                        }
-                    }
-                )
-                folderScan?.let { SoniqFolderImport(it, library::cancelFolderScan, library::dismissFolderScan) }
-                notice?.let { message -> LibraryNotice(message, theme, library::dismissNotice) }
-                if (playback.failed || playback.disconnected) {
-                    Text(stringResource(if (playback.disconnected) R.string.connection_error else R.string.playback_error),
-                        Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.error)
-                }
-            }
-            val destinationContent: @Composable (LibrarySection, String?, LibraryDestinationLayout) -> Unit =
-                { destination, id, layout ->
-                    when (destination) {
-                        LibrarySection.SONGS -> layout(null) {
-                            SongsView(catalog, actions, theme, { song ->
-                                if (song.isAvailable) player.select(song, songsTitle) else actions.recover(song)
-                            })
-                        }
-                        LibrarySection.FAVORITES -> layout(null) { FavoritesView(catalog, theme, actions) }
-                        LibrarySection.PLAYLISTS -> PlaylistsView(id, catalog, library, theme, actions,
-                            { openDetail(LibrarySection.PLAYLISTS, it) }, layout)
-                        LibrarySection.ALBUMS -> AlbumsView(id, catalog, theme, actions,
-                            { openDetail(LibrarySection.ALBUMS, it) }, layout)
-                        LibrarySection.ARTISTS -> ArtistsView(id, catalog, theme, actions,
-                            { openDetail(LibrarySection.ARTISTS, it) }, { openDetail(LibrarySection.ALBUMS, it.id) }, layout)
-                        LibrarySection.GENRES -> GenresView(id, catalog, theme, actions,
-                            { openDetail(LibrarySection.GENRES, it) }, layout)
-                        LibrarySection.FOLDERS -> FoldersView(id, catalog, theme, actions,
-                            { openDetail(LibrarySection.FOLDERS, it) }, layout)
-                    }
-                }
-            if (detail != null) {
-                states.SaveableStateProvider(detail.stateKey) {
-                    destinationContent(detail.section, detail.id) { options, content ->
-                        chrome(options)
-                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-                            LibraryContentWidth(content)
-                        }
-                    }
-                }
+    Box(Modifier.fillMaxSize().onSizeChanged { viewportHeight = it.height }
+        .semantics { testTagsAsResourceId = true }) {
+        val librarySemantics = if (showPlayer && theme.id == PlayerThemeID.soniq) {
+            Modifier.clearAndSetSemantics { hideFromAccessibility() }
+        } else Modifier
+        Column(Modifier.fillMaxSize().then(librarySemantics)
+            .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background)))
+            .windowInsetsPadding(WindowInsets.safeDrawing)) {
+            if (showProfile) {
+                LocalProfileView(catalog, profile, localProfile, themes, theme,
+                    onClose = { showProfile = false },
+                    onOpenSection = { destination ->
+                        details.forEach { states.removeState(it.stateKey) }
+                        details = emptyList()
+                        selectSection(destination)
+                        showProfile = false
+                    }, modifier = Modifier.weight(1f))
             } else {
-                chrome(null)
-                HorizontalPager(
-                    state = pager, modifier = Modifier.weight(1f).fillMaxWidth().testTag(SoniqUiTags.LIBRARY_PAGER),
-                    userScrollEnabled = canSwipeSections, key = { sections[it].name }
-                ) { index ->
-                    val destination = sections[index]
-                    states.SaveableStateProvider(destination.name) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                            LibraryContentWidth {
-                                destinationContent(destination, null) { _, content -> content() }
+                val parent = details.getOrNull(details.lastIndex - 1)?.section
+                val chrome: @Composable (LibraryHeaderOptions?) -> Unit = { options ->
+                    AppHeader((parent ?: if (detail == null) visibleSection else settledSection).title, theme, if (detail == null) null else ::closeDetail, options) {
+                        SoniqSettingsMenu(
+                            theme, canImport, canImport && !refreshing && catalog.songs.isNotEmpty(),
+                            openPicker, { library.refresh(forceMetadata = true) }, { openPlayer() },
+                            folderRoot?.label, openFolderPicker, { library.scanFolder() }, library::detachFolder,
+                            onShuffle = if (detail == null && visibleSection == LibrarySection.SONGS &&
+                                settledSection == LibrarySection.SONGS && catalog.songs.any(Song::isAvailable)) {
+                                { actions.play(catalog.songs, null, true, songsTitle) }
+                            } else null,
+                            onAllowDeviceMusic = allowDeviceMusic,
+                            onProfile = { showProfile = true },
+                            onEqualizer = { showEqualizer = true }
+                        )
+                    }
+                    if (detail == null) LibrarySectionNavigation(visibleSection, theme, sectionScroll, ::selectSection)
+                    if (importing || refreshing || deviceScanning) LinearProgressIndicator(
+                        Modifier.fillMaxWidth().semantics {
+                            contentDescription = when {
+                                importing -> importingLabel
+                                deviceScanning -> deviceScanLabel
+                                else -> refreshLabel
+                            }
+                        }
+                    )
+                    folderScan?.let { SoniqFolderImport(it, library::cancelFolderScan, library::dismissFolderScan) }
+                    notice?.let { message -> LibraryNotice(message, theme, library::dismissNotice) }
+                    if (playback.failed || playback.disconnected) {
+                        Text(stringResource(if (playback.disconnected) R.string.connection_error else R.string.playback_error),
+                            Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            color = androidx.compose.material3.MaterialTheme.colorScheme.error)
+                    }
+                }
+                val destinationContent: @Composable (LibrarySection, String?, LibraryDestinationLayout) -> Unit =
+                    { destination, id, layout ->
+                        when (destination) {
+                            LibrarySection.SONGS -> layout(null) {
+                                SongsView(catalog, actions, theme, { song ->
+                                    if (song.isAvailable) player.select(song, songsTitle) else actions.recover(song)
+                                })
+                            }
+                            LibrarySection.FAVORITES -> layout(null) { FavoritesView(catalog, theme, actions) }
+                            LibrarySection.PLAYLISTS -> PlaylistsView(id, catalog, library, theme, actions,
+                                { openDetail(LibrarySection.PLAYLISTS, it) }, layout)
+                            LibrarySection.ALBUMS -> AlbumsView(id, catalog, theme, actions,
+                                { openDetail(LibrarySection.ALBUMS, it) }, layout)
+                            LibrarySection.ARTISTS -> ArtistsView(id, catalog, theme, actions,
+                                { openDetail(LibrarySection.ARTISTS, it) }, { openDetail(LibrarySection.ALBUMS, it.id) }, layout)
+                            LibrarySection.GENRES -> GenresView(id, catalog, theme, actions,
+                                { openDetail(LibrarySection.GENRES, it) }, layout)
+                            LibrarySection.FOLDERS -> FoldersView(id, catalog, theme, actions,
+                                { openDetail(LibrarySection.FOLDERS, it) }, layout)
+                        }
+                    }
+                if (detail != null) {
+                    states.SaveableStateProvider(detail.stateKey) {
+                        destinationContent(detail.section, detail.id) { options, content ->
+                            chrome(options)
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                                LibraryContentWidth(content)
+                            }
+                        }
+                    }
+                } else {
+                    chrome(null)
+                    HorizontalPager(
+                        state = pager, modifier = Modifier.weight(1f).fillMaxWidth().testTag(SoniqUiTags.LIBRARY_PAGER),
+                        userScrollEnabled = canSwipeSections, key = { sections[it].name }
+                    ) { index ->
+                        val destination = sections[index]
+                        states.SaveableStateProvider(destination.name) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                                LibraryContentWidth {
+                                    destinationContent(destination, null) { _, content -> content() }
+                                }
                             }
                         }
                     }
                 }
             }
+            MiniPlayer(catalog.songs.firstOrNull { it.id == playback.selectedSongID }, playback, player, theme,
+                onOpenPlayer = { openPlayer() }, expansion = opening,
+                onExpansionComplete = { _, velocity -> completeExpansion(velocity) })
         }
-        MiniPlayer(catalog.songs.firstOrNull { it.id == playback.selectedSongID }, playback, player, theme,
-            onOpenPlayer = { openPlayer() }, onExpandPlayer = ::openPlayer)
-    }
 
-    if (showPlayer) ThemedPlayerView(player, catalog, theme, openPicker, actions.favorite, playerOpeningPull, onDismiss = { showPlayer = false })
+        if (showPlayer || revealingPlayer) ThemedPlayerView(
+            player, catalog, theme, openPicker, actions.favorite, expanded = showPlayer,
+            openingOffset = {
+                if (showPlayer && opening.distance == 0f) 0f
+                else (playerTravel - opening.distance).coerceAtLeast(0f)
+            },
+            travel = playerTravel, onDismiss = { closePlayer() }
+        )
+    }
     if (showEqualizer) EqualizerInfoView(theme) { showEqualizer = false }
 }
 
