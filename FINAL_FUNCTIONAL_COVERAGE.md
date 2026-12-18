@@ -1,8 +1,10 @@
-# Cobertura funcional de SONIQ Android al cierre funcional de 5.3
+# Cobertura funcional de SONIQ Android2
+
+La aprobación física de 6.1 B.2 sigue vigente. 6.1 C añade evidencias de texto ampliado, teclado y TalkBack. 6.2 aporta mediciones repetibles de catálogo y reproducción en emulador. 6.3 registra la compatibilidad ejecutada y revisada y las pruebas del candidato por separado. Las demos continúan siendo ilustrativas. [Informe maestro](STAGE_6_CONSOLIDATED_REPORT.md).
 
 La medición de 4.1 queda preservada: **21 de 38 implementadas, 13 parciales y 4 ausentes**. El código auditado en 6.1 muestra **32 implementadas dentro del alcance aprobado, 6 parciales y 0 ausentes**. «Implementada» significa que existe la ruta funcional de producción. Los fallos reproducidos, faltantes de evidencia y condiciones de cierre se conservan por separado. Una capacidad parcial puede tener UI, código o resultados preliminares y todavía carecer de un tramo esencial de su criterio.
 
-El resultado funcional es independiente de la cobertura **estructural** de 78/127 y 74/92. No mide aprobaciones de pruebas, paridad visual por píxel, compatibilidad por versión, API 26, proveedores SAF, hardware o aceptación definitiva. El usuario comunicó **17** comprobaciones físicas satisfactorias para 5.1.1, **21** para 5.2 y **12** para 5.3. Se conserva cada bloque de aceptación por separado. [Matriz de archivos](FINAL_ARCHITECTURE_MATRIX.md) · [Registro de validación 6.1](STAGE_6_1_AUDIT_REPORT.md#ejecuciones-actuales).
+El resultado funcional y la correspondencia estructural se miden por separado. El inventario estructural inicial de 78/127 y 74/92 evolucionó a 96/127 y 92/92 en B.1. No mide aprobaciones de pruebas, paridad visual por píxel, compatibilidad por versión, API 26, proveedores SAF, hardware o aceptación definitiva. El usuario comunicó **17** comprobaciones físicas satisfactorias para 5.1.1, **21** para 5.2 y **12** para 5.3. Se conserva cada bloque de aceptación por separado. [Matriz de archivos](FINAL_ARCHITECTURE_MATRIX.md) · [Registro de validación 6.1](STAGE_6_1_AUDIT_REPORT.md#ejecuciones-actuales).
 
 **I** implementada en el alcance aprobado. **P** parcial. **F** ausente. Los resultados históricos se registran en la columna 4.1. La evidencia combina inspección de las rutas actuales, XML de pruebas JVM, instrumentación y capturas actuales, y menciona los históricos cuando son la única comprobación de un criterio.
 
@@ -56,3 +58,12 @@ La etapa recupera once propietarios de responsabilidades existentes y alcanza 85
 ## Verificación de 6.1 B.1
 
 **32 implementadas, 6 parciales y 0 ausentes** en los 38 recorridos funcionales del inventario operativo. AR-01 cambia la correspondencia de archivos a **92/92** en el alcance reducido y **96/127** en el original. BUG-01, UI-01 y UX-01/02 cambian comportamiento de recorridos ya contabilizados. Standard, Neón y Aurora tienen cobertura operativa futura pendiente. [Matriz de archivos](FINAL_ARCHITECTURE_MATRIX.md) · [Validación de B.1](STAGE_6_1_B_1_QA_REPORT.md).
+
+## Evidencia de 6.1 C, 6.2 y 6.3
+
+| Recorridos | Evidencia nueva | Cobertura parcial o validación pendiente |
+|---|---|---|
+| CF-29, portadas | Secuencia de 100 cambios de pistas MP3, FLAC y M4A. Se midieron la decodificación y el uso del caché con corpus aislado. [Banco](STAGE_6_2_BENCHMARK_REPORT.md). | Observación visual de cada salto y corrección del parpadeo en la etapa posterior. |
+| CF-35–36, fidelidad y accesibilidad | Se corrigieron la fragmentación de SIN CONEXIÓN y del título del editor de perfil. Se comprobaron layouts a 100 %, 130 % y 200 %, el IME del perfil y el foco inicial de TalkBack. [Accesibilidad](STAGE_6_1_C_ACCESSIBILITY_REPORT.md) · [QA de C](STAGE_6_1_C_QA_REPORT.md). | Corpus visual común, foco completo y validación física. |
+| CF-37, rendimiento | Room en tres tamaños hasta 10.000 registros, SAF real de 500 audios, estrés de transporte y mediciones comparables de navegación. [Banco](STAGE_6_2_BENCHMARK_REPORT.md). | Uso prolongado de catálogos reales, energía y rendimiento físico. |
+| CF-38, candidata y compatibilidad | Pruebas en API 36 y 37, actualización en sitio, reglas de transferencia y regresión de privacidad de MediaSession. [Matriz](STAGE_6_3_COMPATIBILITY_MATRIX.md) · [QA](STAGE_6_3_QA_REPORT.md). | APIs sin imagen, periféricos físicos, firma de distribución y validación del usuario. |

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import mx.musicalesdoris.soniq.platform.ui.soniqCompactLargeText
 import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -97,6 +98,7 @@ private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, 
     val shape = RoundedCornerShape(7.dp)
     val muted = Color(0xFF7DA3C2)
     val openLabel = stringResource(R.string.open_player)
+    val compactText = soniqCompactLargeText()
     Column(modifier.heightIn(min = 77.dp).clip(shape).background(
         Brush.verticalGradient(listOf(Color(0xFF08172B), Color(0xFF030D1F))))
         .border(0.8.dp, Color(0xFF4F80AB), shape)
@@ -106,17 +108,18 @@ private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, 
             testTag = SoniqUiTags.OPEN_PLAYER
             contentDescription = openLabel
         }
-        .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.SpaceBetween) {
-        Text("DIGITAL AUDIO PLAYER", Modifier.align(Alignment.CenterHorizontally), color = Color(0xFF6B8FB5),
+        .padding(horizontal = if (compactText) 6.dp else 10.dp, vertical = 7.dp),
+        verticalArrangement = if (compactText) Arrangement.spacedBy(2.dp) else Arrangement.SpaceBetween) {
+        if (!compactText) Text("DIGITAL AUDIO PLAYER", Modifier.align(Alignment.CenterHorizontally), color = Color(0xFF6B8FB5),
             fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 8.sp, lineHeight = 10.sp,
             letterSpacing = 1.1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1F4D82)))
         Text(song?.title ?: stringResource(R.string.no_song_selected), color = Color(0xFF7DD6FA),
             fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+            maxLines = if (compactText) 2 else 1, overflow = TextOverflow.Ellipsis)
         Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = muted,
-            fontFamily = FontFamily.Monospace, fontSize = 9.sp, lineHeight = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            fontFamily = FontFamily.Monospace, fontSize = 9.sp, lineHeight = 12.sp,
+            maxLines = if (compactText) 2 else 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(playbackTimeString(playback.currentTime), Modifier.testTag(SoniqUiTags.MINI_ELAPSED), color = muted, fontFamily = FontFamily.Monospace, fontSize = 8.sp, lineHeight = 10.sp)
             Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(Color(0xFF0D3052))) {

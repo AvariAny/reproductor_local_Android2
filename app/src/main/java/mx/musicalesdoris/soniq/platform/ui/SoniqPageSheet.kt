@@ -13,7 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,17 +44,36 @@ internal fun SoniqPageSheet(
                     Box(Modifier.matchParentSize()
                         .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background, theme.bottomGlow))))
                 }
-                Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
+                BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = title }) {
+                    val separateActions = LocalDensity.current.fontScale >= 1.5f && maxWidth < 480.dp
+                    val close: @Composable () -> Unit = {
                         TextButton(onClick = onClose, enabled = canClose) {
                             Text(closeLabel, color = if (theme.isOperational) Color.Unspecified else theme.primaryText)
                         }
-                        Text(title, Modifier.weight(1f).semantics { heading() }, color = theme.primaryText,
-                            textAlign = TextAlign.Center, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        if (action != null) action() else Spacer(Modifier.width(58.dp))
                     }
-                    content()
+                    val heading: @Composable (Modifier) -> Unit = { modifier ->
+                        Text(title, modifier.semantics { heading() }, color = theme.primaryText,
+                            textAlign = TextAlign.Center, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.fillMaxSize()) {
+                        if (separateActions) {
+                            heading(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp))
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically) {
+                                close()
+                                if (action != null) action()
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                close()
+                                heading(Modifier.weight(1f))
+                                if (action != null) action() else Spacer(Modifier.width(58.dp))
+                            }
+                        }
+                        content()
+                    }
                 }
             }
         }

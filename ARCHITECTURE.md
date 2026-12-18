@@ -14,6 +14,12 @@ En B.1, `AlbumCard`, `ArtistRow`, `LibrarySectionNavigation`, `SongRow`, `Favori
 
 `LibraryView` conserva el `PagerState` de las siete raíces. La cabecera y el minirreproductor se componen fuera del pager. El título y la pestaña seleccionada se proyectan del desplazamiento real del pager con histéresis alrededor del punto medio. Las operaciones que requieren la sección confirmada consultan la página asentada. Cada raíz guarda su estado por clave. La pila de detalles y el perfil conservan sus rutas. MainActivity usa adjustResize para recibir los insets del teclado y el pager deshabilita el gesto horizontal mientras el teclado está visible. `LocalProfileStore` mantiene una foto decodificada por referencia de archivo y publica estados de carga e invalidez. El perfil se observa desde la raíz de biblioteca. `PlayerVerticalDrag` controla únicamente la presentación del reproductor. La expansión interactiva de SONIQ se presenta en la ventana de la biblioteca con el minirreproductor anclado. La misma superficie recibe la minimización desde los límites visibles de la portada. La cola conserva su diálogo. [Informe B.1](STAGE_6_1_B_1_REPORT.md) · [Informe B.2](STAGE_6_1_B_2_REPORT.md).
 
+## Presentación adaptable, rendimiento y privacidad
+
+LibraryView conserva el pager y observa el UUID activo y los errores. MiniPlayer observa el reloj de reproducción. CatalogSnapshot guarda las claves normalizadas de la búsqueda por título y las claves de agrupación de la misma instantánea Room. SoniqPageSheet redistribuye título y comandos cuando el ancho de ventana y el escalado necesitan más espacio. [Fidelidad y accesibilidad](STAGE_6_1_C_REPORT.md) · [Rendimiento](STAGE_6_2_OPTIMIZATION_REPORT.md).
+
+NowPlayingController conserva el transporte de Android y envía datos de cola al cliente interno. El controlador de notificaciones de Media3 comparte el UID de la aplicación y se excluye de los extras internos para respetar cómo Media3 refleja sus datos en la sesión nativa. Los dos XML de backup cubren datos privados, preferencias y bases de datos según versión Android. [Seguridad](STAGE_6_3_SECURITY_REPORT.md).
+
 ## Responsabilidades y dependencias
 
 ```mermaid

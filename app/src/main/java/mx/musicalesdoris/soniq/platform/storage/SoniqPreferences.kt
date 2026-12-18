@@ -103,7 +103,7 @@ class SoniqPreferences(context: Context) {
                     if (serialized == null) it.remove(playbackQueueKey) else it[playbackQueueKey] = serialized
                 }
             } catch (error: IOException) {
-                Log.w("SoniqPreferences", "No se pudo guardar la posición de reproducción", error)
+                Log.w("SoniqPreferences", "No se pudo guardar la posición de reproducción (" + error.javaClass.simpleName + ")")
             }
         }
         selectionWrite = write

@@ -1,7 +1,7 @@
 
 # Plan definitivo de finalización · SONIQ Android2
 
-Plan originado en la auditoría 4.1 del 15 de diciembre de 2026. La etapa original 13 incluye el diagnóstico 6.1 A, la implementación arquitectónica y de QA de 6.1 B y la recuperación de componentes y correcciones de 6.1 B.1. La validación física del usuario, 6.1 C, 6.2 y 6.3 conservan sus puertas de autorización. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
+Plan originado en la auditoría 4.1 del 15 de diciembre de 2026. La etapa original 13 incluye el diagnóstico 6.1 A, la implementación arquitectónica y de QA de 6.1 B y la recuperación de componentes y correcciones de 6.1 B.1. La aprobación física de B.2 y la autorización consecutiva de 6.1 C, 6.2 y 6.3 se registran en el informe maestro. [Resultados de 5.1](STAGE_5_1_REPORT.md). [Auditoría integral](FINAL_AUDIT_REPORT.md) · [Pendientes con criterios y pruebas](PENDING_TASKS.md) · [Matriz del árbol real](IOS_ANDROID_PARITY_FINAL_AUDIT.md).
 
 ## Alcance aprobado
 
@@ -55,9 +55,9 @@ El usuario informó **12 comprobaciones físicas satisfactorias** de 5.3 al auto
 | 6.1 · Diagnóstico y plan | Cotejo 128 Swift y 123 Kotlin, 78/127 y 74/92 nominales, 32/6/0 funcionales. Los 18 faltantes del alcance reducido tienen decisión individual. [Matriz](FINAL_ARCHITECTURE_MATRIX.md) · [Cobertura](FINAL_FUNCTIONAL_COVERAGE.md) · [Visual](FINAL_VISUAL_AUDIT.md). |
 | 6.1 B · Arquitectura y QA | Once componentes recuperados, siete delegaciones justificadas, 85/92. Se aprobaron **tres pasadas consecutivas** de la suite general sobre el APK de entrega. [Informe](STAGE_6_1_B_REPORT.md) · [Resultado QA-01](STAGE_6_1_B_QA_REPORT.md). |
 | 6.1 B.1 · Arquitectura, avatar, slider y gestos | AR-01 recupera siete puntos comunes. Estructura 92/92 reducida y 96/127 original. Tres pasadas generales y ocho casos condicionados aprobados. Validación física pendiente. [Informe](STAGE_6_1_B_1_REPORT.md) · [QA](STAGE_6_1_B_1_QA_REPORT.md). |
-| 6.1 C · Correcciones visuales | Pendiente de validación física del usuario y de autorización. Legibilidad ampliada, fidelidad y formularios se mantienen en su propio bloque. [Plan](STAGE_6_1_CORRECTION_PLAN.md). |
-| 6.2 · Rendimiento | Pendiente de autorización. PF-01 a PF-03, corpus de 500, 2.000 y 10.000 canciones, presión de arte y memoria, IPC y energía. |
-| 6.3 · Validación final | Pendiente de autorización. API, dependencias de proveedor, accesibilidad, hardware, datos, privacidad y candidata de distribución. |
+| 6.1 C · Correcciones visuales | Adaptaciones verificadas en emulador. La aceptación física de estas correcciones queda pendiente. [Informe](STAGE_6_1_C_REPORT.md). |
+| 6.2 · Rendimiento | Benchmark Room de 500, 2.000 y 10.000 registros e importación real de 500 archivos. Las cifras físicas y los ensayos de larga duración quedan pendientes. [Informe](STAGE_6_2_REPORT.md). |
+| 6.3 · Compatibilidad y seguridad | Se documentan APIs ejecutadas, datos y privacidad del candidato. La validación física y la auditoría definitiva quedan para la revisión del usuario. [Informe](STAGE_6_3_REPORT.md). |
 
 ## Secuencia A–E resultante de la auditoría 4.1
 
@@ -72,3 +72,7 @@ Esta tabla preserva la secuencia histórica que organizó las etapas anteriores.
 | E · Candidata de entrega | A–D y validación física RP-03/QA-01. QA-03 cierra distribución. AR-01, DOC-01/02 se ajustan con evidencia. | Candidata firmada y actualización controlada. Informe consolidado de pruebas, decisiones y APK | API 26 y API reciente con datos nuevos y actualización, teléfono con altavoz/BT/cable, bloqueo y Recientes, biblioteca/temas/perfil offline, lint y revisión de permiso/privacidad. Documentar cualquier exclusión aceptada por el usuario. |
 
 En 5.1, el contrato de identidad precede al recorrido y cada pendiente conserva sus criterios de aceptación. Las pruebas preliminares de 100 y 1.000 pistas se registran en 5.1. PF-01 mantiene el perfilado formal de 500, 2.000 y 10.000 pistas. La etapa 5.2 incorporó el perfil y las fichas. La etapa 5.3 completa las demostraciones de la etapa original 12. Cualquier componente espejo nuevo parte de una responsabilidad verificable. [Orden de pendientes y criterios concretos](PENDING_TASKS.md).
+
+## Entrega de los bloques autorizados
+
+[Informe consolidado](STAGE_6_CONSOLIDATED_REPORT.md) · [Compatibilidad y candidata 6.3](STAGE_6_3_REPORT.md) · [Backlog dirigido por el usuario](NEXT_BUGS_AND_DESIGN_BACKLOG.md). La auditoría definitiva, publicación y variantes operativas completas conservan sus propias puertas.

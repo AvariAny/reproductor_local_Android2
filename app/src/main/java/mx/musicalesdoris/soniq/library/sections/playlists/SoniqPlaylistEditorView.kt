@@ -27,6 +27,8 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -44,7 +46,7 @@ internal fun SoniqPlaylistEditorView(
     val hasCover = preview != null || playlist?.coverFileName != null
     Dialog(onDismissRequest = { if (!saving) onCancel() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 22.dp)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(top = 22.dp)
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
             .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background, theme.bottomGlow)))
             .padding(horizontal = 20.dp)) {
@@ -111,15 +113,20 @@ private fun PlaylistField(
     value: String, onChange: (String) -> Unit, label: String, hint: String, theme: PlayerTheme, singleLine: Boolean
 ) {
     val shape = RoundedCornerShape(11.dp)
+    val minimum = if (singleLine) 46.dp else 78.dp
+    val enlarged = LocalDensity.current.fontScale >= 1.3f
+    val fieldHeight = if (enlarged) {
+        Modifier.heightIn(min = minimum, max = if (singleLine) 76.dp else 128.dp)
+    } else Modifier.height(minimum)
     BasicTextField(value, onChange, modifier = Modifier.fillMaxWidth()
         .semantics { contentDescription = label }
-        .height(if (singleLine) 46.dp else 78.dp)
+        .then(fieldHeight)
         .background(Color.White.copy(alpha = 0.84f), shape).border(1.dp, theme.border, shape),
         singleLine = singleLine, textStyle = TextStyle(color = theme.primaryText, fontSize = 14.sp),
         decorationBox = { field ->
-            Box(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                 contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart) {
-                if (value.isEmpty()) Text(hint, color = theme.secondaryText, fontSize = 14.sp)
+                if (value.isEmpty()) Text(hint, Modifier.clearAndSetSemantics {}, color = theme.secondaryText, fontSize = 14.sp)
                 field()
             }
         })

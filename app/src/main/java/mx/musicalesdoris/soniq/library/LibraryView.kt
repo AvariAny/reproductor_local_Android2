@@ -97,7 +97,17 @@ internal fun LibraryView(
     val catalog by library.catalog.collectAsStateWithLifecycle()
     val localProfile by profile.profileState.collectAsStateWithLifecycle(initialValue = null)
     val refreshing by library.refreshing.collectAsStateWithLifecycle()
-    val playback by player.playback.collectAsStateWithLifecycle()
+    val playback = player.playback.collectAsStateWithLifecycle()
+    val selectedSongID by remember(playback) { derivedStateOf { playback.value.selectedSongID } }
+    val playbackError by remember(playback) {
+        derivedStateOf {
+            when {
+                playback.value.disconnected -> R.string.connection_error
+                playback.value.failed -> R.string.playback_error
+                else -> null
+            }
+        }
+    }
     val importing by library.importing.collectAsStateWithLifecycle()
     val notice by library.notice.collectAsStateWithLifecycle()
     val folderRoot by library.folderRoot.collectAsStateWithLifecycle()
@@ -165,7 +175,7 @@ internal fun LibraryView(
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { library.refresh() }
     val openPicker = { picker.launch(audioMimeTypes) }
-    val actions = LibrarySongActions(playback.selectedSongID, player::playCollection, { song ->
+    val actions = LibrarySongActions(selectedSongID, player::playCollection, { song ->
         recoverySongID = song.id
         recoveryPicker.launch(audioMimeTypes)
     }, { library.toggleFavorite(it) }, { library.deleteSong(it) })
@@ -232,8 +242,8 @@ internal fun LibraryView(
                     )
                     folderScan?.let { SoniqFolderImport(it, library::cancelFolderScan, library::dismissFolderScan) }
                     notice?.let { message -> LibraryNotice(message, theme, library::dismissNotice) }
-                    if (playback.failed || playback.disconnected) {
-                        Text(stringResource(if (playback.disconnected) R.string.connection_error else R.string.playback_error),
+                    playbackError?.let { error ->
+                        Text(stringResource(error),
                             Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                             color = androidx.compose.material3.MaterialTheme.colorScheme.error)
                     }
@@ -285,7 +295,7 @@ internal fun LibraryView(
                     }
                 }
             }
-            MiniPlayer(catalog.songs.firstOrNull { it.id == playback.selectedSongID }, playback, player, theme,
+            MiniPlayer(catalog, player, theme,
                 onOpenPlayer = { openPlayer() }, expansion = opening,
                 onExpansionComplete = { _, velocity -> completeExpansion(velocity) })
         }

@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
+import mx.musicalesdoris.soniq.platform.ui.soniqCompactLargeText
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.LibrarySection
 import mx.musicalesdoris.soniq.library.components.header.soniqHeaderHeight
@@ -44,6 +45,7 @@ internal fun SoniqProfileView(
     onEdit: (() -> Unit)?, onThemes: () -> Unit, onOpenSection: (LibrarySection) -> Unit,
     onAbout: () -> Unit, modifier: Modifier = Modifier
 ) {
+    val compactText = soniqCompactLargeText()
     val chrome = Brush.verticalGradient(listOf(Color.White, Color(0xFFC1DEFA)))
     val numbers = NumberFormat.getIntegerInstance()
     val size = catalog.sizeBytes?.let { Formatter.formatShortFileSize(LocalContext.current, it) }
@@ -59,19 +61,22 @@ internal fun SoniqProfileView(
             Spacer(Modifier.width(soniqHeaderIconEdge))
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 25.dp, bottom = 24.dp),
+            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, top = if (compactText) 14.dp else 25.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                ProfileAvatar(profile.avatarState, theme, Modifier.size(112.dp))
+                ProfileAvatar(profile.avatarState, theme, Modifier.size(if (compactText) 96.dp else 112.dp))
                 Text(profile.name, Modifier.padding(top = 12.dp).semantics { heading() }, color = theme.primaryText,
                     fontSize = 27.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text("Perfil local · En tu dispositivo", Modifier.padding(top = 3.dp), color = theme.secondaryText, fontSize = 12.sp)
+                Text("Perfil local · En tu dispositivo", Modifier.padding(top = 3.dp), color = theme.secondaryText,
+                    fontSize = 12.sp, lineHeight = if (compactText) 16.sp else 24.sp, textAlign = TextAlign.Center)
                 val button = RoundedCornerShape(13.dp)
                 Box(Modifier.padding(top = 15.dp).widthIn(max = 210.dp).fillMaxWidth().heightIn(min = 48.dp)
                     .shadow(5.dp, button).clip(button)
                     .background(Brush.verticalGradient(listOf(theme.accent, Color(0xFF236BDA))))
                     .soniqClickable(enabled = onEdit != null, role = Role.Button, focusColor = Color.White) { onEdit?.invoke() }
                     .padding(horizontal = 10.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                    Text("Editar perfil", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Editar perfil", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        lineHeight = if (compactText) 18.sp else 24.sp)
                 }
                 val statistics = listOf(
                     numbers.format(catalog.songs.size) to "canciones",

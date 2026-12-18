@@ -22,7 +22,7 @@ internal class SafGrants(
         try {
             if (documents.hasPersistedAccess(grant)) documents.releaseReadAccess(grant)
         } catch (error: SecurityException) {
-            Log.w("SafGrants", "Unable to release an unused read grant", error)
+            Log.w("SafGrants", "Unable to release an unused read grant (" + error.javaClass.simpleName + ")")
         }
     }
 }

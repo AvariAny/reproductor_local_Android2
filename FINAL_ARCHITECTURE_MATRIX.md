@@ -1,5 +1,7 @@
 # Matriz final Swift–Kotlin
 
+El inventario comparable sigue fijado en 35552f7. La revisión posterior de e6cdf0ac identificó LRCLyrics.swift y LyricsView.swift como ampliaciones de iOS fuera de este alcance. Android conserva las rutas y responsabilidades espejo verificadas en B.1 y B.2. [Referencias de 6.1 C](STAGE_6_1_C_REPORT.md).
+
 Base cotejada en 6.1 B: iOS `main` en `35552f75e306ffefc939609d7c697998f6716a61` y el árbol de trabajo de Android `develop` sobre `b8ed05d222443c7e1ccb7d3b78d5a77e61aba76b`. Se abrió cada archivo en su repositorio. Las rutas se expresan desde la raíz de cada proyecto y enlazan al código; L indica la línea observada. Los símbolos e imports son un índice estático, y las fichas de responsables indican los puntos de entrada concretos. Los nombres y referencias léxicas orientan la inspección y no constituyen un grafo de llamadas validado.
 
 El corte 6.1 B.1 usa el mismo commit Swift auditado y Android2 `develop` sobre `075d82c6ccab634d5f1750faf8f3852b5d43cfb8`. El inventario contiene **128 Swift**, **128 Kotlin de producción** y **17 Kotlin de prueba**. Se verificaron nombres y jerarquías contra ambos árboles.

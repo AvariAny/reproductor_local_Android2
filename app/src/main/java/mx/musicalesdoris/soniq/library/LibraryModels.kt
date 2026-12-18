@@ -54,6 +54,20 @@ class CatalogSnapshot(
     }
 
     private val byID = songs.associateBy(Song::id)
+    private val searchableTitles by lazy { songs.map { folded(it.title) } }
+    private val foldedMetadata by lazy {
+        buildMap {
+            fun index(value: String?) {
+                if (value != null && !containsKey(value)) put(value, folded(value))
+            }
+            for (song in songs) {
+                index(song.albumTitle)
+                index(song.artistName)
+                index(song.genreName)
+                index(song.sourceFolder?.label)
+            }
+        }
+    }
     val favorites = songs.filter(Song::isFavorite).sortedByDescending(Song::favoritedAt)
     val playlists = playlists.map { PlaylistSummary(it, it.songIDs.mapNotNull(byID::get)) }
     private val albumGroups by lazy { groupByKnownKey(::albumKey) }
@@ -61,24 +75,24 @@ class CatalogSnapshot(
         albumGroups.map { (key, members) ->
             val first = members.first()
             val ordered = members.sortedWith(compareBy<Song> { it.trackNumber ?: Int.MAX_VALUE }.thenBy { it.importedAt })
-            AlbumSummary(key.id, requireNotNull(first.albumTitle), first.artistName, ordered, members.mapNotNull(Song::artworkFileName).distinct())
-        }.sortedWith(compareBy({ folded(it.title) }, { folded(it.artist) }))
+            AlbumSummary(key.id, requireNotNull(first.albumTitle), first.artistName, ordered, albumArtwork[key].orEmpty())
+        }.sortedWith(compareBy({ metadataKey(it.title) }, { metadataKey(it.artist) }))
     }
     val artists by lazy {
-        val albumsByArtist = albums.groupBy { folded(it.artist) }
-        groupByKnownKey { folded(it.artistName) }.map { (key, entries) ->
+        val albumsByArtist = albums.groupBy { metadataKey(it.artist) }
+        groupByKnownKey { metadataKey(it.artistName) }.map { (key, entries) ->
             ArtistSummary(key, requireNotNull(entries.first().artistName), entries, albumsByArtist[key].orEmpty())
         }.sortedBy { it.id }
     }
     val genres by lazy {
-        groupByKnownKey { folded(it.genreName) }.map { (key, entries) ->
+        groupByKnownKey { metadataKey(it.genreName) }.map { (key, entries) ->
             GenreSummary(key, requireNotNull(entries.first().genreName), entries)
         }.sortedBy { it.id }
     }
     val folders by lazy {
         groupByKnownKey { it.sourceFolder?.key }.values
             .map { FolderSummary(requireNotNull(it.first().sourceFolder), it) }
-            .sortedBy { folded(it.source.label) }
+            .sortedBy { metadataKey(it.source.label) }
     }
     private val albumArtwork by lazy {
         albumGroups.mapValues { (_, songs) -> songs.mapNotNull(Song::artworkFileName).distinct() }
@@ -89,7 +103,7 @@ class CatalogSnapshot(
         ?.sumOf { it.sizeBytes ?: 0L }
 
     init {
-        if (prepareSections) listOf(albums, artists, genres, folders)
+        if (prepareSections) listOf(albums, artists, genres, folders, searchableTitles)
     }
 
     fun artworkCandidates(song: Song): List<String> {
@@ -99,14 +113,22 @@ class CatalogSnapshot(
 
     fun search(query: String): List<Song> {
         val needle = folded(query) ?: return songs
-        return songs.filter { folded(it.title)?.contains(needle) == true }
+        val titles = searchableTitles
+        return songs.filterIndexed { index, _ -> titles[index]?.contains(needle) == true }
     }
 
     private fun albumKey(song: Song): AlbumKey? =
-        folded(song.albumTitle)?.let { AlbumKey(it, folded(song.artistName).orEmpty()) }
+        metadataKey(song.albumTitle)?.let { AlbumKey(it, metadataKey(song.artistName).orEmpty()) }
+
+    private fun metadataKey(value: String?): String? = value?.let { foldedMetadata[it] ?: folded(it) }
 
     private fun <K> groupByKnownKey(key: (Song) -> K?): Map<K, List<Song>> =
-        songs.mapNotNull { song -> key(song)?.let { it to song } }.groupBy({ it.first }, { it.second })
+        buildMap<K, MutableList<Song>> {
+            for (song in songs) {
+                val group = key(song) ?: continue
+                getOrPut(group, ::mutableListOf).add(song)
+            }
+        }
 
     private fun folded(text: String?): String? = text?.trim()?.takeIf(String::isNotEmpty)?.let {
         diacritics.replace(Normalizer.normalize(it, Normalizer.Form.NFD), "").lowercase(Locale.ROOT)

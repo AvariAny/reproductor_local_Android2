@@ -1,5 +1,7 @@
 # Árbol comparativo Swift–Kotlin
 
+El árbol comparativo usa el inventario iOS fijado en 35552f7. Los nuevos archivos de letras de e6cdf0ac quedan fuera de sus métricas. Las correcciones adaptativas preservan la ubicación de Songs, Profile, MiniPlayer y Navigation bajo los mismos paquetes. [Referencia de 6.1 C](STAGE_6_1_C_REPORT.md).
+
 iOS **141 archivos** en el commit `35552f75e306ffefc939609d7c697998f6716a61`. Android2 **223 archivos** versionados o nuevos en el árbol de trabajo de B.1. Cada árbol conserva su orden y sus niveles. La alineación entre renglones es solo visual. Los artefactos ignorados se enumeran en el [informe de entrega](STAGE_6_1_B_1_REPORT.md). Consulta la [matriz final](FINAL_ARCHITECTURE_MATRIX.md) para correspondencia por componente y estado de variantes.
 
 ```text

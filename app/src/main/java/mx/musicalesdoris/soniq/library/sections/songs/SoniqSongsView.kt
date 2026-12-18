@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
+import mx.musicalesdoris.soniq.platform.ui.soniqCompactLargeText
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
@@ -33,13 +34,15 @@ internal fun SoniqSongsView(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val songs = remember(catalog, query) { catalog.search(query) }
+    val prioritizeSearch = soniqCompactLargeText()
     LazyColumn(
         modifier.fillMaxWidth(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        item { SoniqLibraryStatsCard(catalog) }
-        item { SoniqSongSearchField(query, { query = it }) }
+        if (!prioritizeSearch) item(key = "library-stats") { SoniqLibraryStatsCard(catalog) }
+        item(key = "song-search") { SoniqSongSearchField(query, { query = it }) }
+        if (prioritizeSearch) item(key = "library-stats") { SoniqLibraryStatsCard(catalog) }
         if (songs.isEmpty()) {
             item {
                 if (query.isBlank()) LibraryEmptySectionView(theme)

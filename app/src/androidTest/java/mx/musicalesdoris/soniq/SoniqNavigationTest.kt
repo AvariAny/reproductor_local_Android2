@@ -207,7 +207,10 @@ class SoniqNavigationTest {
                 click(waitFor("Temas") { it.text?.toString()?.startsWith("Temas") == true })
                 await("Elige un tema")
                 verifySession()
-                click("Cerrar")
+                click(await("Cerrar"), preferSemantic = true)
+                await("Tu espacio")
+                assertEquals(mini, miniPlayerBounds())
+                verifySession()
                 click("Volver a la biblioteca")
                 click("Configuración")
                 click("Ecualizador")
@@ -553,8 +556,12 @@ class SoniqNavigationTest {
                 selected(tabs.last())
                 tabs.asReversed().drop(1).forEach { label -> swipe(false); selected(label) }
             }
-            fun firstSong() = waitFor("Fila del tono MP3 en Canciones") {
-                it.matches("Tono MP3 SONIQ") && boundsOf(it).centerY() < initialMini.top
+            fun firstSong(expected: Rect? = null) = waitFor("Fila del tono MP3 en su posición original") {
+                if (!it.matches("Tono MP3 SONIQ")) false
+                else {
+                    val bounds = boundsOf(it)
+                    bounds.centerY() < initialMini.top && (expected == null || bounds == expected)
+                }
             }
             awaitSettledSongs()
             val scrolled = boundsOf(firstSong())
@@ -563,7 +570,7 @@ class SoniqNavigationTest {
             swipe(false)
             selected("Canciones")
             awaitSettledSongs()
-            assertEquals(scrolled, boundsOf(firstSong()))
+            assertEquals(scrolled, boundsOf(firstSong(scrolled)))
             openTab("Listas", "Tus listas")
             selected("Listas")
             swipe(false)
@@ -703,6 +710,8 @@ class SoniqNavigationTest {
                     SoniqUiEvidence.hasTag(it, SoniqUiTags.OPEN_PLAYER) && boundsOf(it) == mini
                 }
                 input("swipe $x $y $x ${y - mini.height() / 7} 350")
+                // The anchor is already stable while the preview is animating back below it.
+                SystemClock.sleep(260)
                 awaitRestingMini()
                 click(awaitMiniPlayer())
                 val firstCover = boundsOf(tagged(SoniqUiTags.PLAYER_ARTWORK))
@@ -786,7 +795,7 @@ class SoniqNavigationTest {
 
     private fun openTab(label: String, heading: String) {
         repeat(4) {
-            val bar = waitFor { it.className == "android.widget.HorizontalScrollView" }
+            val bar = tagged(SoniqUiTags.SECTION_NAVIGATION)
             val bounds = Rect().also(bar::getBoundsInScreen)
             val tab = search(bar) { it.matches(label) }
             val tabBounds = Rect().also { rect -> tab?.getBoundsInScreen(rect) }
@@ -829,7 +838,7 @@ class SoniqNavigationTest {
             val visible = search(root) { it.matches(label) && !Rect().also(it::getBoundsInScreen).isEmpty }
             if (visible != null) return visible
             val collection = search(root) {
-                it.isScrollable && it.className != "android.widget.HorizontalScrollView"
+                it.isScrollable && !SoniqUiEvidence.hasTag(it, SoniqUiTags.SECTION_NAVIGATION)
             }
             val bounds = Rect().also((collection ?: root)::getBoundsInScreen)
             val x = bounds.centerX()

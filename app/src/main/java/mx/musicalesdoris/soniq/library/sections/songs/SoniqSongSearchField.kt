@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -27,18 +28,18 @@ import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 fun SoniqSongSearchField(query: String, onQueryChange: (String) -> Unit) {
     val label = stringResource(R.string.song_search)
     val shape = RoundedCornerShape(14.dp)
-    BasicTextField(query, onQueryChange, Modifier.fillMaxWidth().height(50.dp)
+    BasicTextField(query, onQueryChange, Modifier.fillMaxWidth().heightIn(min = 50.dp)
         .background(Color(0xFFF5F7FC), shape).border(1.dp, Color(0xFFB2C4DB), shape)
         .semantics { contentDescription = label }, singleLine = true,
         textStyle = TextStyle(color = Color(0xFF1C2B40), fontSize = 15.sp),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search
         ), decorationBox = { field ->
-            Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 SoniqIcon(SoniqSymbol.Search, Color(0xFF6B7D94), 19.dp)
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text(label, color = Color(0xFF6B7D94), fontSize = 15.sp)
+                    if (query.isEmpty()) Text(label, Modifier.clearAndSetSemantics {}, color = Color(0xFF596D84), fontSize = 15.sp)
                     field()
                 }
             }

@@ -9,6 +9,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -126,6 +128,13 @@ internal fun LibraryIconButton(
 }
 
 internal val soniqHeaderIconEdge = 47.dp
+
+@Composable
+internal fun soniqCompactLargeText(): Boolean {
+    val density = LocalDensity.current
+    val width = LocalWindowInfo.current.containerSize.width
+    return density.fontScale >= 1.5f && with(density) { width.toDp() } < 420.dp
+}
 
 @Composable
 internal fun LibraryOptions(label: String, theme: PlayerTheme, options: List<Pair<String, () -> Unit>>, chrome: Boolean = false) {

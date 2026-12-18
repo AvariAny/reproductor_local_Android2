@@ -208,3 +208,11 @@ Los números históricos de 4.1 quedan preservados: **21 implementadas, 13 parci
 | UX-01 | Deslizar hacia arriba desde el mini y hacia abajo desde la portada. El diálogo comprueba el inicio sobre la portada visible. | Aprobados los veinte ciclos y la comprobación de origen fuera de la portada. [Gestos y evidencia](STAGE_6_1_B_1_GESTURES_REPORT.md). Validación física pendiente. |
 | UX-02 | Pager de las siete raíces con pestañas sincronizadas y estado guardable por sección. | [Gestos y evidencia](STAGE_6_1_B_1_GESTURES_REPORT.md). Validación física pendiente. |
 | QA-01 | Tres pasadas consecutivas en API 37. Cada una registró 34 aprobadas y cero fallos. | Ocho casos condicionados y la cobertura adicional de orden aprobados. [Informe de QA](STAGE_6_1_B_1_QA_REPORT.md). Validación física pendiente. |
+
+### Evidencia de 6.1 C, 6.2 y 6.3
+
+| IDs | Implementación y prueba | Dispositivo y aceptación |
+|---|---|---|
+| NV-01, VS-01, VS-02, QA-02 | Layouts adaptados y comprobaciones de teclado y foco. [6.1 C QA](STAGE_6_1_C_QA_REPORT.md). | B.2 aprobada por el usuario. Revisión física de C pendiente. |
+| PF-01, PF-02, PF-03 | Proyección y búsqueda antes/después en tres tamaños Room. SAF real de 500 archivos y pruebas de transporte. [6.2 QA](STAGE_6_2_QA_REPORT.md). | Los resultados corresponden a emuladores. La energía física y el estrés prolongado quedan pendientes. |
+| QA-01, QA-03, RP-03 | Compatibilidad, actualización, seguridad y persistencia registradas por alcance. [6.3 QA](STAGE_6_3_QA_REPORT.md). | Aceptación física final, periféricos y APIs sin imagen pendientes. |

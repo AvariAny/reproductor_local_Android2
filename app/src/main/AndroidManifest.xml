@@ -7,6 +7,8 @@
 
     <application
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/soniq_data_extraction_rules"
+        android:fullBackupContent="@xml/soniq_full_backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">

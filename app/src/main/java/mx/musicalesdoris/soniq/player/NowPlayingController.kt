@@ -33,7 +33,10 @@ internal class NowPlayingController(
     private val moveUpcoming: (Bundle) -> ListenableFuture<SessionResult>,
     private val clearUpcoming: () -> ListenableFuture<SessionResult>
 ) : MediaSession.Callback {
+    private var appQueueExtras = Bundle.EMPTY
+
     fun createSession(player: Player): MediaSession {
+        appQueueExtras = Bundle.EMPTY
         val openApp = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -62,25 +65,42 @@ internal class NowPlayingController(
         }
     }
 
+    /** Queue UUIDs and collection names are application UI state, not platform media metadata. */
+    fun publishAppQueue(session: MediaSession, ids: List<String>, contextTitle: String) {
+        val extras = Bundle().apply {
+            putStringArrayList(QUEUE_IDS, ArrayList(ids))
+            putString(CONTEXT, contextTitle)
+        }
+        appQueueExtras = extras
+        for (controller in session.connectedControllers) {
+            if (receivesAppQueue(session, controller)) session.setSessionExtras(controller, extras)
+        }
+    }
+
     override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-        if (!isAppController(controller) && !controller.isTrusted) return MediaSession.ConnectionResult.reject()
+        val appController = isAppController(controller)
+        if (!appController && !controller.isTrusted) return MediaSession.ConnectionResult.reject()
         val default = super.onConnect(session, controller)
         if (!default.isAccepted) return default
         val appCommands = default.availableSessionCommands.buildUpon()
-        if (isAppController(controller)) appCommands.add(selectCommand).add(moveCommand).add(clearCommand)
+        val internalControls = receivesAppQueue(session, controller)
+        if (internalControls) appCommands.add(selectCommand).add(moveCommand).add(clearCommand)
         val playerCommands = default.availablePlayerCommands.buildUpon()
             .remove(Player.COMMAND_SET_MEDIA_ITEM).remove(Player.COMMAND_CHANGE_MEDIA_ITEMS)
             .build()
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+        val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
             .setAvailableSessionCommands(appCommands.build())
             .setAvailablePlayerCommands(playerCommands)
-            .build()
+        if (internalControls) result.setSessionExtras(appQueueExtras)
+        return result.build()
     }
 
     override fun onCustomCommand(
         session: MediaSession, controller: MediaSession.ControllerInfo, customCommand: SessionCommand, args: Bundle
     ): ListenableFuture<SessionResult> {
-        if (!isAppController(controller)) return Futures.immediateFuture(SessionResult(SessionError.ERROR_PERMISSION_DENIED))
+        if (!receivesAppQueue(session, controller)) {
+            return Futures.immediateFuture(SessionResult(SessionError.ERROR_PERMISSION_DENIED))
+        }
         return when (customCommand) {
             selectCommand -> selectSong(args)
             moveCommand -> moveUpcoming(args)
@@ -88,6 +108,10 @@ internal class NowPlayingController(
             else -> super.onCustomCommand(session, controller, customCommand, args)
         }
     }
+
+    // Media3 binds its notification controller with our UID and mirrors its extras to the platform session.
+    private fun receivesAppQueue(session: MediaSession, controller: MediaSession.ControllerInfo): Boolean =
+        isAppController(controller) && !session.isMediaNotificationController(controller)
 
     private fun isAppController(controller: MediaSession.ControllerInfo): Boolean =
         controller.uid == Process.myUid() && controller.packageName == context.packageName

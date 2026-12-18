@@ -5,6 +5,8 @@ Referencia estática del commit `35552f75e306ffefc939609d7c697998f6716a61`. El i
 
 La [matriz 6.1 B.1](FINAL_ARCHITECTURE_MATRIX.md) contiene el cotejo vigente contra el árbol real y las métricas verificadas. Las cifras prospectivas de esta tabla pertenecen al plan de la etapa 0.
 
+Los cambios posteriores de iOS en e6cdf0ac (letras LRC y Enhanced LRC) quedan fuera de los tres bloques autorizados. Para las cifras de 92/92 y 96/127 se conserva el inventario de 35552f7. Las adaptaciones de texto grande, foco y hojas siguen en los componentes espejo, con SoniqPageSheet como auxiliar Android. [Diferencias y referencias](STAGE_6_1_C_REPORT.md).
+
 ## Comparación de árboles
 
 [Árbol completo de iOS](IOS_AUDIT_REPORT.md#árbol-actual-de-ios) · [Árbol objetivo de Android](ARCHITECTURE.md#árbol-objetivo-de-android).

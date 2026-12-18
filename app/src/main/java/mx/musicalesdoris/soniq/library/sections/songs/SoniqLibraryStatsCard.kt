@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -19,6 +20,7 @@ import java.text.NumberFormat
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.platform.ui.libraryDurationLabel
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SoniqLibraryStatsCard(catalog: CatalogSnapshot) {
     val shape = RoundedCornerShape(20.dp)
@@ -26,20 +28,26 @@ fun SoniqLibraryStatsCard(catalog: CatalogSnapshot) {
     Column(Modifier.fillMaxWidth().background(Color(0xFF1A293D), shape)
         .border(1.5.dp, Color(0xFF738CA8), shape).padding(horizontal = 16.dp, vertical = 15.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("TU MÚSICA, CONTIGO", color = muted, fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp, lineHeight = 14.sp, letterSpacing = 1.7.sp)
             Text("● SIN CONEXIÓN", color = Color(0xFF5CC7F7), fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp, lineHeight = 14.sp)
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(NumberFormat.getIntegerInstance().format(catalog.songs.size), color = Color.White,
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.align(Alignment.CenterVertically), horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                val count = catalog.songs.size
+                val number = remember(count) { NumberFormat.getIntegerInstance().format(count) }
+                Text(number, color = Color.White,
                     fontWeight = FontWeight.SemiBold, fontSize = 35.sp, lineHeight = 38.sp, maxLines = 1)
                 Text(if (catalog.songs.size == 1) "canción" else "canciones", color = muted,
                     fontSize = 14.sp, lineHeight = 16.sp, maxLines = 1)
             }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.align(Alignment.CenterVertically), horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 val size = catalog.sizeBytes?.let { Formatter.formatShortFileSize(LocalContext.current, it) } ?: "—"
                 Text("$size · ${libraryDurationLabel(catalog.duration)}", color = muted, fontFamily = FontFamily.Monospace,
                     fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1)

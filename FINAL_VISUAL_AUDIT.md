@@ -4,6 +4,10 @@ Se compararon las 15 capturas iOS distribuidas con Android2, el Swift actual y l
 
 No se encontró un archivo Figma, un enlace a Figma o una `fig` local entre los repositorios y documentos pertinentes. Los valores numéricos citados provienen de Swift, Kotlin o de los límites de accesibilidad de la captura. No hay medición de contraste WCAG, tipografía de dispositivo, animación fotograma a fotograma ni color calibrado. Los recursos de iOS permanecen de solo lectura. [Originales WebP](design-reference/ios/soniq/) · [Comparativa lado a lado de los 15 pares y capturas adicionales](build/stage6.1/comparativa-visual.html) · [Capturas originales de Android y snapshots de accesibilidad](build/stage6.1/capturas/).
 
+## Correcciones dirigidas de 6.1 C
+
+Se conservó la navegación y la transición aprobadas de B.2. El caso compacto con fuente 200 % ahora prioriza el buscador, separa las acciones de la hoja de perfil y mantiene título y artista legibles en el minirreproductor. La cabecera principal conserva la geometría de 80 dp con fuente normal. La evidencia de TalkBack, teclado y limitaciones físicas está separada de la comparación de imágenes. [Comparación B.2 y 6.1 C](STAGE_6_1_C_VISUAL_REPORT.md) · [Accesibilidad](STAGE_6_1_C_ACCESSIBILITY_REPORT.md).
+
 ## Paletas y recursos de tema
 
 - **SONIQ.** Azul claro con superficies de metal, texto azul oscuro y telemetría monoespaciada. El fondo Compose `#C7DBF5` y el acento `#1252E8` corresponden al azul declarado en Swift `(0,78, 0,86, 0,96)` y `(0,07, 0,32, 0,91)` tras redondear a 8 bits. Swift referencia el PNG `SoniqOrbit`. Android tiene `theme_soniq_orbit.jpg` y el fallback dibujado en `SoniqPlayerArtwork` para el reproductor. [Paleta Swift](../Reproductor_Local_iOS/ReproductorLocal/Themes/PlayerTheme.swift#L97) · [Paleta Kotlin](app/src/main/java/mx/musicalesdoris/soniq/themes/PlayerTheme.kt#L37).

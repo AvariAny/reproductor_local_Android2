@@ -34,7 +34,6 @@ import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.COLLECTION_
 import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.COLLECTION_SHUFFLE
 import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.CONTEXT
 import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.KEEP_QUEUE
-import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.QUEUE_IDS
 import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.SONG_ID
 import mx.musicalesdoris.soniq.player.NowPlayingController.Companion.TARGET_ID
 
@@ -271,10 +270,7 @@ class AudioPlayerService : MediaSessionService() {
         val state = queue.ids to playbackContextTitle
         if (state != lastPublishedQueue) {
             lastPublishedQueue = state
-            currentSession.setSessionExtras(Bundle().apply {
-                putStringArrayList(QUEUE_IDS, ArrayList(state.first))
-                putString(CONTEXT, state.second)
-            })
+            nowPlaying.publishAppQueue(currentSession, state.first, state.second)
         }
         sessionPlayer.refreshCommands()
     }

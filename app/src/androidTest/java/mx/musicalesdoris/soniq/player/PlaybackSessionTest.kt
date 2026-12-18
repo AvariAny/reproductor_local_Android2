@@ -9,6 +9,7 @@ import android.graphics.Rect
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.session.MediaSessionManager
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -58,6 +59,43 @@ import org.junit.runner.RunWith
 @OptIn(UnstableApi::class)
 class PlaybackSessionTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test fun platformTransportWorksWithoutPrivateQueueExtras() = withSession { controller, songs ->
+        val song = songs.single { it.title == "Tono MP3 SONIQ" }
+        val title = "Colección interna de prueba"
+        select(controller, song, contextTitle = title)
+        awaitPlayer(controller, "pista lista en la sesión compartida") {
+            isPlaying && sessionExtras.getString(NowPlayingController.CONTEXT) == title &&
+                sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)?.contains(song.id) == true
+        }
+        withController { reconnected ->
+            awaitPlayer(reconnected, "un nuevo controlador interno recibe la cola") {
+                sessionExtras.getString(NowPlayingController.CONTEXT) == title &&
+                    sessionExtras.getStringArrayList(NowPlayingController.QUEUE_IDS)?.contains(song.id) == true
+            }
+        }
+
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val manager = context.getSystemService(MediaSessionManager::class.java)
+        automation.adoptShellPermissionIdentity("android.permission.MEDIA_CONTENT_CONTROL")
+        try {
+            var platform = manager.getActiveSessions(null).firstOrNull { it.packageName == context.packageName }
+            withTimeout(8_000) {
+                while (platform == null) {
+                    delay(40)
+                    platform = manager.getActiveSessions(null).firstOrNull { it.packageName == context.packageName }
+                }
+            }
+            val external = requireNotNull(platform)
+            val extras = external.extras ?: Bundle.EMPTY
+            assertFalse(extras.containsKey(NowPlayingController.QUEUE_IDS))
+            assertFalse(extras.containsKey(NowPlayingController.CONTEXT))
+            external.transportControls.pause()
+            awaitPlayer(controller, "pausa desde el control multimedia de Android") { !isPlaying && !playWhenReady }
+        } finally {
+            automation.dropShellPermissionIdentity()
+        }
+    }
 
     @Test fun collectionsKeepServiceQueueWhenMembershipChanges() = withSession { controller, songs ->
         assumeTrue(songs.size >= 3)
