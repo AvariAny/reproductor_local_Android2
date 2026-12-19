@@ -59,26 +59,43 @@ class SoniqNavigationTest {
 
     @Test
     @OptIn(UnstableApi::class)
-    fun themePreviewsPreservePlaybackProfileAndThemePreference() = runBlocking<Unit> {
+    fun operationalThemesPreserveActiveSessionAndOpenLyrics() = runBlocking<Unit> {
         val args = InstrumentationRegistry.getArguments()
         assumeTrue(args.getString("soniqPlayback") == "true")
         val context = instrumentation.targetContext
         val app = AppContainer.from(context)
         val savedTheme = app.preferences.selectedThemeID.first()
         val savedProfile = app.preferences.localProfile.first()
-        val tone = app.library.snapshot().single { it.title == "Tono MP3 SONIQ" }
+        val before = app.library.snapshot()
+        val track = args.getString("soniqStage9Track") ?: "Tono MP3 SONIQ"
+        val tone = before.single { it.title == track }
         val future = MediaController.Builder(context, SessionToken(context, ComponentName(context, AudioPlayerService::class.java)))
             .buildAsync()
         val controller = future.get(15, TimeUnit.SECONDS)
+
         suspend fun verifyTrack(playing: Boolean): Long = withContext(Dispatchers.Main) {
             assertEquals(tone.id, controller.currentMediaItem?.mediaId)
             assertEquals(playing, controller.isPlaying)
             controller.currentPosition
         }
+        suspend fun queueState() = withContext(Dispatchers.Main) {
+            val extras = controller.sessionExtras
+            extras.getStringArrayList(NowPlayingController.QUEUE_IDS)?.toList() to extras.getString(NowPlayingController.CONTEXT)
+        }
+        suspend fun choose(name: String, id: PlayerThemeID) {
+            click("Configuración")
+            click("Perfil")
+            click(waitFor("Temas") { it.text?.toString()?.startsWith("Temas") == true }, preferSemantic = true)
+            await("Elige un tema")
+            click(await(name), preferSemantic = true)
+            assertEquals(id, withTimeoutOrNull(5_000) { app.themes.selectedID.first { it == id } })
+            assertEquals(id.id, app.preferences.selectedThemeID.first())
+            click("Cerrar")
+            click("Volver a la biblioteca")
+        }
         fun capture(name: String) {
             if (args.getString("soniqEvidence") != "true") return
             instrumentation.waitForIdleSync()
-            SystemClock.sleep(160)
             val screenshot = requireNotNull(automation.takeScreenshot())
             try {
                 File(context.cacheDir, name).outputStream().use { screenshot.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -87,6 +104,7 @@ class SoniqNavigationTest {
             }
         }
         try {
+            app.themes.select(PlayerThemeID.soniq)
             withSoniqActivity {
                 awaitFullCollection()
                 val result = withContext(Dispatchers.Main) {
@@ -96,73 +114,125 @@ class SoniqNavigationTest {
                 }
                 assertEquals(SessionResult.RESULT_SUCCESS, result.get(10, TimeUnit.SECONDS).resultCode)
                 assertTrue(withTimeoutOrNull(8_000) {
-                    while (!withContext(Dispatchers.Main) { controller.isPlaying && controller.currentMediaItem?.mediaId == tone.id }) {
-                        delay(40)
-                    }
+                    while (!withContext(Dispatchers.Main) { controller.isPlaying && controller.currentMediaItem?.mediaId == tone.id }) delay(40)
                     true
                 } == true)
-                suspend fun queueState() = withContext(Dispatchers.Main) {
-                    val extras = controller.sessionExtras
-                    extras.getStringArrayList(NowPlayingController.QUEUE_IDS)?.toList() to
-                        extras.getString(NowPlayingController.CONTEXT)
-                }
                 val queue = queueState()
-                val mini = miniPlayerBounds()
-                click("Configuración")
-                click("Perfil")
-                click(waitFor("Temas") { it.text?.toString()?.startsWith("Temas") == true })
-                await("Elige un tema")
-                capture("stage53-selector.png")
-                for ((name, file) in listOf("Neón" to "stage53-neon.png", "Aurora" to "stage53-aurora.png")) {
+                assertTrue(queue.first?.contains(tone.id) == true)
+                capture("stage9-soniq-library.png")
+                for ((name, id) in listOf("Neón" to PlayerThemeID.neon, "Aurora" to PlayerThemeID.aurora)) {
                     val origin = verifyTrack(true)
                     val started = SystemClock.elapsedRealtime()
-                    click(waitFor(name) { it.text?.toString()?.startsWith(name) == true })
-                    val controls = waitFor("controles ilustrativos") {
-                        it.contentDescription?.toString()?.startsWith("Ilustración de progreso") == true
-                    }
-                    assertFalse("La ilustración de transporte carece de acción", controls.isClickable)
-                    inScrollableCollection("Paleta")
+                    choose(name, id)
+                    await("Tus canciones")
                     val position = verifyTrack(true)
                     val elapsed = SystemClock.elapsedRealtime() - started
-                    assertTrue("Posición continua: ${position - origin} ms en ${elapsed} ms",
+                    assertTrue("Posición continua en $name: ${position - origin} ms en $elapsed ms",
                         position >= origin && kotlin.math.abs(position - origin - elapsed) < 1_500)
                     assertEquals(queue, queueState())
-                    assertEquals(savedTheme, app.preferences.selectedThemeID.first())
-                    assertEquals(PlayerThemeID.soniq, app.themes.selectedID.first())
-                    capture(file)
-                    println("TH-01 $name · activa ${tone.id} · ${origin}→${position} ms · cola ${queue.first}")
-                    if (name == "Neón") click("Atrás") else input("keyevent KEYCODE_BACK")
-                    await("Elige un tema")
+                    assertEquals(before, app.library.snapshot())
+                    assertEquals(savedProfile, app.preferences.localProfile.first())
+                    capture("stage9-${id.id}-library.png")
+                    click(awaitMiniPlayer(), preferSemantic = true)
+                    await("Cerrar reproductor")
+                    capture("stage9-${id.id}-player.png")
+                    val entry = if (args.getString("soniqStage9HasLyrics") == "true") "Letras sincronizadas" else context.getString(R.string.lyrics_add_lrc)
+                    clickInScrollableCollection(entry)
+                    val lyricLabel = args.getString("soniqStage9Lyric")
+                    await(context.getString(R.string.lyrics_title))
+                    if (lyricLabel != null) await(lyricLabel)
+                    capture("stage9-${id.id}-lyrics.png")
+                    click("Cerrar")
+                    input("keyevent KEYCODE_BACK")
+                    await("Tus canciones")
+                    assertEquals(queue, queueState())
+                    println("TH-01 $name · ${origin}→${position} ms · cola ${queue.first}")
                 }
                 val pausedAt = 2_000L
                 withContext(Dispatchers.Main) {
                     controller.pause()
                     controller.seekTo(pausedAt)
                 }
-                assertTrue("La sesión confirma pausa y posición exacta antes de abrir la demostración", withTimeoutOrNull(5_000) {
+                assertTrue(withTimeoutOrNull(5_000) {
                     while (!withContext(Dispatchers.Main) {
                             !controller.isPlaying && !controller.playWhenReady && controller.currentPosition == pausedAt
                         }) delay(40)
                     true
                 } == true)
-                assertEquals(pausedAt, verifyTrack(false))
-                click(waitFor("Neón") { it.text?.toString()?.startsWith("Neón") == true })
-                await("Demostración visual")
-                click("Atrás")
-                await("Elige un tema")
+                choose("SONIQ", PlayerThemeID.soniq)
                 assertEquals(pausedAt, verifyTrack(false))
                 assertEquals(queue, queueState())
-                assertEquals(savedTheme, app.preferences.selectedThemeID.first())
-                assertEquals(savedProfile, app.preferences.localProfile.first())
-                click("Cerrar")
-                assertEquals(mini, miniPlayerBounds())
-                println("TH-01 pausa conservada en $pausedAt ms y DataStore de perfil y tema conservados")
+                assertEquals(before, app.library.snapshot())
+                println("TH-01 pausa conservada en $pausedAt ms al volver a SONIQ")
             }
         } finally {
             withContext(Dispatchers.Main) {
                 controller.pause()
                 MediaController.releaseFuture(future)
             }
+            app.preferences.selectTheme(savedTheme ?: PlayerThemeID.soniq.id)
+        }
+    }
+
+    @Test fun alternateThemesUseTheSameLibraryAndAllSevenSections() = runBlocking<Unit> {
+        val args = InstrumentationRegistry.getArguments()
+        val title = args.getString("soniqStage9Track")
+        assumeTrue(title != null)
+        val context = instrumentation.targetContext
+        val app = AppContainer.from(context)
+        val savedTheme = app.preferences.selectedThemeID.first()
+        val catalog = CatalogSnapshot(app.library.snapshot())
+        val track = catalog.songs.single { it.title == title }
+        val album = catalog.albums.first { it.artist != null }
+        val artist = requireNotNull(album.artist)
+        val genre = catalog.genres.first { it.songs.any { song -> song.id in album.songs.map(Song::id) } }
+        val folder = catalog.folders.first { group -> group.songs.any { it.id == track.id } }
+        val playlistName = "SONIQ Etapa 9 navegación"
+        val playlistId = requireNotNull(app.library.createPlaylist(playlistName, "", null))
+        try {
+            assertTrue(app.library.addSongs(playlistId, listOf(track.id)))
+            for (theme in listOf(PlayerThemeID.neon, PlayerThemeID.aurora)) {
+                app.themes.select(theme)
+                withSoniqActivity {
+                    await("Tus canciones")
+                    awaitMiniPlayer()
+                    if (theme == PlayerThemeID.neon && !track.isFavorite) {
+                        clickInScrollableCollection("Opciones de ${track.title}")
+                        click(context.getString(R.string.add_favorite))
+                    }
+                    openTab("Favoritos", "Tus favoritos")
+                    inScrollableCollection(track.title)
+                    openTab("Listas", "Tus listas")
+                    clickInScrollableCollection(playlistName)
+                    await("Agregar canciones")
+                    inScrollableCollection(track.title)
+                    input("keyevent KEYCODE_BACK")
+                    openTab("Álbumes", "Tus álbumes")
+                    clickInScrollableCollection(album.title)
+                    await("Canciones del álbum")
+                    input("keyevent KEYCODE_BACK")
+                    openTab("Artistas", "Tus artistas")
+                    clickInScrollableCollection(artist)
+                    await("Álbumes")
+                    input("keyevent KEYCODE_BACK")
+                    openTab("Géneros", "Tus géneros")
+                    clickInScrollableCollection(genre.name)
+                    await("Canciones del género")
+                    input("keyevent KEYCODE_BACK")
+                    openTab("Carpetas", "Tus carpetas")
+                    clickInScrollableCollection(folder.source.label)
+                    await("Canciones de la carpeta")
+                    awaitMiniPlayer()
+                }
+                assertTrue(app.library.snapshot().single { it.id == track.id }.isFavorite)
+                assertEquals(listOf(track.id), app.library.playlists.first().single { it.id == playlistId }.songIDs)
+            }
+        } finally {
+            if (app.library.snapshot().single { it.id == track.id }.isFavorite != track.isFavorite) {
+                app.library.toggleFavorite(track.id)
+            }
+            app.library.deletePlaylist(playlistId)
+            app.preferences.selectTheme(savedTheme ?: PlayerThemeID.soniq.id)
         }
     }
 

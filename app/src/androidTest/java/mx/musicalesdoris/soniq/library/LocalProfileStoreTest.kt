@@ -178,20 +178,22 @@ class LocalProfileStoreTest {
         }
     }
 
-    @Test fun selectionDefaultsToSoniqAndRejectsIncompleteVariants() = runBlocking {
+    @Test fun allThreeThemesPersistAndUnknownPreferencesFallBackToSoniq() = runBlocking {
         val prior = app.preferences.selectedThemeID.first()
         val store = ThemeStore(app.preferences)
         try {
-            app.preferences.selectTheme(PlayerThemeID.neon.id)
+            app.preferences.selectTheme("tema-desconocido")
             assertEquals(PlayerThemeID.soniq, store.selectedID.first())
-            assertFalse(store.select(PlayerThemeID.neon))
-            assertFalse(store.select(PlayerThemeID.aurora))
-            assertEquals(PlayerThemeID.neon.id, app.preferences.selectedThemeID.first())
-            assertTrue(store.select(PlayerThemeID.soniq))
-            assertEquals(PlayerThemeID.soniq.id, app.preferences.selectedThemeID.first())
-            assertEquals(PlayerThemeID.soniq, ThemeStore(app.preferences).selectedTheme.first().id)
-            val theme = store.selectedTheme.first()
-            assertTrue(LibraryComponent.entries.all { store.variant(it, theme) == ComponentVariantID.soniq })
+            for (id in PlayerThemeID.entries) {
+                assertTrue(store.select(id))
+                assertEquals(id.id, app.preferences.selectedThemeID.first())
+                val reloaded = ThemeStore(app.preferences)
+                val theme = reloaded.selectedTheme.first()
+                assertEquals(id, theme.id)
+                assertTrue(LibraryComponent.entries.all {
+                    reloaded.variant(it, theme) == ComponentVariantID.valueOf(id.name)
+                })
+            }
         } finally {
             app.preferences.selectTheme(prior ?: PlayerThemeID.soniq.id)
         }

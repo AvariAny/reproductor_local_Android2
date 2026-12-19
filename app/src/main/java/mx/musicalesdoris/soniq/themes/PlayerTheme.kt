@@ -33,9 +33,6 @@ data class PlayerTheme(
     internal fun variant(component: LibraryComponent): ComponentVariantID =
         componentDefaults[component] ?: ComponentVariantID.soniq
 
-    val hasPreview: Boolean
-        get() = !isOperational && LibraryComponent.playerScreen in componentDefaults
-
     companion object {
         val soniq = PlayerTheme(
             id = PlayerThemeID.soniq,
@@ -59,14 +56,16 @@ data class PlayerTheme(
             Color(0xFFFA45AD), Color(0xFFFA45AD), Color(0xFF8C33E8), Color.White,
             Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.12f),
             "Neón", "Rosa y violeta sobre un atardecer", Artwork.Sunset,
-            mapOf(LibraryComponent.playerScreen to ComponentVariantID.neon),
+            LibraryComponent.entries.associateWith { ComponentVariantID.neon },
+            isOperational = true,
             layout = Layout.Immersive, artworkCornerRadius = 28.dp)
 
         val aurora = PlayerTheme(PlayerThemeID.aurora, Color(0xFF061C26), Color(0xFF24B89E),
             Color(0xFF2E66C7), Color(0xFF4DE0BF), Color(0xFF458FEB), Color.White,
             Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.14f),
             "Aurora", "Verde y azul con estilo sereno", Artwork.Wave,
-            mapOf(LibraryComponent.playerScreen to ComponentVariantID.aurora), artworkCornerRadius = 36.dp)
+            LibraryComponent.entries.associateWith { ComponentVariantID.aurora },
+            isOperational = true, artworkCornerRadius = 36.dp)
 
         val all = listOf(soniq, neon, aurora)
     }

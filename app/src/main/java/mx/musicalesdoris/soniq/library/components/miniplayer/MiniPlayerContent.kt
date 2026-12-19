@@ -1,5 +1,9 @@
 package mx.musicalesdoris.soniq.library.components.miniplayer
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +13,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,12 +35,15 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 @Composable
 internal fun MiniPlayerContent(song: Song?, playback: Playback, theme: PlayerTheme,
     onTogglePlayback: () -> Unit, onOpenPlayer: () -> Unit) {
+    val openPlayer = stringResource(R.string.open_player)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.weight(1f).soniqClickable(role = Role.Button, focusColor = theme.accent,
-            onClickLabel = stringResource(R.string.open_player), onClick = onOpenPlayer), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.weight(1f).testTag(SoniqUiTags.OPEN_PLAYER)
+            .semantics { contentDescription = openPlayer }.soniqClickable(role = Role.Button, focusColor = theme.accent,
+            onClickLabel = openPlayer, onClick = onOpenPlayer), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            SoniqIcon(SoniqSymbol.Note, theme.accent, 27.dp)
+            Box(Modifier.size(40.dp).background(theme.background, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center) { SoniqIcon(SoniqSymbol.Note, theme.accent, 19.dp) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(song?.title ?: stringResource(R.string.no_song_selected), color = theme.primaryText, fontSize = 14.sp,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)

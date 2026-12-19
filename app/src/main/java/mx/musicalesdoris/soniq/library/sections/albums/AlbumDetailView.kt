@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.sections.LibraryDestinationLayout
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
+import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.library.sections.MissingCollection
 
@@ -26,6 +28,10 @@ internal fun AlbumDetailView(
     val sort = (if (descending) "Ordenar por pista ascendente" else "Ordenar por pista descendente") to
         { descending = !descending }
     layout(actions.collectionHeader(album.title, songs, sort)) {
-        SoniqAlbumDetailView(album, songs, catalog, theme, actions)
+        if (theme.variant(LibraryComponent.albumDetail) == ComponentVariantID.soniq) {
+            SoniqAlbumDetailView(album, songs, catalog, theme, actions)
+        } else {
+            StandardAlbumDetailView(album, songs, catalog, theme, actions)
+        }
     }
 }

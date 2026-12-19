@@ -6,6 +6,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import mx.musicalesdoris.soniq.library.*
 import mx.musicalesdoris.soniq.platform.ui.*
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
+import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 import android.net.Uri
@@ -48,20 +50,15 @@ internal fun PlaylistEditorView(library: LibraryViewModel, theme: PlayerTheme, p
             loading = false
         }
     }
-    SoniqPlaylistEditorView(
-        name = name, onName = { name = limitPlaylistTitle(it) }, details = details, onDetails = { details = it },
-        playlist = if (removed) playlist?.copy(coverFileName = null) else playlist,
-        preview = preview, loading = loading, error = error, theme = theme,
-        canSave = !loading && !saving && playlistTitle(name) != null, saving = saving,
-        onChooseImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-        onRemoveCover = {
+    val chooseImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+    val removeCover = {
             selectedPhoto = null
             preview = null
             removed = true
             error = null
             loading = false
-        },
-        onCancel = onFinish, onSave = {
+        }
+    val save = {
             saving = true
             error = null
             library.savePlaylist(playlist?.id, name, details, preview, removed) { success ->
@@ -69,5 +66,17 @@ internal fun PlaylistEditorView(library: LibraryViewModel, theme: PlayerTheme, p
                 if (success) onFinish() else error = "No se pudo guardar la lista."
             }
         }
-    )
+    val visiblePlaylist = if (removed) playlist?.copy(coverFileName = null) else playlist
+    val canSave = !loading && !saving && playlistTitle(name) != null
+    if (theme.variant(LibraryComponent.playlistEditor) == ComponentVariantID.soniq) {
+        SoniqPlaylistEditorView(name = name, onName = { name = limitPlaylistTitle(it) }, details = details, onDetails = { details = it },
+            playlist = visiblePlaylist, preview = preview, loading = loading, error = error, theme = theme,
+            canSave = canSave, saving = saving, onChooseImage = chooseImage, onRemoveCover = removeCover,
+            onCancel = onFinish, onSave = save)
+    } else {
+        StandardPlaylistEditorView(name = name, onName = { name = limitPlaylistTitle(it) }, details = details, onDetails = { details = it },
+            playlist = visiblePlaylist, preview = preview, loading = loading, error = error, theme = theme,
+            canSave = canSave, saving = saving, onChooseImage = chooseImage, onRemoveCover = removeCover,
+            onCancel = onFinish, onSave = save)
+    }
 }

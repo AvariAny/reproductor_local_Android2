@@ -50,6 +50,8 @@ import mx.musicalesdoris.soniq.player.soniq.SoniqPlayerView
 import mx.musicalesdoris.soniq.platform.ui.playerVerticalDrag
 import mx.musicalesdoris.soniq.platform.ui.rememberPlayerDragMotion
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
+import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 internal val playerSheetTopGap = 10.dp
@@ -60,12 +62,12 @@ internal fun ThemedPlayerView(
     onFavorite: (Song) -> Unit, expanded: Boolean, openingOffset: () -> Float, travel: Float,
     onDismiss: () -> Unit
 ) {
-    if (theme.id == PlayerThemeID.soniq) {
+    if (theme.variant(LibraryComponent.playerScreen) == ComponentVariantID.soniq) {
         SoniqPlayerSurface(expanded, openingOffset, travel, theme, onDismiss) { artworkModifier ->
             SoniqPlayerView(player, catalog, theme, onFavorite, onDismiss, artworkModifier)
         }
     } else {
-        PlayerSheet(theme, onDismiss) { PlayerView(player, catalog, theme, onImport, onDismiss) }
+        PlayerSheet(theme, onDismiss) { PlayerView(player, catalog, theme, onImport, onFavorite, onDismiss) }
     }
 }
 
@@ -140,7 +142,9 @@ internal fun PlayerSheet(theme: PlayerTheme, onDismiss: () -> Unit, content: @Co
 private fun PlayerSheetContent(theme: PlayerTheme, modifier: Modifier, content: @Composable () -> Unit) {
     val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(top = playerSheetTopGap)
-        .clip(sheet).background(Brush.verticalGradient(listOf(theme.topGlow, theme.background, theme.bottomGlow)))) {
+        .clip(sheet).then(if (theme.id == PlayerThemeID.soniq) {
+            Modifier.background(Brush.verticalGradient(listOf(theme.topGlow, theme.background, theme.bottomGlow)))
+        } else Modifier.background(theme.background))) {
         Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 7.dp)
             .width(56.dp).height(4.dp).background(Color(0xFFA4B4C2), RoundedCornerShape(3.dp)))
         content()

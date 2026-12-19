@@ -3,6 +3,7 @@ package mx.musicalesdoris.soniq.library.components.header
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -16,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.platform.ui.LibraryIconButton
 import mx.musicalesdoris.soniq.platform.ui.soniqHeaderIconEdge
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.themes.LibraryComponent
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
@@ -25,11 +28,12 @@ internal fun LibraryHeaderMenu(
 ) {
     var expanded by remember(label) { mutableStateOf(false) }
     Box {
-        LibraryIconButton(SoniqSymbol.Settings, label, theme, edge = soniqHeaderIconEdge, chrome = true) {
+        val soniq = theme.variant(LibraryComponent.settingsMenu) == ComponentVariantID.soniq
+        LibraryIconButton(SoniqSymbol.Settings, label, theme, edge = if (soniq) soniqHeaderIconEdge else 42.dp, chrome = soniq) {
             expanded = true
         }
         DropdownMenu(expanded, { expanded = false }, modifier = Modifier.widthIn(min = menuMinWidth),
-            containerColor = Color(0xFFF5FAFF), shape = RoundedCornerShape(15.dp)) {
+            containerColor = if (soniq) Color(0xFFF5FAFF) else MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(15.dp)) {
             content { action ->
                 expanded = false
                 action()

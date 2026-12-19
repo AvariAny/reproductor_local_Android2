@@ -7,8 +7,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.platform.ui.PlayerDragMotion
 import mx.musicalesdoris.soniq.player.PlayerViewModel
+import mx.musicalesdoris.soniq.themes.LibraryComponent
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
 import mx.musicalesdoris.soniq.themes.PlayerTheme
-import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun MiniPlayer(
@@ -18,11 +19,11 @@ internal fun MiniPlayer(
     val playback by player.playback.collectAsStateWithLifecycle()
     val selectedID = playback.selectedSongID
     val song = remember(catalog, selectedID) { catalog.songs.firstOrNull { it.id == selectedID } }
-    when (theme.id) {
-        PlayerThemeID.soniq -> SoniqMiniPlayer(
+    when (theme.variant(LibraryComponent.miniPlayer)) {
+        ComponentVariantID.soniq, ComponentVariantID.segmented -> SoniqMiniPlayer(
             song, playback, theme, player::togglePlayback, player::nextSong, onOpenPlayer, expansion, onExpansionComplete
         )
-        PlayerThemeID.neon -> NeonMiniPlayer(song, playback, theme, player::togglePlayback, onOpenPlayer)
-        PlayerThemeID.aurora -> AuroraMiniPlayer(song, playback, theme, player::togglePlayback, onOpenPlayer)
+        ComponentVariantID.neon -> NeonMiniPlayer(song, playback, theme, player::togglePlayback, onOpenPlayer)
+        ComponentVariantID.aurora -> AuroraMiniPlayer(song, playback, theme, player::togglePlayback, onOpenPlayer)
     }
 }

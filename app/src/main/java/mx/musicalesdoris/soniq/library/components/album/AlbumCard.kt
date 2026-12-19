@@ -4,11 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import mx.musicalesdoris.soniq.library.AlbumSummary
 import mx.musicalesdoris.soniq.themes.LibraryComponent
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
 import mx.musicalesdoris.soniq.themes.PlayerTheme
-import mx.musicalesdoris.soniq.themes.OperationalVariant
 
 
 @Composable
 internal fun AlbumCard(album: AlbumSummary, theme: PlayerTheme, modifier: Modifier = Modifier, onOpen: () -> Unit) {
-    theme.OperationalVariant(LibraryComponent.album, soniq = { SoniqAlbumCard(album, theme, modifier, onOpen) })
+    when (theme.variant(LibraryComponent.album)) {
+        ComponentVariantID.neon -> NeonAlbumCard(album, theme, modifier, onOpen)
+        ComponentVariantID.aurora -> AuroraAlbumCard(album, theme, modifier, onOpen)
+        else -> SoniqAlbumCard(album, theme, modifier, onOpen)
+    }
 }

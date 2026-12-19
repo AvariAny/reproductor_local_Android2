@@ -23,6 +23,7 @@ import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun SoniqSettingsMenu(
@@ -71,8 +72,10 @@ private fun SettingsOption(
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }, enabled = enabled, onClick = onClick, leadingIcon = {
         val shape = RoundedCornerShape(9.dp)
-        Box(Modifier.size(32.dp).background(Brush.verticalGradient(listOf(Color.White, Color(0xFFDFEEFF), Color(0xFFBFD6F2))),
-            shape).border(1.dp, theme.border, shape), contentAlignment = Alignment.Center) {
+        val background = if (theme.id == PlayerThemeID.soniq) {
+            Modifier.background(Brush.verticalGradient(listOf(Color.White, Color(0xFFDFEEFF), Color(0xFFBFD6F2))), shape)
+        } else Modifier.background(theme.surface, shape)
+        Box(Modifier.size(32.dp).then(background).border(1.dp, theme.border, shape), contentAlignment = Alignment.Center) {
             SoniqIcon(symbol, if (enabled) theme.accent else theme.secondaryText, 18.dp)
         }
     })

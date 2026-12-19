@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.library.*
 import mx.musicalesdoris.soniq.platform.ui.*
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
+import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 import androidx.compose.ui.window.Dialog
@@ -26,12 +28,15 @@ internal fun PlaylistDetailView(
     theme: PlayerTheme, showingSongPicker: Boolean, onShowSongs: () -> Unit, onDismissSongs: () -> Unit
 ) {
     val playlist = summary.playlist
-    SoniqPlaylistDetailView(summary, catalog, theme, actions, onShowSongs) { song ->
-        library.removeSong(playlist.id, song.id)
+    val removeSong: (Song) -> Unit = { library.removeSong(playlist.id, it.id) }
+    if (theme.variant(LibraryComponent.playlistDetail) == ComponentVariantID.soniq) {
+        SoniqPlaylistDetailView(summary, catalog, theme, actions, onShowSongs, removeSong)
+    } else {
+        StandardPlaylistDetailView(summary, catalog, theme, actions, onShowSongs, removeSong)
     }
     if (showingSongPicker) {
         Dialog(onDismissRequest = onDismissSongs) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(theme.topGlow)
+            Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(if (theme.variant(LibraryComponent.playlistDetail) == ComponentVariantID.soniq) theme.topGlow else theme.background)
                 .padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     LibraryTitle("Agregar canciones", theme, Modifier.weight(1f))

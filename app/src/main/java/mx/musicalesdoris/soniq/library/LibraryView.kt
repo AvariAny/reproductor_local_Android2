@@ -207,7 +207,9 @@ internal fun LibraryView(
         } else Modifier
         LibraryWithAnchoredMiniPlayer(
             modifier = Modifier.fillMaxSize().then(librarySemantics)
-                .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background))),
+                .then(if (theme.id == PlayerThemeID.soniq) {
+                    Modifier.background(Brush.verticalGradient(listOf(theme.topGlow, theme.background)))
+                } else Modifier.background(theme.background)),
             miniPlayer = {
                 CompositionLocalProvider(LocalTitleMarqueeEnabled provides libraryMarqueeEnabled) {
                     MiniPlayer(catalog, player, theme,

@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.sections.LibraryDestinationLayout
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
+import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
@@ -13,7 +15,11 @@ internal fun AlbumsView(
 ) {
     if (albumID == null) {
         layout(null) {
-            SoniqAlbumsView(catalog, theme) { album -> onOpenAlbum(album.id) }
+            if (theme.variant(LibraryComponent.albumsView) == ComponentVariantID.soniq) {
+                SoniqAlbumsView(catalog, theme) { album -> onOpenAlbum(album.id) }
+            } else {
+                StandardAlbumsView(catalog, theme) { album -> onOpenAlbum(album.id) }
+            }
         }
     } else {
         AlbumDetailView(albumID, catalog, theme, actions, layout)

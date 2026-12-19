@@ -32,6 +32,7 @@ import mx.musicalesdoris.soniq.library.knownDuration
 import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 internal val libraryPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
 
@@ -142,7 +143,8 @@ internal fun LibraryOptions(label: String, theme: PlayerTheme, options: List<Pai
     Box {
         LibraryIconButton(if (chrome) SoniqSymbol.Settings else SoniqSymbol.MoreVertical, label, theme,
             edge = if (chrome) soniqHeaderIconEdge else 40.dp, chrome = chrome) { expanded = true }
-        DropdownMenu(expanded, { expanded = false }, containerColor = Color(0xFFF5FAFF), shape = RoundedCornerShape(15.dp)) {
+        DropdownMenu(expanded, { expanded = false }, containerColor = if (theme.id == PlayerThemeID.soniq) Color(0xFFF5FAFF)
+            else theme.background, shape = RoundedCornerShape(15.dp)) {
             options.forEach { (title, action) ->
                 DropdownMenuItem(text = { Text(title, color = theme.primaryText) }, onClick = {
                     expanded = false

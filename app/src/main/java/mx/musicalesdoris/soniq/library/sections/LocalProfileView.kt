@@ -10,8 +10,11 @@ import mx.musicalesdoris.soniq.library.sections.profile.LocalProfileStore
 import mx.musicalesdoris.soniq.library.sections.profile.ProfileAvatarState
 import mx.musicalesdoris.soniq.library.sections.profile.ProfileEditorView
 import mx.musicalesdoris.soniq.library.sections.profile.SoniqProfileView
+import mx.musicalesdoris.soniq.library.sections.profile.StandardProfileView
 import mx.musicalesdoris.soniq.platform.ui.SoniqInformationSheet
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
+import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.themes.ThemePickerView
 import mx.musicalesdoris.soniq.themes.ThemeStore
@@ -25,10 +28,14 @@ internal fun LocalProfileView(
 ) {
     var page by rememberSaveable { mutableStateOf<ProfilePage?>(null) }
     val profile = loaded ?: LocalProfile(avatarState = ProfileAvatarState.Resolving)
-    SoniqProfileView(profile, theme, catalog, onClose,
-        onEdit = if (profile.avatarState == ProfileAvatarState.Resolving) null else { { page = ProfilePage.Editor } },
-        onThemes = { page = ProfilePage.Themes }, onOpenSection = onOpenSection,
-        onAbout = { page = ProfilePage.About }, modifier = modifier)
+    val onEdit: (() -> Unit)? = if (profile.avatarState == ProfileAvatarState.Resolving) null else { { page = ProfilePage.Editor } }
+    val onThemes = { page = ProfilePage.Themes }
+    val onAbout = { page = ProfilePage.About }
+    if (theme.variant(LibraryComponent.profileView) == ComponentVariantID.soniq) {
+        SoniqProfileView(profile, theme, catalog, onClose, onEdit, onThemes, onOpenSection, onAbout, modifier)
+    } else {
+        StandardProfileView(profile, theme, catalog, onClose, onEdit, onThemes, onOpenSection, onAbout, modifier)
+    }
     val closePage = { page = null }
     when (page) {
         ProfilePage.Editor -> loaded?.let { ProfileEditorView(store, it, theme, closePage) }

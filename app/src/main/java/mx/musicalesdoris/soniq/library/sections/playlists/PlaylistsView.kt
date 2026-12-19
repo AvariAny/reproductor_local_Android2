@@ -14,6 +14,8 @@ import mx.musicalesdoris.soniq.library.components.header.LibraryHeaderOptions
 import mx.musicalesdoris.soniq.library.sections.LibraryDestinationLayout
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
 import mx.musicalesdoris.soniq.library.sections.MissingCollection
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
+import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
@@ -28,8 +30,13 @@ internal fun PlaylistsView(
 
     if (id == null) {
         layout(null) {
-            SoniqPlaylistsView(catalog, theme, { onOpen(it.id) }, { creating = true },
-                { editorID = it.id }, { deleteID = it.id })
+            if (theme.variant(LibraryComponent.playlistsView) == ComponentVariantID.soniq) {
+                SoniqPlaylistsView(catalog, theme, { onOpen(it.id) }, { creating = true },
+                    { editorID = it.id }, { deleteID = it.id })
+            } else {
+                StandardPlaylistsView(catalog, theme, { onOpen(it.id) }, { creating = true },
+                    { editorID = it.id }, { deleteID = it.id })
+            }
         }
     } else {
         val summary = catalog.playlists.firstOrNull { it.playlist.id == id }

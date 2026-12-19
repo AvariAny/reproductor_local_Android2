@@ -26,6 +26,7 @@ import androidx.compose.ui.window.DialogProperties
 import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
 import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun SoniqPageSheet(
@@ -41,8 +42,10 @@ internal fun SoniqPageSheet(
             Box(Modifier.widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.94f)
                 .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))) {
                 if (background != null) background() else {
-                    Box(Modifier.matchParentSize()
-                        .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background, theme.bottomGlow))))
+                    val backdrop = if (theme.id == PlayerThemeID.soniq) {
+                        Modifier.background(Brush.verticalGradient(listOf(theme.topGlow, theme.background, theme.bottomGlow)))
+                    } else Modifier.background(theme.background)
+                    Box(Modifier.matchParentSize().then(backdrop))
                 }
                 BoxWithConstraints(Modifier.fillMaxSize().semantics { paneTitle = title }) {
                     val separateActions = LocalDensity.current.fontScale >= 1.5f && maxWidth < 480.dp

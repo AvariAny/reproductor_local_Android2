@@ -2,7 +2,12 @@ package mx.musicalesdoris.soniq.library.sections
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,12 +62,13 @@ internal class LibrarySongActions(
 
 internal fun LazyListScope.collectionSongs(
     songs: List<Song>, title: String, catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions,
-    removeTitle: String = "Quitar de la biblioteca", remove: (Song) -> Unit = actions.delete
+    removeTitle: String = "Quitar de la biblioteca", remove: (Song) -> Unit = actions.delete,
+    playbackSongs: List<Song> = songs
 ) {
     items(songs, key = Song::id) { song ->
         SongRow(song, catalog.artworkCandidates(song), song.id == actions.selectedSongID, theme,
             onFavorite = { actions.favorite(song) }, onDelete = { remove(song) }, destructiveActionTitle = removeTitle) {
-            actions.select(song, songs, title)
+            actions.select(song, playbackSongs, title)
         }
     }
 }
@@ -93,4 +99,53 @@ internal fun CollectionHeading(title: String, theme: PlayerTheme, sort: (@Compos
         Text(title, Modifier.weight(1f), color = theme.primaryText, fontWeight = FontWeight.Bold, fontSize = 20.sp)
         sort?.invoke()
     }
+}
+
+internal val standardLibraryPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp)
+
+@Composable
+internal fun StandardLibraryHeading(title: String, theme: PlayerTheme, action: (@Composable () -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold, color = theme.primaryText)
+        action?.invoke()
+    }
+}
+
+@Composable
+internal fun StandardCollectionHeading(
+    title: String, subtitle: String, theme: PlayerTheme, artwork: (@Composable () -> Unit)? = null
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        artwork?.invoke()
+        Column(Modifier.weight(1f)) {
+            Text(title, color = theme.primaryText, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = theme.secondaryText, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+internal fun StandardSort(newestFirst: Boolean, onToggle: () -> Unit) {
+    TextButton(onClick = onToggle) { Text(if (newestFirst) "Más recientes" else "Más antiguas") }
+}
+
+@Composable
+internal fun StandardPlayActions(songs: List<Song>, title: String, actions: LibrarySongActions) {
+    val canPlay = songs.any(Song::isAvailable)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(enabled = canPlay, onClick = { actions.play(songs, null, false, title) }) { Text("Reproducir") }
+        OutlinedButton(enabled = canPlay, onClick = { actions.play(songs, null, true, title) }) { Text("Aleatorio") }
+    }
+}
+
+@Composable
+internal fun StandardSearchField(query: String, onQuery: (String) -> Unit, label: String) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    OutlinedTextField(query, onQuery, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = {
+            focus.clearFocus()
+            keyboard?.hide()
+        }))
 }

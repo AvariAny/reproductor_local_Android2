@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.sections.LibraryDestinationLayout
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
+import mx.musicalesdoris.soniq.themes.ComponentVariantID
+import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.library.AlbumSummary
 import mx.musicalesdoris.soniq.library.sections.MissingCollection
@@ -19,6 +21,10 @@ internal fun ArtistDetailView(
         return
     }
     layout(actions.collectionHeader(artist.name, artist.songs)) {
-        SoniqArtistDetailView(artist, catalog, theme, actions, onOpenAlbum)
+        if (theme.variant(LibraryComponent.artistDetail) == ComponentVariantID.soniq) {
+            SoniqArtistDetailView(artist, catalog, theme, actions, onOpenAlbum)
+        } else {
+            StandardArtistDetailView(artist, catalog, theme, actions, onOpenAlbum)
+        }
     }
 }

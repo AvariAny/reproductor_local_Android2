@@ -78,11 +78,12 @@ import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
 import mx.musicalesdoris.soniq.platform.ui.soniqClickable
 import mx.musicalesdoris.soniq.player.PlayerViewModel
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
-private val ink = Color(0xFF121F38)
-private val muted = Color(0xFF4A5C7D)
-private val blue = Color(0xFF2157F5)
-private val surface = Color.White.copy(alpha = 0.72f)
+private val soniqInk = Color(0xFF121F38)
+private val soniqMuted = Color(0xFF4A5C7D)
+private val soniqBlue = Color(0xFF2157F5)
+private val soniqSurface = Color.White.copy(alpha = 0.72f)
 private val handleSize = 48.dp
 
 private data class QueueDrag(val id: String, val index: Int, val height: Int, val center: Float, val finger: Float)
@@ -103,6 +104,11 @@ private fun LazyListLayoutInfo.queueDrop(drag: QueueDrag, upcoming: Set<String>)
 internal fun SoniqQueueView(
     player: PlayerViewModel, playback: Playback, catalog: CatalogSnapshot, theme: PlayerTheme, onDismiss: () -> Unit
 ) {
+    val soniq = theme.id == PlayerThemeID.soniq
+    val ink = if (soniq) soniqInk else theme.primaryText
+    val muted = if (soniq) soniqMuted else theme.secondaryText
+    val blue = if (soniq) soniqBlue else theme.accent
+    val surface = if (soniq) soniqSurface else theme.surface
     val indexed = remember(catalog) { catalog.songs.associateBy(Song::id) }
     val selected = indexed[playback.selectedSongID]
     val selectionIndex = playback.queueIDs.indexOf(playback.selectedSongID)
@@ -227,7 +233,7 @@ internal fun SoniqQueueView(
                             }
                         }
                         QueueLabel(stringResource(R.string.now_playing), blue, Modifier.padding(bottom = 10.dp))
-                        QueueCurrent(selected, selected?.let(catalog::artworkCandidates).orEmpty(), playback.progress)
+                        QueueCurrent(selected, selected?.let(catalog::artworkCandidates).orEmpty(), playback.progress, theme)
                         Row(Modifier.fillMaxWidth().padding(start = 5.dp, top = 21.dp, bottom = 9.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             QueueLabel(stringResource(R.string.up_next, upcoming.size), muted, Modifier.weight(1f))
@@ -306,7 +312,7 @@ internal fun SoniqQueueView(
                         val floatingShape = RoundedCornerShape(13.dp)
                         Box(Modifier.offset { IntOffset(0, (active.center - active.height / 2f).roundToInt()) }
                             .fillMaxWidth().shadow(7.dp, floatingShape).clip(floatingShape)
-                            .background(Color(0xFFD5E7FC)).semantics { hideFromAccessibility() }) {
+                            .background(if (soniq) Color(0xFFD5E7FC) else theme.background).semantics { hideFromAccessibility() }) {
                             SongRow(song, theme, onSelect = {}, interactive = false) {
                                 Box(Modifier.size(handleSize), contentAlignment = Alignment.Center) {
                                     SoniqIcon(SoniqSymbol.Handle, muted, 16.dp)
@@ -322,7 +328,7 @@ internal fun SoniqQueueView(
                 Box(Modifier.soniqClickable(enabled = upcoming.isNotEmpty(), role = Role.Button, onClick = player::clearUpcomingQueue)
                     .padding(vertical = 16.dp, horizontal = 6.dp)) {
                     QueueLabel(stringResource(R.string.clear_queue).uppercase(),
-                        if (upcoming.isEmpty()) muted else Color(0xFFAF2335))
+                        if (upcoming.isEmpty()) muted else if (soniq) Color(0xFFAF2335) else theme.accent)
                 }
             }
         }
@@ -330,8 +336,9 @@ internal fun SoniqQueueView(
 }
 
 @Composable
-private fun QueueCurrent(song: Song?, candidates: List<String>, progress: Float) {
-    Row(Modifier.fillMaxWidth().background(Color(0xFF0D1A33), RoundedCornerShape(21.dp)).padding(13.dp),
+private fun QueueCurrent(song: Song?, candidates: List<String>, progress: Float, theme: PlayerTheme) {
+    val soniq = theme.id == PlayerThemeID.soniq
+    Row(Modifier.fillMaxWidth().background(if (soniq) Color(0xFF0D1A33) else theme.surface, RoundedCornerShape(21.dp)).padding(13.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
         Box(Modifier.size(58.dp).clip(RoundedCornerShape(10.dp))) {
             EmbeddedArtworkView(candidates, stringResource(R.string.current_artwork), retainWhileLoading = true) {
@@ -341,14 +348,14 @@ private fun QueueCurrent(song: Song?, candidates: List<String>, progress: Float)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(song?.title ?: stringResource(R.string.no_song_selected), fontSize = 16.sp, lineHeight = 19.sp, color = Color.White,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = Color(0xFFBACCE8),
+            Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = if (soniq) Color(0xFFBACCE8) else theme.secondaryText,
                 fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.fillMaxWidth().padding(top = 3.dp)) {
                 HorizontalDivider(thickness = 3.dp, color = Color.White.copy(alpha = 0.22f))
-                HorizontalDivider(Modifier.fillMaxWidth(progress), thickness = 3.dp, color = Color(0xFF59C4FC))
+                HorizontalDivider(Modifier.fillMaxWidth(progress), thickness = 3.dp, color = if (soniq) Color(0xFF59C4FC) else theme.accent)
             }
         }
-        SoniqIcon(SoniqSymbol.Wave, Color(0xFF61C9FC), 20.dp)
+        SoniqIcon(SoniqSymbol.Wave, if (soniq) Color(0xFF61C9FC) else theme.accent, 20.dp)
     }
 }
 
