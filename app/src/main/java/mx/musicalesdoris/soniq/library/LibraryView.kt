@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -140,8 +141,6 @@ internal fun LibraryView(
     val opening = rememberPlayerDragMotion()
     val revealingPlayer by remember { derivedStateOf { opening.distance > 0f } }
     val density = LocalDensity.current
-    val ime = WindowInsets.ime
-    val hasImeInset by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     val libraryMarqueeEnabled = LocalTitleMarqueeEnabled.current && !showPlayer && !revealingPlayer
     val topInset = WindowInsets.safeDrawing.getTop(density)
     var viewportHeight by remember { mutableIntStateOf(0) }
@@ -206,9 +205,17 @@ internal fun LibraryView(
         val librarySemantics = if (showPlayer && theme.id == PlayerThemeID.soniq) {
             Modifier.clearAndSetSemantics { hideFromAccessibility() }
         } else Modifier
-        Column(Modifier.fillMaxSize().then(librarySemantics)
-            .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background)))
-            .windowInsetsPadding(WindowInsets.safeDrawing)) {
+        LibraryWithAnchoredMiniPlayer(
+            modifier = Modifier.fillMaxSize().then(librarySemantics)
+                .background(Brush.verticalGradient(listOf(theme.topGlow, theme.background))),
+            miniPlayer = {
+                CompositionLocalProvider(LocalTitleMarqueeEnabled provides libraryMarqueeEnabled) {
+                    MiniPlayer(catalog, player, theme,
+                        onOpenPlayer = { openPlayer() }, expansion = opening,
+                        onExpansionComplete = { _, velocity -> completeExpansion(velocity) })
+                }
+            }
+        ) {
             if (showProfile) {
                 LocalProfileView(catalog, profile, localProfile, themes, theme,
                     onClose = { showProfile = false },
@@ -303,13 +310,6 @@ internal fun LibraryView(
                     }
                 }
             }
-            if (!imeVisible && !hasImeInset) {
-                CompositionLocalProvider(LocalTitleMarqueeEnabled provides libraryMarqueeEnabled) {
-                    MiniPlayer(catalog, player, theme,
-                        onOpenPlayer = { openPlayer() }, expansion = opening,
-                        onExpansionComplete = { _, velocity -> completeExpansion(velocity) })
-                }
-            }
         }
 
         if (showPlayer || revealingPlayer) ThemedPlayerView(
@@ -322,6 +322,37 @@ internal fun LibraryView(
         )
     }
     if (showEqualizer) EqualizerInfoView(theme) { showEqualizer = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LibraryWithAnchoredMiniPlayer(
+    modifier: Modifier,
+    miniPlayer: @Composable () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val frameInsets = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.displayCutout)
+    val keyboardInset = WindowInsets.ime.only(WindowInsetsSides.Bottom)
+
+    Layout(
+        modifier = modifier.windowInsetsPadding(frameInsets),
+        content = {
+            Column(Modifier.consumeWindowInsets(keyboardInset), content = content)
+            Box(Modifier.fillMaxWidth()) { miniPlayer() }
+        }
+    ) { (body, mini), constraints ->
+        val footer = mini.measure(constraints.copy(minHeight = 0))
+        val height = constraints.maxHeight
+        // The keyboard and the footer occupy overlapping space below the library content.
+        val keyboardHeight = keyboardInset.getBottom(this) - frameInsets.getBottom(this)
+        val bodyHeight = (height - maxOf(footer.height, keyboardHeight)).coerceAtLeast(0)
+        val library = body.measure(constraints.copy(minHeight = bodyHeight, maxHeight = bodyHeight))
+
+        layout(constraints.maxWidth, height) {
+            library.placeRelative(0, 0)
+            footer.placeRelative(0, height - footer.height)
+        }
+    }
 }
 
 @Composable
