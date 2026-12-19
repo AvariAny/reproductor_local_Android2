@@ -129,7 +129,7 @@ private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, 
                     maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
             }
         }
-        Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = muted,
+        Text(song?.displayArtistName ?: stringResource(R.string.unknown_artist), color = muted,
             fontFamily = FontFamily.Monospace, fontSize = 9.sp, lineHeight = 12.sp,
             maxLines = if (compactText) 2 else 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -47,7 +47,7 @@ internal fun MiniPlayerContent(song: Song?, playback: Playback, theme: PlayerThe
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(song?.title ?: stringResource(R.string.no_song_selected), color = theme.primaryText, fontSize = 14.sp,
                     fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
+                Text(song?.displayArtistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
                     fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 LinearProgressIndicator(progress = { playback.progress }, Modifier.fillMaxWidth(), color = theme.accent)
             }

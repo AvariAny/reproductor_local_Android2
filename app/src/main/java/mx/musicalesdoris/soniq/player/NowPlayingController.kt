@@ -77,7 +77,7 @@ internal class NowPlayingController(
         val bytes = cover?.bytes
         return MediaMetadata.Builder()
             .setTitle(song.title)
-            .setArtist(song.artistName ?: context.getString(R.string.unknown_artist))
+            .setArtist(song.displayArtistName ?: context.getString(R.string.unknown_artist))
             .setAlbumTitle(song.albumTitle)
             .setGenre(song.genreName)
             .setTrackNumber(song.trackNumber)

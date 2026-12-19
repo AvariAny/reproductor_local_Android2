@@ -1,6 +1,7 @@
 package mx.musicalesdoris.soniq.player
 
 import java.security.MessageDigest
+import java.util.Collections
 import kotlin.random.Random
 
 /** Queue order and transport rules from PlayerViewModel.swift. The service owns the instance. */
@@ -18,7 +19,14 @@ internal class PlaybackQueue(private val random: Random = Random.Default) {
         private set
     private var catalog: List<String> = emptyList()
     private var available: Set<String> = emptySet()
+    private data class VisibleOrder(val retainedUnavailable: String?, val ids: List<String>)
+
+    private var visibleOrder: VisibleOrder? = null
     private var active: List<String>? = null
+        set(value) {
+            if (field !== value) visibleOrder = null
+            field = value
+        }
     private var sequential: List<String>? = null
     private val lastSequences = mutableMapOf<String, String>()
     var selectedSongID: String? = null
@@ -65,16 +73,27 @@ internal class PlaybackQueue(private val random: Random = Random.Default) {
         return hash.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
     }
 
-    val ids: List<String> get() = active?.filter { it in available || it == selectedSongID } ?: catalog
+    val ids: List<String> get() {
+        val source = active ?: return catalog
+        val retained = selectedSongID?.takeUnless(available::contains)
+        visibleOrder?.let { if (it.retainedUnavailable == retained) return it.ids }
+        val visible = Collections.unmodifiableList(source.filter { it in available || it == retained })
+        visibleOrder = VisibleOrder(retained, visible)
+        return visible
+    }
+
     val upcoming: List<String> get() {
-        val index = ids.indexOf(selectedSongID)
-        return if (index < 0) emptyList() else ids.drop(index + 1)
+        val order = ids
+        val index = order.indexOf(selectedSongID)
+        return if (index < 0) emptyList() else order.subList(index + 1, order.size)
     }
     val canAdvance: Boolean get() = nextSong() != null
 
     fun updateCatalog(newIDs: List<String>) {
-        catalog = newIDs
-        available = newIDs.toHashSet()
+        if (catalog == newIDs) return
+        catalog = Collections.unmodifiableList(newIDs.toList())
+        available = catalog.toHashSet()
+        visibleOrder = null
     }
 
     fun select(id: String, preservingQueue: Boolean): Boolean {
@@ -120,12 +139,16 @@ internal class PlaybackQueue(private val random: Random = Random.Default) {
         return true
     }
 
-    fun previousSong(positionMs: Long): String? = ids.getOrNull(ids.indexOf(selectedSongID) - 1)
-        .takeIf { positionMs <= 3_000 }
+    fun previousSong(positionMs: Long): String? {
+        if (positionMs > 3_000) return null
+        val order = ids
+        return order.getOrNull(order.indexOf(selectedSongID) - 1)
+    }
 
     fun nextSong(): String? {
-        val index = ids.indexOf(selectedSongID)
-        return if (index < 0) null else ids.getOrNull(index + 1)
+        val order = ids
+        val index = order.indexOf(selectedSongID)
+        return if (index < 0) null else order.getOrNull(index + 1)
     }
 
     fun songAfterEnd(): String? = if (repeatsSong) selectedSongID else nextSong()

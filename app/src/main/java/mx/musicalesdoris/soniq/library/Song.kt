@@ -25,6 +25,7 @@ data class Song(
     val favoritedAt: Long? = null
 ) {
     val isFavorite: Boolean get() = favoritedAt != null
+    internal val displayArtistName: String? get() = artistName?.trim()?.takeIf(String::isNotEmpty)
 
     val fileFormat: String
         get() = fileName.substringAfterLast('.', "").uppercase(Locale.ROOT).ifBlank { "AUDIO" }

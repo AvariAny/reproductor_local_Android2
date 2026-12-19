@@ -341,14 +341,14 @@ private fun QueueCurrent(song: Song?, candidates: List<String>, progress: Float,
     Row(Modifier.fillMaxWidth().background(if (soniq) Color(0xFF0D1A33) else theme.surface, RoundedCornerShape(21.dp)).padding(13.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
         Box(Modifier.size(58.dp).clip(RoundedCornerShape(10.dp))) {
-            EmbeddedArtworkView(candidates, stringResource(R.string.current_artwork), retainWhileLoading = true) {
+            EmbeddedArtworkView(candidates, stringResource(R.string.current_artwork), placeholderWhileLoading = true) {
                 SoniqOrbitArtwork()
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(song?.title ?: stringResource(R.string.no_song_selected), fontSize = 16.sp, lineHeight = 19.sp, color = Color.White,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = if (soniq) Color(0xFFBACCE8) else theme.secondaryText,
+            Text(song?.displayArtistName ?: stringResource(R.string.unknown_artist), color = if (soniq) Color(0xFFBACCE8) else theme.secondaryText,
                 fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.fillMaxWidth().padding(top = 3.dp)) {
                 HorizontalDivider(thickness = 3.dp, color = Color.White.copy(alpha = 0.22f))

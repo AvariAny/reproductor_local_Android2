@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mx.musicalesdoris.soniq.player.LyricsTiming
 import mx.musicalesdoris.soniq.player.PlaybackQueue
 import org.json.JSONArray
@@ -91,9 +92,12 @@ class SoniqPreferences(context: Context) {
     internal suspend fun restorePlaybackSelection(): PlaybackSelection {
         selectionWrite?.join()
         val saved = data.first()
+        val queue = saved[playbackQueueKey]?.let { serialized ->
+            withContext(Dispatchers.Default) { decodeQueue(serialized) }
+        }
         return PlaybackSelection(
             saved[selectedSongKey], saved[playbackContextKey], saved[playbackPositionKey]?.coerceAtLeast(0) ?: 0L,
-            saved[playbackQueueKey]?.let(::decodeQueue)
+            queue
         )
     }
 

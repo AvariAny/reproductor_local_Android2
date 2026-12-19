@@ -65,6 +65,29 @@ class PlaybackQueueTest {
         assertEquals("c", playback.previousSong(0))
     }
 
+    @Test fun projectedQueueIsReusedUntilItsMembershipOrOrderChanges() {
+        val playback = queue()
+        val original = playback.ids
+        assertSame(original, playback.ids)
+        assertTrue(playback.select("c", preservingQueue = true))
+        assertSame(original, playback.ids)
+        val upcoming = playback.upcoming
+        assertEquals(listOf("d"), upcoming)
+
+        playback.updateCatalog(listOf("a", "d"))
+        assertEquals(listOf("a", "c", "d"), playback.ids)
+        assertTrue(playback.select("d", preservingQueue = true))
+        assertEquals(listOf("a", "d"), playback.ids)
+        assertEquals(listOf("d"), upcoming)
+        assertEquals(listOf("a", "b", "c", "d"), original)
+
+        playback.updateCatalog(listOf("a", "b", "c", "d"))
+        assertEquals(original, playback.ids)
+        assertTrue(playback.select("b", preservingQueue = true))
+        assertTrue(playback.moveUpcoming("d", "c", after = false))
+        assertEquals(listOf("a", "b", "d", "c"), playback.ids)
+    }
+
     @Test fun collectionStartsAtRequestedTrackAndKeepsItsSnapshot() {
         val queue = queue()
         val members = mutableListOf("c", "missing", "b", "c", "a")

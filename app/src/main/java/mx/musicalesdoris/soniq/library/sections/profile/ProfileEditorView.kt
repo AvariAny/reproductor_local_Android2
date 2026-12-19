@@ -58,7 +58,11 @@ internal fun ProfileEditorView(
 
     LaunchedEffect(Unit) {
         val uri = selected ?: return@LaunchedEffect
-        if (preview == null && !removed) preview = prepare(Uri.parse(uri))
+        if (preview == null && !removed) {
+            val restored = prepare(Uri.parse(uri))
+            if (restored == null) selected = null
+            else preview = restored
+        }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {

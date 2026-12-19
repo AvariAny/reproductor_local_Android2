@@ -57,7 +57,7 @@ internal fun SoniqSongRow(
             Column(Modifier.weight(1f)) {
                 Text(song.title, color = if (selected) theme.accent else theme.primaryText,
                     fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song.artistName ?: stringResource(R.string.unknown_artist),
+                Text(song.displayArtistName ?: stringResource(R.string.unknown_artist),
                     color = theme.secondaryText, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!song.isAvailable) Text(stringResource(R.string.unavailable_song), color = theme.accent, fontSize = 11.sp)
             }
@@ -85,7 +85,7 @@ internal fun SoniqQueueSongRow(
             Column(Modifier.weight(1f)) {
                 Text(song.title, color = theme.primaryText, fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song.artistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
+                Text(song.displayArtistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
                     fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(song.fileFormat, color = theme.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 10.sp)

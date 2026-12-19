@@ -75,7 +75,7 @@ internal fun ThemedSongRowContent(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(song.title, color = theme.primaryText, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(song.artistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
+            Text(song.displayArtistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
                 fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!song.isAvailable) Text(stringResource(R.string.unavailable_song), color = theme.accent, fontSize = 11.sp)
         }

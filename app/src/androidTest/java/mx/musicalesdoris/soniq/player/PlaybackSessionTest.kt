@@ -61,7 +61,8 @@ class PlaybackSessionTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test fun platformTransportWorksWithoutPrivateQueueExtras() = withSession { controller, songs ->
-        val song = songs.single { it.title == "Tono MP3 SONIQ" }
+        val titleFixture = InstrumentationRegistry.getArguments().getString("soniqStage10Track") ?: "Tono MP3 SONIQ"
+        val song = songs.single { it.title == titleFixture }
         val title = "Colección interna de prueba"
         select(controller, song, contextTitle = title)
         awaitPlayer(controller, "pista lista en la sesión compartida") {
@@ -94,6 +95,25 @@ class PlaybackSessionTest {
             awaitPlayer(controller, "pausa desde el control multimedia de Android") { !isPlaying && !playWhenReady }
         } finally {
             automation.dropShellPermissionIdentity()
+        }
+    }
+
+    @Test fun artworkFollowsRapidTrackChangesAcrossFormats() = withSession { controller, songs ->
+        assumeTrue(InstrumentationRegistry.getArguments().getString("soniqStage10Track") != null)
+        val projection = mx.musicalesdoris.soniq.library.CatalogSnapshot(songs)
+        val mp3 = songs.single { it.title == "Órbita MP3" }
+        val flac = songs.single { it.title == "Tono FLAC SONIQ" }
+        val m4a = songs.single { it.title == "Tono M4A SONIQ" }
+        assertTrue(projection.artworkCandidates(mp3).isNotEmpty())
+        assertTrue(projection.artworkCandidates(flac).isEmpty())
+        assertTrue(projection.artworkCandidates(m4a).isNotEmpty())
+        for (song in listOf(mp3, flac, m4a, flac, m4a, mp3)) {
+            select(controller, song)
+            onPlayer(controller) { pause() }
+            awaitPlayer(controller, "portada de ${song.title}") {
+                currentMediaItem?.mediaId == song.id &&
+                    (mediaMetadata.artworkData != null) == projection.artworkCandidates(song).isNotEmpty()
+            }
         }
     }
 

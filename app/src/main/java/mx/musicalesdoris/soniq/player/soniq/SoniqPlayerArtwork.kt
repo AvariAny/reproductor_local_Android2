@@ -36,7 +36,7 @@ internal fun SoniqPlayerArtwork(song: Song?, candidates: List<String>, modifier:
     Box(modifier.shadow(18.dp, shape).clip(shape).border(1.dp, Color.White.copy(alpha = 0.25f), shape)) {
         EmbeddedArtworkView(candidates,
             if (song == null) stringResource(R.string.player_artwork) else stringResource(R.string.album_artwork, song.title),
-            edge = SONIQ_ARTWORK_EDGE, retainWhileLoading = true, placeholder = { SoniqOrbitArtwork() })
+            edge = SONIQ_ARTWORK_EDGE, placeholderWhileLoading = true, placeholder = { SoniqOrbitArtwork() })
         if (song != null) {
             Text(song.fileFormat,
                 Modifier.align(Alignment.BottomEnd).padding(14.dp)

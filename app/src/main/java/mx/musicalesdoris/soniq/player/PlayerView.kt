@@ -93,7 +93,7 @@ internal fun PlayerView(
             Box(Modifier.width(width).aspectRatio(1f).shadow(18.dp, artworkShape)
                 .clip(artworkShape).border(1.dp, theme.border, artworkShape)) {
                 EmbeddedArtworkView(song?.let(catalog::artworkCandidates).orEmpty(), label,
-                    edge = 640, retainWhileLoading = true) {
+                    edge = 640, placeholderWhileLoading = true) {
                     ThemeArtworkView(theme, Modifier.fillMaxSize(), label)
                 }
             }
@@ -101,7 +101,7 @@ internal fun PlayerView(
                 Column(Modifier.weight(1f)) {
                     Text(song?.title ?: stringResource(R.string.no_song_selected), color = theme.primaryText,
                         fontSize = 24.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
+                    Text(song?.displayArtistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 SoniqChromeButtonStyle(SoniqSymbol.Output, stringResource(R.string.choose_audio_output), theme.accent, 52.dp,

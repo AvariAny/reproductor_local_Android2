@@ -25,6 +25,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
@@ -43,6 +44,8 @@ class AudioPlayerService : MediaSessionService() {
     private val app by lazy { AppContainer.from(this) }
     private val queue = PlaybackQueue()
     private var catalog = emptyMap<String, Song>()
+    private var catalogSongs = emptyList<Song>()
+    private var artworkCatalog = lazy { CatalogSnapshot(emptyList()) }
     private lateinit var player: ExoPlayer
     private lateinit var sessionPlayer: SessionPlayer
     private lateinit var nowPlaying: NowPlayingController
@@ -50,6 +53,7 @@ class AudioPlayerService : MediaSessionService() {
     private lateinit var playbackContextTitle: String
     private var selectionRevision = 0L
     private var metadataJob: Job? = null
+    private var metadataRequest: Pair<Lazy<CatalogSnapshot>, Song>? = null
     private var externalMetadata: ExternalMetadata? = null
     private var lastPublishedQueue: Pair<List<String>, String>? = null
     private var checkpointJob: Job? = null
@@ -188,6 +192,7 @@ class AudioPlayerService : MediaSessionService() {
             checkpointsEnabled = false
             unvalidatedStartMs = null
             metadataJob?.cancel()
+            metadataRequest = null
             externalMetadata = null
             queue.clearSelection()
             playbackContextTitle = title
@@ -198,7 +203,10 @@ class AudioPlayerService : MediaSessionService() {
     }
 
     private fun updateCatalog(songs: List<Song>) {
+        if (catalogSongs == songs) return
+        catalogSongs = songs
         catalog = songs.associateBy(Song::id)
+        artworkCatalog = lazy { CatalogSnapshot(songs) }
         queue.updateCatalog(songs.map(Song::id))
     }
 
@@ -212,6 +220,7 @@ class AudioPlayerService : MediaSessionService() {
         val song = catalog[id] ?: return false
         if (!queue.select(id, preservingQueue)) return false
         if (contextTitle != null) playbackContextTitle = contextTitle
+        metadataRequest = null
         externalMetadata = null
         checkpointsEnabled = false
         unvalidatedStartMs = restorePositionMs?.takeIf { it > 0 }
@@ -249,19 +258,23 @@ class AudioPlayerService : MediaSessionService() {
     }
 
     private fun publishMetadata(song: Song) {
-        val newMetadata = ExternalMetadata(
-            song.id, song.title, song.artistName, song.albumTitle, song.genreName,
-            song.trackNumber, song.duration, song.uri.toString(), CatalogSnapshot(catalog.values.toList()).artworkCandidates(song)
-        )
-        if (externalMetadata == newMetadata) return
-        externalMetadata = newMetadata
+        val request = artworkCatalog to song
+        if (metadataRequest == request) return
+        metadataRequest = request
         metadataJob?.cancel()
         metadataJob = scope.launch {
-            val artwork = nowPlaying.prepareArtwork(newMetadata.artworkCandidates)
+            val candidates = withContext(Dispatchers.Default) { request.first.value.artworkCandidates(song) }
+            val newMetadata = ExternalMetadata(
+                song.id, song.title, song.artistName, song.albumTitle, song.genreName,
+                song.trackNumber, song.duration, song.uri.toString(), candidates
+            )
+            if (externalMetadata == newMetadata) return@launch
+            val artwork = nowPlaying.prepareArtwork(candidates)
             val item = player.currentMediaItem ?: return@launch
-            if (item.mediaId != song.id || externalMetadata !== newMetadata) return@launch
+            if (item.mediaId != song.id || metadataRequest !== request) return@launch
             // A document URI change takes effect the next time the service opens that song.
             val updated = item.buildUpon().setMediaMetadata(nowPlaying.mediaMetadata(song, artwork)).build()
+            externalMetadata = newMetadata
             if (updated != item) player.replaceMediaItem(0, updated)
         }
     }
@@ -324,6 +337,7 @@ class AudioPlayerService : MediaSessionService() {
         checkpointJob?.cancel()
         selectionRevision++
         metadataJob?.cancel()
+        metadataRequest = null
         externalMetadata = null
         player.pause()
         closeSession()

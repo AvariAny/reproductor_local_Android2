@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
@@ -12,6 +13,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.annotation.OptIn
+import androidx.core.os.BundleCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.util.UnstableApi
@@ -88,8 +90,12 @@ class SoniqNavigationTest {
             click(waitFor("Temas") { it.text?.toString()?.startsWith("Temas") == true }, preferSemantic = true)
             await("Elige un tema")
             click(await(name), preferSemantic = true)
-            assertEquals(id, withTimeoutOrNull(5_000) { app.themes.selectedID.first { it == id } })
+            waitFor("Tema seleccionado: $name") { node ->
+                (node.isSelected || node.isCheckable && node.isChecked) &&
+                    search(node) { it.matches(name) } != null
+            }
             assertEquals(id.id, app.preferences.selectedThemeID.first())
+            assertEquals(id, app.themes.selectedID.first())
             click("Cerrar")
             click("Volver a la biblioteca")
         }
@@ -646,6 +652,43 @@ class SoniqNavigationTest {
             swipe(false)
             selected("Favoritos")
             await("Tus canciones")
+        }
+    }
+
+    @Test fun compactLargeTextKeepsTheSongCountReadable() = runBlocking<Unit> {
+        val args = InstrumentationRegistry.getArguments()
+        assumeTrue(args.getString("soniqStage10Compact") == "true")
+        val context = instrumentation.targetContext
+        check(context.resources.configuration.fontScale >= 1.9f)
+        val app = AppContainer.from(context)
+        val savedTheme = app.preferences.selectedThemeID.first()
+        val count = app.library.snapshot().size
+        check(count > 0)
+        val label = context.resources.getQuantityString(R.plurals.song_count, count, count)
+        try {
+            app.themes.select(PlayerThemeID.soniq)
+            withSoniqActivity {
+                val heading = Rect().also(awaitFullCollection()::getBoundsInScreen)
+                val countNode = await(label)
+                val total = Rect().also(countNode::getBoundsInScreen)
+                assertTrue("El recuento se muestra debajo del título a 200 %", total.top >= heading.bottom)
+                val key = AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY
+                val arguments = Bundle().apply {
+                    putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, 0)
+                    putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, label.length)
+                }
+                assertTrue("La semántica proporciona la posición de los caracteres",
+                    countNode.refreshWithExtraData(key, arguments))
+                val characters = BundleCompat.getParcelableArray(countNode.extras, key, RectF::class.java)
+                    .orEmpty().filterIsInstance<RectF>().filter { !it.isEmpty }
+                assertTrue("Se localizaron todos los caracteres visibles",
+                    characters.size >= label.count { !it.isWhitespace() })
+                assertTrue("El recuento se distribuye en un solo renglón",
+                    characters.maxOf { it.top } < characters.minOf { it.bottom })
+                awaitMiniPlayer()
+            }
+        } finally {
+            app.preferences.selectTheme(savedTheme ?: PlayerThemeID.soniq.id)
         }
     }
 

@@ -22,6 +22,7 @@ import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.library.components.song.SongRow
 import mx.musicalesdoris.soniq.library.sections.LibraryEmptySectionView
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
+import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
@@ -34,6 +35,7 @@ internal fun SoniqSongsView(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val songs = remember(catalog, query) { catalog.search(query) }
+    val rowType = theme.variant(LibraryComponent.song)
     val prioritizeSearch = soniqCompactLargeText()
     LazyColumn(
         modifier.fillMaxWidth(),
@@ -50,7 +52,7 @@ internal fun SoniqSongsView(
             }
         } else {
             item { SoniqCollectionHeading(songs.size, query.isNotBlank(), theme) }
-            items(songs, key = Song::id) { song ->
+            items(songs, key = Song::id, contentType = { rowType }) { song ->
                 SongRow(song, catalog.artworkCandidates(song), song.id == actions.selectedSongID, theme,
                     onFavorite = { actions.favorite(song) }, onDelete = { actions.delete(song) }) { onSelect(song) }
             }

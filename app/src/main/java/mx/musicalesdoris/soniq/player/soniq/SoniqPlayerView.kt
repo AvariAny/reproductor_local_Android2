@@ -118,7 +118,7 @@ internal fun SoniqPlayerView(
                             fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                             softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
-                    Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
+                    Text(song?.displayArtistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
                         fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 SoniqChromeButtonStyle(SoniqSymbol.Output, stringResource(R.string.choose_audio_output), theme.accent,

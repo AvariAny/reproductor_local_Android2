@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Parcel
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
@@ -95,7 +96,30 @@ class CatalogBenchmarkTest {
                         assertEquals(expected, queries.map { snapshot.search(it).size })
                     }
                 }
+                val artworkCatalog = CatalogSnapshot(songs)
+                val targets = songs.filter { it.albumTitle != null }.take(15)
+                val expectedArtwork = targets.map(artworkCatalog::artworkCandidates)
+                for ((attempt, song) in targets.withIndex()) {
+                    val rebuilt = sample(count, "session_artwork_candidates_rebuild", attempt) {
+                        CatalogSnapshot(songs).artworkCandidates(song)
+                    }
+                    val reused = sample(count, "session_artwork_candidates_reuse", attempt) {
+                        artworkCatalog.artworkCandidates(song)
+                    }
+                    assertEquals(expectedArtwork[attempt], rebuilt)
+                    assertEquals(rebuilt, reused)
+                }
                 val ids = songs.map(Song::id)
+                val parcel = Parcel.obtain()
+                try {
+                    parcel.writeBundle(Bundle().apply {
+                        putStringArrayList(NowPlayingController.QUEUE_IDS, ArrayList(ids))
+                        putString(NowPlayingController.CONTEXT, "Escala")
+                    })
+                    println("SONIQ_PERF_BINDER,$count,${parcel.dataSize()}")
+                } finally {
+                    parcel.recycle()
+                }
                 val queue = PlaybackQueue(Random(count))
                 queue.updateCatalog(ids)
                 repeat(15) { attempt ->

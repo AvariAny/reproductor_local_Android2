@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.testTag
 import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.library.LibrarySection
@@ -33,6 +34,7 @@ internal fun SegmentedSectionNavigation(
                 .then(if (selected) Modifier.background(theme.accent) else Modifier)
                 .selectable(selected, role = Role.Tab) { onSelect(section) }
                 .padding(horizontal = 14.dp, vertical = 11.dp), fontSize = 14.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (selected) theme.primaryText else theme.secondaryText)
         }
     }

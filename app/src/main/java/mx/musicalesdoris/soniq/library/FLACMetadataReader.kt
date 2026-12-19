@@ -44,7 +44,7 @@ internal object FLACMetadataReader {
             if (useful) {
                 val bytes = input.block(length) ?: return metadata
                 when (kind) {
-                    0 -> metadata.duration = duration(bytes)
+                    0 -> if (metadata.duration == null) metadata.duration = duration(bytes)
                     4 -> comments(bytes, metadata)
                     6 -> picture(bytes, metadata)
                 }

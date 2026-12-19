@@ -1,5 +1,7 @@
 package mx.musicalesdoris.soniq.library.components.header
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +31,9 @@ internal fun LibraryHeaderMenu(
     var expanded by remember(label) { mutableStateOf(false) }
     Box {
         val soniq = theme.variant(LibraryComponent.settingsMenu) == ComponentVariantID.soniq
-        LibraryIconButton(SoniqSymbol.Settings, label, theme, edge = if (soniq) soniqHeaderIconEdge else 42.dp, chrome = soniq) {
+        val buttonSurface = if (soniq) Modifier else Modifier.background(theme.surface, CircleShape)
+        LibraryIconButton(SoniqSymbol.Settings, label, theme, modifier = buttonSurface,
+            edge = if (soniq) soniqHeaderIconEdge else 42.dp, chrome = soniq) {
             expanded = true
         }
         DropdownMenu(expanded, { expanded = false }, modifier = Modifier.widthIn(min = menuMinWidth),
