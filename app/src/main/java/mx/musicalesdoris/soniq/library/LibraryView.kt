@@ -198,6 +198,7 @@ internal fun LibraryView(
     }
 
     val detail = details.lastOrNull()
+    val showingSongs = !showProfile && detail == null && settledSection == LibrarySection.SONGS
     BackHandler(enabled = showProfile || detail != null) {
         if (showProfile) showProfile = false else closeDetail()
     }
@@ -303,7 +304,8 @@ internal fun LibraryView(
                     }
                 }
             }
-            if (!imeVisible && !hasImeInset) {
+            // Keep the same footer on Songs while safeDrawing follows the animated IME inset.
+            if (showingSongs || (!imeVisible && !hasImeInset)) {
                 CompositionLocalProvider(LocalTitleMarqueeEnabled provides libraryMarqueeEnabled) {
                     MiniPlayer(catalog, player, theme,
                         onOpenPlayer = { openPlayer() }, expansion = opening,
