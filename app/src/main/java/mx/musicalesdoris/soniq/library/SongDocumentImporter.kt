@@ -39,6 +39,7 @@ internal class SongDocumentImporter(
         data class Existing(override val id: String, val recovered: Boolean = false) : Result
     }
     enum class TreeResult { ADDED, EXISTING, REJECTED, EXCLUDED }
+    data class TreeImport(val result: TreeResult, val songID: String? = null)
 
     suspend fun importSongs(uris: List<Uri>, recoveryID: String?): SongLibrary.ImportResult = withContext(Dispatchers.IO) {
         grants.mutations.withLock {
@@ -89,14 +90,14 @@ internal class SongDocumentImporter(
 
     suspend fun importFromTree(
         root: Uri, uri: Uri, info: AudioDocumentAccess.Document, modifiedAt: Long?
-    ): TreeResult = grants.mutations.withLock {
+    ): TreeImport = grants.mutations.withLock {
         if (trees.currentRoot()?.uri != root.toString()) throw CancellationException("The selected root changed")
         val key = documents.key(uri)
         val recorded = trees.findEntry(key)
-        if (recorded?.excluded == true) return@withLock TreeResult.EXCLUDED
+        if (recorded?.excluded == true) return@withLock TreeImport(TreeResult.EXCLUDED)
         val existing = catalog.findDocument(key)
         if (existing == null && attemptDocument { excludedMediaAliases(uri).isNotEmpty() } == true) {
-            return@withLock TreeResult.EXCLUDED
+            return@withLock TreeImport(TreeResult.EXCLUDED)
         }
         val result = attemptDocument {
             if (existing != null && Uri.parse(existing.documentUri).authority != "media" && documents.canOpen(Uri.parse(existing.documentUri))) {
@@ -107,10 +108,10 @@ internal class SongDocumentImporter(
                 else catalog.updateAvailability(existing.id, true)
                 Result.Existing(existing.id)
             } else importDocument(uri, recoveryID = null, knownInfo = info)
-        } ?: return@withLock TreeResult.REJECTED
+        } ?: return@withLock TreeImport(TreeResult.REJECTED)
         // If cancellation falls between commits, the next pass finds the same catalog UUID.
         trees.saveEntry(SafTreeEntry(key, result.id, info.fileName, modifiedAt, info.sizeBytes))
-        if (result is Result.Added) TreeResult.ADDED else TreeResult.EXISTING
+        TreeImport(if (result is Result.Added) TreeResult.ADDED else TreeResult.EXISTING, result.id)
     }
 
     private suspend fun refreshSong(previous: SongEntity, uri: Uri, info: AudioDocumentAccess.Document) {

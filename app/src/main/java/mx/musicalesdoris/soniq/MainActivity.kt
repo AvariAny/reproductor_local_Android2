@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
         val app = AppContainer.from(this)
         val models = ViewModelProvider(this, viewModelFactory {
             initializer { LibraryViewModel(app.library, app.folders, app.deviceMusic, app.preferences) }
-            initializer { PlayerViewModel(MediaSessionConnection(applicationContext)) }
+            initializer { PlayerViewModel(MediaSessionConnection(applicationContext), app.library, app.preferences, app.audioOutput) }
         })
         val library = models[LibraryViewModel::class]
         val player = models[PlayerViewModel::class]

@@ -54,8 +54,10 @@ internal class AudioTreeAccess(context: Context) {
         }
     }
 
-    fun isAudio(child: Child): Boolean = child.mime.startsWith("audio/") ||
-        child.name.substringAfterLast('.', "").lowercase(Locale.ROOT) in audioExtensions
+    fun isLyrics(child: Child): Boolean = !child.directory && child.name.endsWith(".lrc", ignoreCase = true)
+
+    fun isAudio(child: Child): Boolean = !isLyrics(child) && (child.mime.startsWith("audio/") ||
+        child.name.substringAfterLast('.', "").lowercase(Locale.ROOT) in audioExtensions)
 
     fun documentUri(root: Uri, id: String): Uri = DocumentsContract.buildDocumentUriUsingTree(root, id)
 

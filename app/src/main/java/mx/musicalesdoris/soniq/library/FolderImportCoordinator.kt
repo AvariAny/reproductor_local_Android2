@@ -2,6 +2,8 @@ package mx.musicalesdoris.soniq.library
 
 import android.net.Uri
 import android.provider.DocumentsContract
+import java.text.Normalizer
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -73,6 +75,8 @@ internal class FolderImportCoordinator(
         directories.addLast(rootId to folder.label)
         visited.add(rootId)
         var progress = FolderScanProgress()
+        val lyricsBySong = mutableMapOf<String, LyricsSidecar>()
+        val ambiguousSongs = mutableSetOf<String>()
         while (directories.isNotEmpty()) {
             currentCoroutineContext().ensureActive()
             val (id, name) = directories.removeFirst()
@@ -81,6 +85,13 @@ internal class FolderImportCoordinator(
                 progress = progress.copy(directoryErrors = progress.directoryErrors + 1)
                 onProgress(progress)
             }
+            val sidecars = listing?.takeUnless(AudioTreeAccess.Listing::incomplete)?.let { complete ->
+                val lyrics = complete.children.filter(tree::isLyrics)
+                val audio = complete.children.filter { !it.directory && tree.isAudio(it) }
+                val byID = lyrics.associateBy(AudioTreeAccess.Child::id)
+                matchLyricSidecars(audio.map { it.id to it.name }, lyrics.map { it.id to it.name })
+                    .mapValues { (_, id) -> byID.getValue(id) }
+            }.orEmpty()
             listing?.children?.forEach { child ->
                 currentCoroutineContext().ensureActive()
                 if (!visited.add(child.id)) return@forEach
@@ -90,12 +101,47 @@ internal class FolderImportCoordinator(
                     val uri = tree.documentUri(root, child.id)
                     val document = AudioDocumentAccess.Document(child.name, child.size, tree.folderSource(root, id, name))
                     val result = library.importer.importFromTree(root, uri, document, child.modifiedAt)
-                    progress = progress.record(result)
+                    progress = progress.record(result.result)
                     onProgress(progress)
+                    val sidecar = sidecars[child.id]
+                    val songID = result.songID
+                    if (sidecar != null && songID != null && songID !in ambiguousSongs) {
+                        val source = LyricsSidecar(root, tree.documentUri(root, sidecar.id), sidecar.name,
+                            sidecar.modifiedAt, sidecar.size)
+                        val previous = lyricsBySong.putIfAbsent(songID, source)
+                        if (previous != null && previous != source) {
+                            ambiguousSongs += songID
+                            lyricsBySong.remove(songID)
+                        }
+                    }
                 }
             }
         }
+        for ((songID, sidecar) in lyricsBySong) {
+            currentCoroutineContext().ensureActive()
+            if (roots.currentRoot()?.uri != root.toString()) break
+            library.importSidecar(songID, sidecar)
+        }
         progress
+    }
+}
+
+/** Both lists contain only children of the same complete SAF directory. */
+internal fun matchLyricSidecars(
+    audio: List<Pair<String, String>>, lyrics: List<Pair<String, String>>
+): Map<String, String> {
+    if (lyrics.isEmpty() || audio.isEmpty()) return emptyMap()
+    fun base(entry: Pair<String, String>): String =
+        Normalizer.normalize(entry.second.substringBeforeLast('.'), Normalizer.Form.NFC).lowercase(Locale.ROOT)
+
+    val audioGroups = audio.groupBy(::base)
+    return buildMap {
+        for ((name, matches) in lyrics.groupBy(::base)) {
+            if (name.isBlank()) continue
+            val audioID = audioGroups[name]?.singleOrNull()?.first ?: continue
+            val lyricsID = matches.singleOrNull()?.first ?: continue
+            put(audioID, lyricsID)
+        }
     }
 }
 

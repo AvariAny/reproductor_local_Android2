@@ -6,6 +6,7 @@ import androidx.annotation.MainThread
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import mx.musicalesdoris.soniq.player.LyricsTiming
 import mx.musicalesdoris.soniq.player.PlaybackQueue
 import org.json.JSONArray
 import org.json.JSONException
@@ -68,6 +70,17 @@ class SoniqPreferences(context: Context) {
             }
         }
         return previous
+    }
+
+    internal fun lyricsOutputOffset(routeKey: String) =
+        data.map { it[intPreferencesKey("lyricsOutputOffset.$routeKey")] ?: 0 }.distinctUntilChanged()
+
+    internal suspend fun adjustLyricsOutputOffset(routeKey: String, deltaMs: Int?) {
+        val key = intPreferencesKey("lyricsOutputOffset.$routeKey")
+        dataStore.edit { saved ->
+            val adjusted = LyricsTiming.adjusted(saved[key] ?: 0, deltaMs)
+            if (adjusted == 0) saved.remove(key) else saved[key] = adjusted
+        }
     }
 
     suspend fun markDeviceMusicPromptSeen() {

@@ -41,7 +41,7 @@ class AudioOutputMonitorTest {
     @Test fun pausedBluetoothDisconnectReturnsToSpeakerWithoutATrack() {
         assertEquals(AudioOutput(R.string.audio_output_bluetooth, "Bocina"),
             resolveAudioOutput(listOf(speaker, bluetooth), null, setOf(bluetooth.id), false, "Bocina"))
-        assertEquals(AudioOutput(R.string.on_device),
+        assertEquals(AudioOutput(R.string.on_device, lyricsKey = BUILT_IN_LYRICS_ROUTE),
             resolveAudioOutput(listOf(speaker), null, setOf(speaker.id), false, "Bocina"))
     }
 
@@ -61,7 +61,7 @@ class AudioOutputMonitorTest {
     @Test fun legacyMayResolveDefaultWhenOnlyBuiltInMediaOutputsRemain() {
         val earpiece = AudioOutputDevice(5, AudioDeviceInfo.TYPE_BUILTIN_EARPIECE)
         val telephony = AudioOutputDevice(6, AudioDeviceInfo.TYPE_TELEPHONY)
-        assertEquals(AudioOutput(R.string.on_device),
+        assertEquals(AudioOutput(R.string.on_device, lyricsKey = BUILT_IN_LYRICS_ROUTE),
             resolveAudioOutput(listOf(speaker, earpiece, telephony), bluetooth.id, emptySet(), true, null))
         assertNull(resolveAudioOutput(listOf(speaker, usb), null, emptySet(), true, null))
         assertNull(resolveAudioOutput(listOf(speaker, bluetooth), null, emptySet(), true, null))
@@ -73,6 +73,20 @@ class AudioOutputMonitorTest {
             resolveAudioOutput(listOf(speaker, bluetooth), null, emptySet(), false, "BOCINA"))
         assertNull(resolveAudioOutput(listOf(speaker, bluetooth), null, emptySet(), false, "Bocina anterior"))
         assertNull(resolveAudioOutput(listOf(speaker), null, emptySet(), false, "Bocina"))
+    }
+
+    @Test fun calibrationKeysAreIndependentOfNamesAndEphemeralPorts() {
+        val a = bluetooth.copy(address = "10:21:32:43:54:65")
+        val reconnected = a.copy(id = 30, productName = "Nuevo nombre")
+        val b = bluetooth.copy(id = 48, address = "20:21:32:43:54:65")
+        val first = resolveAudioOutput(listOf(a), a.id, emptySet(), false, null)?.lyricsKey
+        org.junit.Assert.assertNotNull(first)
+        assertEquals(first, resolveAudioOutput(listOf(reconnected), reconnected.id, emptySet(), false, null)?.lyricsKey)
+        org.junit.Assert.assertNotEquals(first, resolveAudioOutput(listOf(b), b.id, emptySet(), false, null)?.lyricsKey)
+        assertNull(resolveAudioOutput(listOf(a, b), null, setOf(a.id, b.id), false, null)?.lyricsKey)
+        assertNull(resolveAudioOutput(listOf(usb.copy(address = "card=1;device=0")), usb.id, emptySet(), false, null)?.lyricsKey)
+        assertNull(resolveAudioOutput(listOf(wired), wired.id, emptySet(), false, null)?.lyricsKey)
+        assertNull(bluetoothLyricsKey("02:00:00:00:00:00"))
     }
 
     @Test fun conflictingSystemSelectionsStayUnresolved() {

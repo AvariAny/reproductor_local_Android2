@@ -22,8 +22,26 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import mx.musicalesdoris.soniq.R
+import java.security.MessageDigest
+import java.util.Locale
 
-internal data class AudioOutput(@StringRes val label: Int, val deviceName: String? = null)
+internal data class AudioOutput(
+    @StringRes val label: Int,
+    val deviceName: String? = null,
+    val lyricsKey: String? = null
+)
+
+internal const val BUILT_IN_LYRICS_ROUTE = "built-in"
+
+private val publicBluetoothAddress = Regex("[0-9A-F]{2}(:[0-9A-F]{2}){5}")
+
+internal fun bluetoothLyricsKey(address: String?): String? {
+    val canonical = address?.trim()?.uppercase(Locale.ROOT) ?: return null
+    if (!publicBluetoothAddress.matches(canonical) || canonical == "00:00:00:00:00:00" ||
+        (canonical.substring(0, 2).toInt(16) and 0x03) != 0) return null
+    val digest = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(Charsets.US_ASCII))
+    return "bluetooth-" + digest.joinToString("") { "%02x".format(it.toInt() and 255) }
+}
 
 internal fun audioOutput(type: Int?, productName: CharSequence?): AudioOutput {
     val name = productName?.toString()?.trim()?.takeIf(String::isNotEmpty)
@@ -43,8 +61,20 @@ internal fun audioOutput(type: Int?, productName: CharSequence?): AudioOutput {
     }
 }
 
-internal data class AudioOutputDevice(val id: Int, val type: Int, val productName: CharSequence? = null) {
+internal data class AudioOutputDevice(
+    val id: Int, val type: Int, val productName: CharSequence? = null, val address: String? = null
+) {
     val output: AudioOutput get() = audioOutput(type, productName)
+    val lyricsKey: String? get() = when (output.label) {
+        R.string.on_device -> BUILT_IN_LYRICS_ROUTE
+        R.string.audio_output_bluetooth -> bluetoothLyricsKey(address)
+        else -> null
+    }
+}
+
+private fun List<AudioOutputDevice>.resolvedOutput(): AudioOutput? {
+    val output = map(AudioOutputDevice::output).distinct().singleOrNull() ?: return null
+    return output.copy(lyricsKey = map(AudioOutputDevice::lyricsKey).distinct().singleOrNull())
 }
 
 internal fun resolveAudioOutput(
@@ -54,22 +84,24 @@ internal fun resolveAudioOutput(
     defaultRouteSelected: Boolean,
     selectedBluetoothName: String?
 ): AudioOutput? {
-    connected.firstOrNull { it.id == routedDeviceID }?.let { return it.output }
+    connected.firstOrNull { it.id == routedDeviceID }?.let { return it.output.copy(lyricsKey = it.lyricsKey) }
 
-    val selected = connected.filter { it.id in selectedDeviceIDs }.map { it.output }.distinct()
-    if (selected.isNotEmpty()) return selected.singleOrNull()
+    val selected = connected.filter { it.id in selectedDeviceIDs }
+    if (selected.isNotEmpty()) return selected.resolvedOutput()
 
     // The legacy router names Bluetooth, but groups wired, USB and built-in devices in its default route.
     if (selectedBluetoothName != null) {
-        return connected.asSequence().map { it.output }.firstOrNull {
-            it.label == R.string.audio_output_bluetooth &&
-                selectedBluetoothName.equals(it.deviceName, ignoreCase = true)
+        val matching = connected.filter {
+            it.output.label == R.string.audio_output_bluetooth &&
+                selectedBluetoothName.equals(it.output.deviceName, ignoreCase = true)
         }
+        val display = matching.firstOrNull()?.output ?: return null
+        return display.copy(lyricsKey = matching.singleOrNull()?.lyricsKey)
     }
     val mediaOutputs = connected.filterNot { it.type == AudioDeviceInfo.TYPE_TELEPHONY }
     return if (defaultRouteSelected && mediaOutputs.isNotEmpty() &&
         mediaOutputs.all { it.output.label == R.string.on_device }
-    ) AudioOutput(R.string.on_device) else null
+    ) AudioOutput(R.string.on_device, lyricsKey = BUILT_IN_LYRICS_ROUTE) else null
 }
 
 /** Resolves the output of the service's AudioTrack and Android's media routing on the main looper. */
@@ -180,7 +212,8 @@ internal class AudioOutputMonitor(context: Context) : Player.Listener, Analytics
         val legacyRoute = mediaRouter?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
         val output = resolveAudioOutput(
             connected = devices.map {
-                AudioOutputDevice(it.id, it.type, it.productName)
+                AudioOutputDevice(it.id, it.type, it.productName,
+                    address = if (Build.VERSION.SDK_INT >= 28) it.address else null)
             },
             routedDeviceID = actualRoute?.id,
             selectedDeviceIDs = policyRoutes,
@@ -189,5 +222,6 @@ internal class AudioOutputMonitor(context: Context) : Player.Listener, Analytics
                 ?.name?.toString()?.trim()?.takeIf(String::isNotEmpty)
         )
         if (output != null || allowUnknown) mutableOutput.value = output ?: audioOutput(null, null)
+        else mutableOutput.value = mutableOutput.value.copy(lyricsKey = null)
     }
 }

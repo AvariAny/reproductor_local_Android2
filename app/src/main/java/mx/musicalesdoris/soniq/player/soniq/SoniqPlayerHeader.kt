@@ -82,6 +82,7 @@ internal enum class SoniqSymbol(val pathData: String, val filled: Boolean = fals
     Output("M3 12 Q3 4 12 4 Q21 4 21 12 Q21 15 19 17 M5 17 Q3 15 3 12 M8 15 Q6 14 6 12 Q6 7 12 7 Q18 7 18 12 Q18 14 16 15 M7 21 L12 14 L17 21 Z"),
     Heart("M12 20 C9 18 3 14 3 9 C3 4 9 3 12 8 C15 3 21 4 21 9 C21 14 15 18 12 20 Z"),
     HeartFilled("M12 20 C9 18 3 14 3 9 C3 4 9 3 12 8 C15 3 21 4 21 9 C21 14 15 18 12 20 Z", true),
+    Quote("M4 6 H10 V12 H6 L4 16 M14 6 H20 V12 H16 L14 16 M4 20 H20"),
     Queue("M3 6 H4 M8 6 H21 M3 12 H4 M8 12 H19 M3 18 H4 M8 18 H21"),
     More("M4 12 H5 M11.5 12 H12.5 M19 12 H20"),
     Wave("M4 10 V14 M8 6 V18 M12 3 V21 M16 7 V17 M20 10 V14"),

@@ -19,7 +19,8 @@ import mx.musicalesdoris.soniq.themes.ThemeStore
 
 class AppContainer private constructor(context: Context) {
     private val database = Room.databaseBuilder(context, SoniqDatabase::class.java, "soniq.db")
-        .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6)
+        .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5,
+            SoniqDatabase.MIGRATION_5_6, SoniqDatabase.MIGRATION_6_7)
         .build()
     val preferences = SoniqPreferences(context)
     val themes = ThemeStore(preferences)

@@ -36,7 +36,7 @@ class CatalogMigrationTest {
                 db.version = 1
             }
             val migrated = Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6).build()
+                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6, SoniqDatabase.MIGRATION_6_7).build()
             try {
                 val item = migrated.catalogDao().snapshot().single()
                 assertEquals("legacy", item.id)
@@ -52,11 +52,11 @@ class CatalogMigrationTest {
         Unit
     }
 
-    @Test fun migratesVersionsTwoThroughFiveWithMetadataGrantsAndRelationships() = runBlocking {
+    @Test fun migratesVersionsTwoThroughSixWithMetadataGrantsAndRelationships() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val tableKey = "$"+ "{TABLE_NAME}"
-        for (version in 2..5) {
+        for (version in 2..6) {
             val name = "s4-migration-$version-${UUID.randomUUID()}.db"
             val path = context.getDatabasePath(name)
             path.parentFile?.mkdirs()
@@ -95,7 +95,7 @@ class CatalogMigrationTest {
                         db.execSQL("INSERT INTO playlists VALUES ('list', 'Lista', '', NULL, 1, 1)")
                         db.execSQL("INSERT INTO playlist_songs VALUES ('list', 'stable-uuid', 0)")
                     }
-                    if (version == 5) {
+                    if (version >= 5) {
                         db.execSQL("UPDATE songs SET readGrantUri = 'content://documents/legacy'")
                         db.execSQL("INSERT INTO saf_root VALUES ('content://documents/tree/folder', 'Original', 0)")
                         db.execSQL("INSERT INTO saf_tree_entries VALUES ('old/excluded', NULL, NULL, NULL, NULL, 1)")
@@ -103,7 +103,7 @@ class CatalogMigrationTest {
                     db.version = version
                 }
                 Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6)
+                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6, SoniqDatabase.MIGRATION_6_7)
                     .build().useDatabase { db ->
                         val item = db.catalogDao().snapshot().single()
                         assertEquals("stable-uuid", item.id)
@@ -119,9 +119,11 @@ class CatalogMigrationTest {
                         assertFalse(item.isAvailable)
                         assertEquals(if (version >= 4) 123L else null, item.favoritedAt)
                         assertEquals("content://documents/legacy", item.readGrantUri)
-                        assertEquals(if (version == 5) "Original" else null, db.safTreeDao().currentRoot()?.label)
-                        if (version == 5) assertTrue(requireNotNull(db.safTreeDao().findEntry("old/excluded")).excluded)
+                        assertEquals(if (version >= 5) "Original" else null, db.safTreeDao().currentRoot()?.label)
+                        if (version >= 5) assertTrue(requireNotNull(db.safTreeDao().findEntry("old/excluded")).excluded)
                         assertTrue(db.mediaCatalogDao().entries("external_primary").isEmpty())
+                        assertNull(db.lyricsDao().find(item.id))
+                        assertTrue(db.lyricsDao().chunks(item.id).isEmpty())
                         if (version >= 4) {
                             db.openHelper.readableDatabase.query("SELECT songID FROM playlist_songs").use {
                                 assertTrue(it.moveToFirst())

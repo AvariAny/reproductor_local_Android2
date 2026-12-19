@@ -33,6 +33,7 @@ class SongLibrary internal constructor(
     internal val grants = SafGrants(documents, catalog, database.safTreeDao())
     internal val importer = SongDocumentImporter(database, documents, metadata, artwork, grants)
     private val catalogLock = grants.mutations
+    private val lyrics = SongLyricsStore(database, documents)
     val songs = catalog.observeSongs().map { entries -> entries.map(SongEntity::toSong) }
 
     val playlists = collections.observePlaylists().map { it.map(PlaylistRecord::toPlaylist) }
@@ -129,4 +130,12 @@ class SongLibrary internal constructor(
         importer.importSongs(uris, recoverySongID)
 
     suspend fun refreshCatalog(forceMetadata: Boolean): Int = importer.refreshCatalog(forceMetadata)
+
+    internal fun observeLyrics(songID: String) = lyrics.observe(songID)
+    internal suspend fun readLyrics(songID: String, revision: Long) = lyrics.read(songID, revision)
+    internal suspend fun importLyrics(songID: String, uri: Uri) = lyrics.importManual(songID, uri)
+    internal suspend fun importSidecar(songID: String, sidecar: LyricsSidecar) =
+        lyrics.importAutomatic(songID, sidecar)
+    internal suspend fun removeLyrics(songID: String) = lyrics.remove(songID)
+    internal suspend fun adjustLyricsOffset(songID: String, deltaMs: Int?) = lyrics.adjustOffset(songID, deltaMs)
 }

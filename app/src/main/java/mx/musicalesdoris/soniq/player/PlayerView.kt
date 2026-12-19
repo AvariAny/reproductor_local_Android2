@@ -17,6 +17,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,6 +46,9 @@ internal fun PlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, theme
     val playback by player.playback.collectAsStateWithLifecycle()
     val song = catalog.songs.firstOrNull { it.id == playback.selectedSongID }
     val context = LocalContext.current
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
+    val lyricSelection by player.lyricSelection.collectAsStateWithLifecycle()
+    val hasLyrics = lyricSelection.songID == playback.selectedSongID && lyricSelection.record?.digest != null
     val neon = theme.id == PlayerThemeID.neon
     Box(Modifier.fillMaxSize().background(theme.background), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -90,7 +96,9 @@ internal fun PlayerView(player: PlayerViewModel, catalog: CatalogSnapshot, theme
                     theme.primaryText, 43.dp, enabled = song != null, colors = listOf(theme.surface, theme.surface),
                     border = theme.border, onClick = player::toggleRepeat)
             }
+            LyricsEntryCard(theme, hasLyrics, soniq = false) { showLyrics = true }
             TextButton(onClick = onImport) { Text(stringResource(R.string.import_audio), color = theme.accent) }
         }
     }
+    if (showLyrics) LyricsView(player, theme, onDismiss = { showLyrics = false })
 }

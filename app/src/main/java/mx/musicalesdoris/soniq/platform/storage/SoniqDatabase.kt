@@ -7,16 +7,33 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [SongEntity::class, PlaylistEntity::class, PlaylistSongEntity::class,
-        SafRoot::class, SafTreeEntry::class, MediaCatalogEntry::class],
-    version = 6
+        SafRoot::class, SafTreeEntry::class, MediaCatalogEntry::class,
+        SongLyricsEntity::class, SongLyricChunk::class],
+    version = 7
 )
 abstract class SoniqDatabase : RoomDatabase() {
     abstract fun catalogDao(): CatalogDao
     abstract fun playlistDao(): PlaylistDao
     internal abstract fun safTreeDao(): SafTreeDao
     internal abstract fun mediaCatalogDao(): MediaCatalogDao
+    internal abstract fun lyricsDao(): LyricsDao
 
     companion object {
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS song_lyrics (songID TEXT NOT NULL PRIMARY KEY," +
+                        " origin INTEGER NOT NULL, revision INTEGER NOT NULL, offsetMs INTEGER NOT NULL," +
+                        " digest TEXT, sourceKey TEXT, sourceName TEXT, sourceModifiedAt INTEGER, sourceSize INTEGER," +
+                        " FOREIGN KEY(songID) REFERENCES songs(id) ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS song_lyric_chunks (songID TEXT NOT NULL, part INTEGER NOT NULL," +
+                        " bytes BLOB NOT NULL, PRIMARY KEY(songID, part)," +
+                        " FOREIGN KEY(songID) REFERENCES song_lyrics(songID) ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+            }
+        }
         val MIGRATION_5_6 = object : Migration(5, 6) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(

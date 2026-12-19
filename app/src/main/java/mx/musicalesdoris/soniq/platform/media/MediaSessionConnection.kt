@@ -104,6 +104,14 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
     }
 
     fun seek(positionMs: Long) { controller?.seekTo(positionMs) }
+    internal fun precisePosition(songID: String): Long? = controller?.takeIf {
+        it.isCommandAvailable(Player.COMMAND_GET_CURRENT_MEDIA_ITEM) && it.currentMediaItem?.mediaId == songID
+    }?.currentPosition
+
+    internal fun seekLyrics(songID: String, targetMs: Long) {
+        if (precisePosition(songID) != null) seek(targetMs)
+    }
+
     fun nextSong() { controller?.seekToNext() }
     fun previousSong() { controller?.seekToPrevious() }
     fun toggleShuffle() { controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }

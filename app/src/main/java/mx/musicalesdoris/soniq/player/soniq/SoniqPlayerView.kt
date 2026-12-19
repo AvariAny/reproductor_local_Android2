@@ -49,6 +49,8 @@ import mx.musicalesdoris.soniq.platform.media.AudioOutputAction
 import mx.musicalesdoris.soniq.platform.ui.soniqTitleMarquee
 import mx.musicalesdoris.soniq.player.PlaybackProgressSlider
 import mx.musicalesdoris.soniq.player.PlayerSheet
+import mx.musicalesdoris.soniq.player.LyricsEntryCard
+import mx.musicalesdoris.soniq.player.LyricsView
 import mx.musicalesdoris.soniq.player.PlayerViewModel
 import mx.musicalesdoris.soniq.player.playbackTimeString
 import mx.musicalesdoris.soniq.themes.PlayerTheme
@@ -81,13 +83,16 @@ internal fun SoniqPlayerView(
         nearbyArtwork.forEach { candidates -> launch { files.loadArtwork(candidates, SONIQ_ARTWORK_EDGE) } }
     }
     var showQueue by rememberSaveable { mutableStateOf(false) }
+    var showLyrics by rememberSaveable { mutableStateOf(false) }
+    val lyricSelection by player.lyricSelection.collectAsStateWithLifecycle()
+    val hasLyrics = lyricSelection.songID == playback.selectedSongID && lyricSelection.record?.digest != null
     var outputFailed by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, contentAlignment = Alignment.TopCenter) {
         val artworkMaximum = (maxHeight - 432.dp).coerceIn(192.dp, 440.dp)
         Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 5.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            SoniqPlayerHeader(theme, playback.contextTitle ?: stringResource(R.string.songs), onDismiss, animateTitle = !showQueue)
+            SoniqPlayerHeader(theme, playback.contextTitle ?: stringResource(R.string.songs), onDismiss, animateTitle = !showQueue && !showLyrics)
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 PlayerLabel(stringResource(R.string.your_library), theme.secondaryText)
@@ -109,7 +114,7 @@ internal fun SoniqPlayerView(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val title = song?.title ?: stringResource(R.string.no_song_selected)
                     key(title) {
-                        Text(title, Modifier.soniqTitleMarquee(!showQueue), color = theme.primaryText,
+                        Text(title, Modifier.soniqTitleMarquee(!showQueue && !showLyrics), color = theme.primaryText,
                             fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1,
                             softWrap = false, overflow = TextOverflow.Ellipsis)
                     }
@@ -140,10 +145,14 @@ internal fun SoniqPlayerView(
             SoniqTransportControls(player, playback, theme)
             Spacer(Modifier.height(22.dp))
             SoniqQueueCard(playback.queueIDs.size) { showQueue = true }
+            Spacer(Modifier.height(12.dp))
+            LyricsEntryCard(theme, hasLyrics, soniq = true) { showLyrics = true }
         }
     }
 
-    if (showQueue) {
+    if (showLyrics) {
+        LyricsView(player, theme, onDismiss = { showLyrics = false })
+    } else if (showQueue) {
         PlayerSheet(theme, onDismiss = { showQueue = false }) {
             SoniqQueueView(player, playback, catalog, theme, onDismiss = { showQueue = false })
         }
