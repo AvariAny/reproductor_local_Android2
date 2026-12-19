@@ -61,11 +61,12 @@ class AudioPlayerService : MediaSessionService() {
         playbackContextTitle = getString(R.string.songs)
         val attributes = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build()
-        player = ExoPlayer.Builder(this).setAudioAttributes(attributes, true)
+        player = ExoPlayer.Builder(this, app.audioOutput.renderersFactory(this)).setAudioAttributes(attributes, true)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL).build()
-        sessionPlayer = SessionPlayer()
+        app.audioOutput.attach(player)
         nowPlaying = NowPlayingController(this, app.artworkFiles, ::select, ::moveUpcoming, ::clearUpcomingQueue)
+        sessionPlayer = SessionPlayer()
 
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -256,9 +257,9 @@ class AudioPlayerService : MediaSessionService() {
         externalMetadata = newMetadata
         metadataJob?.cancel()
         metadataJob = scope.launch {
-            val artwork = nowPlaying.artworkData(newMetadata.artworkCandidates)
+            val artwork = nowPlaying.prepareArtwork(newMetadata.artworkCandidates)
             val item = player.currentMediaItem ?: return@launch
-            if (item.mediaId != song.id || externalMetadata != newMetadata) return@launch
+            if (item.mediaId != song.id || externalMetadata !== newMetadata) return@launch
             // A document URI change takes effect the next time the service opens that song.
             val updated = item.buildUpon().setMediaMetadata(nowPlaying.mediaMetadata(song, artwork)).build()
             if (updated != item) player.replaceMediaItem(0, updated)
@@ -351,6 +352,7 @@ class AudioPlayerService : MediaSessionService() {
         checkpointsEnabled = false
         scope.cancel()
         closeSession()
+        app.audioOutput.detach()
         player.release()
         super.onDestroy()
     }
@@ -369,6 +371,8 @@ class AudioPlayerService : MediaSessionService() {
                 .addIf(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, queue.selectedSongID != null)
                 .build()
             return state.buildUpon().setAvailableCommands(commands)
+                .setPlaylist(state.timeline, state.currentTracks,
+                    nowPlaying.sessionMetadata(state.currentMetadata, player.currentMediaItem?.mediaMetadata))
                 .setShuffleModeEnabled(queue.shufflesSongs)
                 .setRepeatMode(if (queue.repeatsSong) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF)
                 .build()

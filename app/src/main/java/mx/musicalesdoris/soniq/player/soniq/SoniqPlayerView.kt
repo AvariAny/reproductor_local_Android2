@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +46,7 @@ import mx.musicalesdoris.soniq.library.CatalogSnapshot
 import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.platform.AppContainer
 import mx.musicalesdoris.soniq.platform.media.AudioOutputAction
+import mx.musicalesdoris.soniq.platform.ui.soniqTitleMarquee
 import mx.musicalesdoris.soniq.player.PlaybackProgressSlider
 import mx.musicalesdoris.soniq.player.PlayerSheet
 import mx.musicalesdoris.soniq.player.PlayerViewModel
@@ -62,6 +65,8 @@ internal fun SoniqPlayerView(
     val song = catalog.songs.firstOrNull { it.id == playback.selectedSongID }
     val artwork = song?.let(catalog::artworkCandidates).orEmpty()
     val context = LocalContext.current
+    val app = remember(context) { AppContainer.from(context) }
+    val audioOutput by app.audioOutput.output.collectAsStateWithLifecycle()
     val nearbyArtwork = remember(catalog, playback.selectedSongID, playback.queueIDs) {
         val index = playback.queueIDs.indexOf(playback.selectedSongID)
         if (index < 0) emptyList() else listOfNotNull(
@@ -72,7 +77,7 @@ internal fun SoniqPlayerView(
         }.filter { it.isNotEmpty() && it != artwork }.distinct()
     }
     LaunchedEffect(nearbyArtwork, context) {
-        val files = AppContainer.from(context).artworkFiles
+        val files = app.artworkFiles
         nearbyArtwork.forEach { candidates -> launch { files.loadArtwork(candidates, SONIQ_ARTWORK_EDGE) } }
     }
     var showQueue by rememberSaveable { mutableStateOf(false) }
@@ -82,11 +87,18 @@ internal fun SoniqPlayerView(
         Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, top = 5.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
-            SoniqPlayerHeader(theme, playback.contextTitle ?: stringResource(R.string.songs), onDismiss)
+            SoniqPlayerHeader(theme, playback.contextTitle ?: stringResource(R.string.songs), onDismiss, animateTitle = !showQueue)
             Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 PlayerLabel(stringResource(R.string.your_library), theme.secondaryText)
-                PlayerLabel(stringResource(if (song?.isAvailable == false) R.string.player_no_access else R.string.on_device), theme.accent)
+                val outputLabel = when {
+                    song?.isAvailable == false -> stringResource(R.string.player_no_access)
+                    audioOutput.deviceName != null -> stringResource(R.string.audio_output_named, audioOutput.deviceName.orEmpty())
+                    else -> stringResource(audioOutput.label)
+                }
+                Box(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterEnd) {
+                    PlayerLabel(outputLabel, theme.accent, overflow = TextOverflow.Ellipsis)
+                }
             }
             Spacer(Modifier.height(17.dp))
             SoniqPlayerArtwork(song, artwork, Modifier.widthIn(max = artworkMaximum).fillMaxWidth().aspectRatio(1f)
@@ -95,9 +107,12 @@ internal fun SoniqPlayerView(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(song?.title ?: stringResource(R.string.no_song_selected), color = theme.primaryText,
-                        fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
+                    val title = song?.title ?: stringResource(R.string.no_song_selected)
+                    key(title) {
+                        Text(title, Modifier.soniqTitleMarquee(!showQueue), color = theme.primaryText,
+                            fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            softWrap = false, overflow = TextOverflow.Ellipsis)
+                    }
                     Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = theme.secondaryText,
                         fontSize = 14.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -136,8 +151,11 @@ internal fun SoniqPlayerView(
 }
 
 @Composable
-internal fun PlayerLabel(value: String, color: Color, tracking: Boolean = true, modifier: Modifier = Modifier) {
+internal fun PlayerLabel(
+    value: String, color: Color, tracking: Boolean = true, modifier: Modifier = Modifier,
+    overflow: TextOverflow = TextOverflow.Clip
+) {
     Text(value, modifier, color = color, fontSize = if (tracking) 9.sp else 11.sp, fontFamily = FontFamily.Monospace,
         lineHeight = if (tracking) 12.sp else 15.sp, fontWeight = FontWeight.Medium,
-        letterSpacing = if (tracking) 1.2.sp else 0.sp, maxLines = 1)
+        letterSpacing = if (tracking) 1.2.sp else 0.sp, maxLines = 1, overflow = overflow)
 }

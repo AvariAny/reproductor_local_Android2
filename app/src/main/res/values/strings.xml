@@ -52,6 +52,11 @@
     <string name="move_down">Bajar una posición</string>
     <string name="your_library">TU BIBLIOTECA</string>
     <string name="on_device">● EN EL DISPOSITIVO</string>
+    <string name="audio_output_named">● %1$s</string>
+    <string name="audio_output_generic">● SALIDA DE AUDIO</string>
+    <string name="audio_output_headphones">● AURICULARES</string>
+    <string name="audio_output_bluetooth">● BLUETOOTH</string>
+    <string name="audio_output_usb">● AUDIO USB</string>
     <string name="player_no_access">● SIN ACCESO</string>
     <string name="player_artwork">Portada</string>
     <string name="current_artwork">Portada de la canción actual</string>

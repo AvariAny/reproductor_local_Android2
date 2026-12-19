@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.abs
 import kotlinx.coroutines.launch
 import mx.musicalesdoris.soniq.R
+import mx.musicalesdoris.soniq.platform.ui.LocalTitleMarqueeEnabled
 import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import mx.musicalesdoris.soniq.library.components.header.AppHeader
 import mx.musicalesdoris.soniq.library.components.header.LibraryHeaderOptions
@@ -132,12 +133,16 @@ internal fun LibraryView(
     val visibleSection = sections[headerPage]
     val settledSection = sections[pager.settledPage]
     val scope = rememberCoroutineScope()
-    val canSwipeSections = !WindowInsets.isImeVisible
+    val imeVisible = WindowInsets.isImeVisible
+    val canSwipeSections = !imeVisible
     var details by rememberSaveable(stateSaver = detailSaver) { mutableStateOf(emptyList()) }
     var showPlayer by rememberSaveable { mutableStateOf(false) }
     val opening = rememberPlayerDragMotion()
     val revealingPlayer by remember { derivedStateOf { opening.distance > 0f } }
     val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    val hasImeInset by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
+    val libraryMarqueeEnabled = LocalTitleMarqueeEnabled.current && !showPlayer && !revealingPlayer
     val topInset = WindowInsets.safeDrawing.getTop(density)
     var viewportHeight by remember { mutableIntStateOf(0) }
     val playerTravel = (viewportHeight - topInset - with(density) { playerSheetTopGap.toPx() }).coerceAtLeast(0f)
@@ -259,8 +264,11 @@ internal fun LibraryView(
                             LibrarySection.FAVORITES -> layout(null) { FavoritesView(catalog, theme, actions) }
                             LibrarySection.PLAYLISTS -> PlaylistsView(id, catalog, library, theme, actions,
                                 { openDetail(LibrarySection.PLAYLISTS, it) }, layout)
-                            LibrarySection.ALBUMS -> AlbumsView(id, catalog, theme, actions,
-                                { openDetail(LibrarySection.ALBUMS, it) }, layout)
+                            LibrarySection.ALBUMS -> CompositionLocalProvider(
+                                LocalTitleMarqueeEnabled provides libraryMarqueeEnabled
+                            ) {
+                                AlbumsView(id, catalog, theme, actions, { openDetail(LibrarySection.ALBUMS, it) }, layout)
+                            }
                             LibrarySection.ARTISTS -> ArtistsView(id, catalog, theme, actions,
                                 { openDetail(LibrarySection.ARTISTS, it) }, { openDetail(LibrarySection.ALBUMS, it.id) }, layout)
                             LibrarySection.GENRES -> GenresView(id, catalog, theme, actions,
@@ -295,9 +303,13 @@ internal fun LibraryView(
                     }
                 }
             }
-            MiniPlayer(catalog, player, theme,
-                onOpenPlayer = { openPlayer() }, expansion = opening,
-                onExpansionComplete = { _, velocity -> completeExpansion(velocity) })
+            if (!imeVisible && !hasImeInset) {
+                CompositionLocalProvider(LocalTitleMarqueeEnabled provides libraryMarqueeEnabled) {
+                    MiniPlayer(catalog, player, theme,
+                        onOpenPlayer = { openPlayer() }, expansion = opening,
+                        onExpansionComplete = { _, velocity -> completeExpansion(velocity) })
+                }
+            }
         }
 
         if (showPlayer || revealingPlayer) ThemedPlayerView(

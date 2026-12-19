@@ -34,9 +34,10 @@ import mx.musicalesdoris.soniq.themes.PlayerTheme
 internal fun SoniqSectionNavigation(selection: LibrarySection, theme: PlayerTheme, scrollState: ScrollState, onSelect: (LibrarySection) -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFDEEDFC), Color(0xFFC7E0F7))))
-        .testTag(SoniqUiTags.SECTION_NAVIGATION).selectableGroup().horizontalScroll(scrollState).padding(start = 8.dp, end = 8.dp, bottom = 10.dp),
+        .testTag(SoniqUiTags.SECTION_NAVIGATION).selectableGroup().horizontalScroll(scrollState).padding(bottom = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        LibrarySection.entries.forEach { section ->
+        val sections = LibrarySection.entries
+        sections.forEach { section ->
             val active = selection == section
             val requester = remember(section) { BringIntoViewRequester() }
             LaunchedEffect(active) {
@@ -45,11 +46,18 @@ internal fun SoniqSectionNavigation(selection: LibrarySection, theme: PlayerThem
             val highlight = if (active) Modifier.background(Brush.verticalGradient(
                 listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.35f))))
                 .border(1.dp, theme.border, shape) else Modifier
-            Box(Modifier.bringIntoViewRequester(requester).heightIn(min = 42.dp).clip(shape).then(highlight)
-                .soniqClickable(role = Role.Tab, shape = shape, focusColor = theme.accent, onClick = { onSelect(section) })
-                .semantics { selected = active }.padding(horizontal = 9.dp, vertical = 5.dp), contentAlignment = Alignment.Center) {
-                Text(section.title, color = if (active) theme.primaryText else theme.secondaryText,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp)
+            // Include the exterior margin in the target bounds of the first and last tab.
+            Box(Modifier.bringIntoViewRequester(requester).padding(
+                start = if (section == sections.first()) 8.dp else 0.dp,
+                end = if (section == sections.last()) 8.dp else 0.dp
+            )) {
+                Box(Modifier.heightIn(min = 42.dp).clip(shape).then(highlight)
+                    .soniqClickable(role = Role.Tab, shape = shape, focusColor = theme.accent, onClick = { onSelect(section) })
+                    .semantics { selected = active }.padding(horizontal = 9.dp, vertical = 5.dp),
+                    contentAlignment = Alignment.Center) {
+                    Text(section.title, color = if (active) theme.primaryText else theme.secondaryText,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp)
+                }
             }
         }
     }

@@ -41,6 +41,19 @@ internal fun playlistTitleLength(text: String): Int {
 }
 internal fun playlistTitle(text: String): String? = limitPlaylistTitle(text).trim().takeIf(String::isNotEmpty)
 internal fun normalizedDescription(text: String): String? = text.trim().takeIf(String::isNotEmpty)
+private const val UNKNOWN_GENRE_NAME = "Desconocido"
+private const val UNKNOWN_GENRE_KEY = "desconocido"
+
+internal fun <T> groupGenres(
+    entries: List<T>, genreName: (T) -> String?, normalizedKey: (String?) -> String?
+): List<Triple<String, String, List<T>>> =
+    entries.groupBy { normalizedKey(genreName(it)) ?: UNKNOWN_GENRE_KEY }.map { (key, members) ->
+        val name = if (key == UNKNOWN_GENRE_KEY && members.any { genreName(it).isNullOrBlank() }) {
+            UNKNOWN_GENRE_NAME
+        } else requireNotNull(genreName(members.first()))
+        Triple(key, name, members)
+    }.sortedBy { it.first }
+
 internal fun List<Song>.knownDuration(): Long? = takeIf { entries -> entries.all { it.duration != null } }
     ?.sumOf { it.duration ?: 0L }
 
@@ -85,9 +98,9 @@ class CatalogSnapshot(
         }.sortedBy { it.id }
     }
     val genres by lazy {
-        groupByKnownKey { metadataKey(it.genreName) }.map { (key, entries) ->
-            GenreSummary(key, requireNotNull(entries.first().genreName), entries)
-        }.sortedBy { it.id }
+        groupGenres(songs, Song::genreName, ::metadataKey).map { (key, name, members) ->
+            GenreSummary(key, name, members)
+        }
     }
     val folders by lazy {
         groupByKnownKey { it.sourceFolder?.key }.values

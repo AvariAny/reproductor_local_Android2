@@ -70,14 +70,15 @@ internal fun LazyListScope.collectionSongs(
 @Composable
 internal fun CollectionHero(
     title: String, subtitle: String, theme: PlayerTheme, description: String? = null,
-    artwork: (@Composable () -> Unit)? = null
+    titleContent: (@Composable () -> Unit)? = null, artwork: (@Composable () -> Unit)? = null
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (artwork != null) {
             artwork()
             Spacer(Modifier.height(17.dp))
         }
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 29.sp, lineHeight = 33.sp, color = theme.primaryText,
+        if (titleContent != null) titleContent()
+        else Text(title, fontWeight = FontWeight.Bold, fontSize = 29.sp, lineHeight = 33.sp, color = theme.primaryText,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(5.dp))
         LibraryCaption(subtitle, theme)

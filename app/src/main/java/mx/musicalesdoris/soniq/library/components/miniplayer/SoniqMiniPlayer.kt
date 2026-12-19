@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -40,7 +42,9 @@ import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
 import mx.musicalesdoris.soniq.platform.ui.PlayerDragMotion
 import mx.musicalesdoris.soniq.platform.ui.playerVerticalDrag
+import mx.musicalesdoris.soniq.platform.ui.SoniqTwoLineTitle
 import mx.musicalesdoris.soniq.platform.ui.soniqClickable
+import mx.musicalesdoris.soniq.platform.ui.soniqTitleMarquee
 import mx.musicalesdoris.soniq.player.playbackTimeString
 import mx.musicalesdoris.soniq.player.soniq.SoniqChromeButtonStyle
 import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
@@ -114,9 +118,17 @@ private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, 
             fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Medium, fontSize = 8.sp, lineHeight = 10.sp,
             letterSpacing = 1.1.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF1F4D82)))
-        Text(song?.title ?: stringResource(R.string.no_song_selected), color = Color(0xFF7DD6FA),
-            fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp,
-            maxLines = if (compactText) 2 else 1, overflow = TextOverflow.Ellipsis)
+        val title = song?.title ?: stringResource(R.string.no_song_selected)
+        val titleStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 13.sp)
+        if (compactText) {
+            SoniqTwoLineTitle(title, Color(0xFF7DD6FA), titleStyle)
+        } else {
+            key(title) {
+                Text(title, Modifier.soniqTitleMarquee(), color = Color(0xFF7DD6FA), style = titleStyle,
+                    maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+            }
+        }
         Text(song?.artistName ?: stringResource(R.string.unknown_artist), color = muted,
             fontFamily = FontFamily.Monospace, fontSize = 9.sp, lineHeight = 12.sp,
             maxLines = if (compactText) 2 else 1, overflow = TextOverflow.Ellipsis)

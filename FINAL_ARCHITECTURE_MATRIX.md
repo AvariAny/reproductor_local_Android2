@@ -14,6 +14,14 @@ El corte 6.1 B.1 usa el mismo commit Swift auditado y Android2 `develop` sobre `
 
 El denominador original de 127 conserva la exclusión histórica de `AirPlayRoutePicker.swift`, con adaptación nativa registrada. El alcance reducido excluye del cálculo actual 35 filas de variantes, cuatro de las cuales tienen un homónimo Android auxiliar contabilizado en el original. Las 35 quedan pendientes en el objetivo arquitectónico permanente. El 100 % corresponde a estructura del alcance operativo reducido. La [cobertura funcional](FINAL_FUNCTIONAL_COVERAGE.md) y la [revisión visual](FINAL_VISUAL_AUDIT.md) tienen registros propios.
 
+## Adaptaciones Android de la etapa 7.1
+
+| Auxiliar Kotlin | Responsabilidad Swift relacionada | Motivo |
+|---|---|---|
+| [AudioOutputMonitor.kt](app/src/main/java/mx/musicalesdoris/soniq/platform/media/AudioOutputMonitor.kt) | `AudioPlayerService.swift` observa cambios de ruta de AVAudioSession y `SoniqPlayerView.swift` presenta el indicador. | Android obtiene la ruta efectiva desde el `AudioTrack` de Media3 y publica un solo estado para la UI. |
+| [SoniqTitleMarquee.kt](app/src/main/java/mx/musicalesdoris/soniq/platform/ui/SoniqTitleMarquee.kt) | `SoniqPlayerHeader.swift`, `SoniqPlayerView.swift`, `SoniqMiniPlayer.swift` y `SoniqAlbumDetailView.swift` disponen los títulos en sus respectivas superficies. | Compose aporta la animación y su política de visibilidad. Cada vista mantiene su disposición y usa el mismo auxiliar. |
+
+Las adaptaciones preservan las 92/92 equivalencias operativas y las 96/127 del inventario original. Las letras sincronizadas referenciadas en `e6cdf0ac` quedan fuera de 7.1.
 ## Clasificación por archivo Swift
 
 | Relación | Archivos |

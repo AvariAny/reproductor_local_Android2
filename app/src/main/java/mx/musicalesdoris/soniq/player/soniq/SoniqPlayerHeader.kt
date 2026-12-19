@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,15 +37,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.platform.ui.soniqClickable
+import mx.musicalesdoris.soniq.platform.ui.soniqTitleMarquee
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
-internal fun SoniqPlayerHeader(theme: PlayerTheme, title: String, onDismiss: () -> Unit) {
+internal fun SoniqPlayerHeader(theme: PlayerTheme, title: String, onDismiss: () -> Unit, animateTitle: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         SoniqChromeButtonStyle(SoniqSymbol.Down, stringResource(R.string.close_player), theme.primaryText,
             48.dp, onClick = onDismiss)
-        Text(title, Modifier.weight(1f), color = theme.primaryText, fontWeight = FontWeight.Bold, fontSize = 20.sp,
-            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        key(title) {
+            Text(title, Modifier.weight(1f).soniqTitleMarquee(animateTitle), color = theme.primaryText,
+                fontWeight = FontWeight.Bold, fontSize = 20.sp, textAlign = TextAlign.Center, maxLines = 1,
+                softWrap = false, overflow = TextOverflow.Ellipsis)
+        }
         Spacer(Modifier.size(48.dp))
     }
 }

@@ -12,3 +12,16 @@ Las entradas recogen hallazgos residuales y comprobaciones pendientes. Las propu
 | BG-06 | Cola extrema por interfaz. Abrir una cola activa de 10.000 pistas reales, desplazar, reordenar y restaurarla tras un cierre. | Algoritmo probado con 10.000 UUID sintéticos. Transporte IPC y restauración prolongada en esa escala pendientes. Media. [6.2 QA](STAGE_6_2_QA_REPORT.md). | PlaybackQueue.kt y NowPlayingController.kt / PlayerViewModel.swift y NowPlayingController.swift. | Medir el coste de serialización y de UI antes de estudiar paginación. Riesgo de romper la coherencia del orden o la restauración. Depende del corpus real aislado y Perfetto. |
 
 El alcance arquitectónico permanente incluye Standard, Neón y Aurora y las dos nuevas responsabilidades Swift de letras se registran como diferencia del HEAD de iOS. Su implementación requiere autorización específica.
+
+## Etapa 7.1
+
+| ID | Corrección | Estado | Comprobación física pendiente |
+|---|---|---|---|
+| 7.1-01 | Portadas de la sesión multimedia | Implementada · pendiente de aceptación física | Comparar la portada en bloqueo y ajustes rápidos. Cambiar entre pistas con y sin arte y entre pistas de un mismo álbum. |
+| 7.1-02 | Indicador de salida de audio | Implementada · pendiente de aceptación física | Cambiar la ruta efectiva entre altavoz, auriculares, Bluetooth y USB, cuando estén disponibles, sin reiniciar SONIQ. |
+| 7.1-03 | Acción Buscar y minirreproductor al escribir | Implementada · pendiente de aceptación física | Pulsar la lupa conservando consulta, resultados y posición. Confirmar que el mini reaparece abajo al cerrar el teclado. |
+| 7.1-04 | Género «Desconocido» | Implementada · pendiente de aceptación física | Abrir el género y revisar recuento, reproducción, aleatorio y orden visible de la cola. |
+| 7.1-05 | Desplazamiento de títulos largos | Implementada · pendiente de aceptación física | Comparar títulos largos y cortos en las cuatro superficies. Revisar animaciones desactivadas y conservar la geometría. |
+| 7.1-06 | Margen exterior de Carpetas | Implementada · pendiente de aceptación física | Llegar a Carpetas por toque y gesto, y comparar su margen con el de Canciones. |
+
+[Informe 7.1](build/stage7.1/STAGE_7_1_REPORT.md).
