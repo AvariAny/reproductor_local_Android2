@@ -224,4 +224,5 @@ Los números históricos de 4.1 quedan preservados: **21 implementadas, 13 parci
 | --- | --- | --- |
 | 10.3-01 | Extracción local, Room aditivo, prioridad y visualización. [Comprobaciones](build/stage10.3/EMBEDDED_LYRICS_REPORT.md). | Validación física pendiente. |
 | 10.3-02 a 05 | Detalle de artista, menú, opción de eliminar y distintivo. [Comparaciones](build/stage10.3/visual-evidence/). | Validación visual física pendiente. |
-| 10.3-06 y 07 | Identificación de separación en cuadrícula y barra azul pendiente de referencia marcada. [Diagnóstico](build/stage10.3/STAGE_10_3_REPORT.md). | Pendientes. |
+| 10.3-06 | Referencia aclarada para el detalle de álbum SONIQ. El artista, el recuento y la duración se presentan en renglones independientes del título. [Comparación](build/stage10.3-album-detail/). | Validación física pendiente. |
+| 10.3-07 | La barra azul sigue pendiente de identificación. [Diagnóstico](build/stage10.3/STAGE_10_3_REPORT.md). | Pendiente. |
