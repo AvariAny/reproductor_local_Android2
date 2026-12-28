@@ -62,10 +62,10 @@ internal class MediaCatalogReconciler(
             val key = existing?.documentKey ?: unusedKey(audio)
             val read = importer.readSong(existing, audio.uri, key, audio.document, fingerprint)
             val updated = if (keepSaf) {
-                read.copy(documentUri = old.documentUri, readGrantUri = old.effectiveGrant,
-                    sourceFolderKey = old.sourceFolderKey ?: read.sourceFolderKey,
-                    sourceFolderLabel = old.sourceFolderLabel ?: read.sourceFolderLabel)
-            } else read.copy(readGrantUri = existing?.effectiveGrant)
+                read.entry.copy(documentUri = old.documentUri, readGrantUri = old.effectiveGrant,
+                    sourceFolderKey = old.sourceFolderKey ?: read.entry.sourceFolderKey,
+                    sourceFolderLabel = old.sourceFolderLabel ?: read.entry.sourceFolderLabel)
+            } else read.entry.copy(readGrantUri = existing?.effectiveGrant)
 
             withContext(NonCancellable) {
                 try {
@@ -82,6 +82,7 @@ internal class MediaCatalogReconciler(
                 }
                 if (existing != null && existing.artworkFileName != updated.artworkFileName) artwork.discard(existing.artworkFileName)
             }
+            importer.scanEmbedded(updated, audio.uri, read.flac)
             true
         }
 

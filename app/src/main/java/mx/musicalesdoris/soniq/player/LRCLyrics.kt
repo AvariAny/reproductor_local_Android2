@@ -11,7 +11,10 @@ internal data class LyricWord(val timeMs: Long, val start: Int, val end: Int)
 
 internal data class LyricLine(val id: Int, val timeMs: Long, val text: String, val words: List<LyricWord>)
 
-internal data class LRCLyrics(val lines: List<LyricLine>, val metadata: Map<String, String>) {
+internal data class LRCLyrics(
+    val lines: List<LyricLine>, val metadata: Map<String, String>,
+    val plainText: String? = null, val plainBlocks: List<String> = emptyList()
+) {
     fun activeIndex(timeMs: Long): Int = lastAtOrBefore(lines, timeMs, LyricLine::timeMs)
 
     fun highlightedLength(index: Int, timeMs: Long, durationMs: Long?): Float {
@@ -67,6 +70,28 @@ internal object LRCParser {
         if (bytes.isEmpty() || bytes.size > MAX_BYTES) return null
         val text = decode(bytes) ?: return null
         return parse(text.removePrefix("\uFEFF"))
+    }
+
+    fun parseEmbedded(bytes: ByteArray): LRCLyrics? {
+        if (bytes.size !in 1..MAX_BYTES) return null
+        val text = decode(bytes)?.removePrefix("\uFEFF")?.trim()?.takeIf { body ->
+            body.any { !it.isWhitespace() } && body.none { it.isISOControl() && it !in "\r\n\t" }
+        } ?: return null
+        if (text.lineSequence().any { lineTag.matchAt(it.trimStart(), 0) != null }) return parse(text)
+        val blocks = buildList {
+            var start = 0
+            while (start < text.length) {
+                var end = minOf(start + 2_048, text.length)
+                if (end < text.length) {
+                    val lineBreak = text.lastIndexOf('\n', end - 1)
+                    if (lineBreak > start + 1024) end = lineBreak + 1
+                    if (text[end - 1].isHighSurrogate()) end--
+                }
+                add(text.substring(start, end))
+                start = end
+            }
+        }
+        return LRCLyrics(emptyList(), emptyMap(), plainText = text, plainBlocks = blocks)
     }
 
     private fun decode(bytes: ByteArray): String? {

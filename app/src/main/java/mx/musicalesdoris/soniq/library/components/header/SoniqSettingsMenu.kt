@@ -27,11 +27,8 @@ import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun SoniqSettingsMenu(
-    theme: PlayerTheme, canImport: Boolean, canRefresh: Boolean,
-    onImport: () -> Unit, onRefresh: () -> Unit, onPlayer: () -> Unit,
-    folderLabel: String?, onFolder: () -> Unit, onRescan: () -> Unit, onDetach: () -> Unit,
-    onShuffle: (() -> Unit)? = null, onAllowDeviceMusic: (() -> Unit)? = null,
-    onProfile: () -> Unit, onEqualizer: () -> Unit
+    theme: PlayerTheme, canImport: Boolean,
+    onImport: () -> Unit, onProfile: () -> Unit, onEqualizer: () -> Unit
 ) {
     LibraryHeaderMenu("Configuración", theme, menuMinWidth = 240.dp) { select ->
         Text("CONFIGURACIÓN", Modifier.padding(start = 14.dp, top = 5.dp, bottom = 5.dp).semantics { heading() },
@@ -41,21 +38,6 @@ internal fun SoniqSettingsMenu(
         SettingsOption("Ecualizador", SoniqSymbol.Settings, theme) { select(onEqualizer) }
         SettingsDivider(theme)
         SettingsOption(stringResource(R.string.import_audio), SoniqSymbol.Import, theme, canImport) { select(onImport) }
-        SettingsOption(stringResource(if (folderLabel == null) R.string.folder_import else R.string.folder_change),
-            SoniqSymbol.Folder, theme, canImport) { select(onFolder) }
-        if (folderLabel != null) {
-            SettingsOption(stringResource(R.string.folder_rescan, folderLabel), SoniqSymbol.Repeat, theme, canImport) {
-                select(onRescan)
-            }
-            SettingsOption(stringResource(R.string.folder_detach), SoniqSymbol.Close, theme, canImport) { select(onDetach) }
-        }
-        if (onAllowDeviceMusic != null) {
-            SettingsOption(stringResource(R.string.device_music_title), SoniqSymbol.Wave, theme) { select(onAllowDeviceMusic) }
-        }
-        SettingsDivider(theme)
-        if (onShuffle != null) SettingsOption("Aleatorio", SoniqSymbol.Shuffle, theme) { select(onShuffle) }
-        SettingsOption(stringResource(R.string.open_player), SoniqSymbol.Play, theme) { select(onPlayer) }
-        SettingsOption(stringResource(R.string.refresh_metadata), SoniqSymbol.Repeat, theme, canRefresh) { select(onRefresh) }
     }
 }
 

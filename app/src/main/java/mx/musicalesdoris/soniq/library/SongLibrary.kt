@@ -31,9 +31,9 @@ class SongLibrary internal constructor(
     private val catalog = database.catalogDao()
     private val collections = database.playlistDao()
     internal val grants = SafGrants(documents, catalog, database.safTreeDao())
-    internal val importer = SongDocumentImporter(database, documents, metadata, artwork, grants)
     private val catalogLock = grants.mutations
     private val lyrics = SongLyricsStore(database, documents)
+    internal val importer = SongDocumentImporter(database, documents, metadata, artwork, grants, lyrics)
     val songs = catalog.observeSongs().map { entries -> entries.map(SongEntity::toSong) }
 
     val playlists = collections.observePlaylists().map { it.map(PlaylistRecord::toPlaylist) }

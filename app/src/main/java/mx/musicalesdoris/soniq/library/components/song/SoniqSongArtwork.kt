@@ -41,7 +41,7 @@ fun SoniqSongArtwork(song: Song, artworkCandidates: List<String>) {
             }
         }
         Text(song.fileFormat, Modifier.align(Alignment.BottomEnd).padding(2.dp)
-            .background(Color(0xDC080C16), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp),
-            color = Color.White, fontSize = 8.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
+            .background(Color(0xDC080C16), RoundedCornerShape(2.dp)).padding(horizontal = 2.dp),
+            color = Color.White, fontSize = 6.3.sp, lineHeight = 8.sp, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
     }
 }

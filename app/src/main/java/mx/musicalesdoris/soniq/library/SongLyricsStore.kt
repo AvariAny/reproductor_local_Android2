@@ -15,15 +15,17 @@ import kotlinx.coroutines.withContext
 import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
 import mx.musicalesdoris.soniq.platform.storage.SongLyricChunk
 import mx.musicalesdoris.soniq.platform.storage.SongLyricsEntity
+import mx.musicalesdoris.soniq.platform.storage.SongEntity
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 import mx.musicalesdoris.soniq.player.LRCParser
 import mx.musicalesdoris.soniq.player.LRCLyrics
 import mx.musicalesdoris.soniq.player.LyricsTiming
 
 internal enum class LyricsOrigin(val code: Int) {
-    NONE(0), MANUAL(1), AUTOMATIC(2), SUPPRESSED(3);
+    NONE(0), MANUAL(1), AUTOMATIC(2), SUPPRESSED(3), EMBEDDED(4);
 
-    val allowsAutomatic get() = this == NONE || this == AUTOMATIC
+    val allowsAutomatic get() = this == NONE || this == AUTOMATIC || this == EMBEDDED
+    val allowsEmbedded get() = this == NONE || this == EMBEDDED
 
     companion object {
         fun from(code: Int?) = entries.firstOrNull { it.code == code } ?: NONE
@@ -46,10 +48,11 @@ internal class SongLyricsStore(
     fun observe(songID: String) = dao.observe(songID).distinctUntilChanged()
 
     suspend fun read(songID: String, revision: Long): LRCLyrics? = withContext(Dispatchers.IO) {
-        val chunks = database.withTransaction {
-            val current = dao.find(songID) ?: return@withTransaction emptyList()
-            if (current.revision != revision || current.digest == null) emptyList() else dao.chunks(songID)
-        }
+        val (origin, chunks) = database.withTransaction {
+            val current = dao.find(songID)?.takeIf { it.revision == revision && it.digest != null }
+                ?: return@withTransaction null
+            LyricsOrigin.from(current.origin) to dao.chunks(songID)
+        } ?: return@withContext null
         val size = chunks.sumOf(ByteArray::size)
         if (size !in 1..LRCParser.MAX_BYTES) return@withContext null
         val data = ByteArray(size)
@@ -58,7 +61,7 @@ internal class SongLyricsStore(
             chunk.copyInto(data, offset)
             offset += chunk.size
         }
-        LRCParser.parse(data)
+        if (origin == LyricsOrigin.EMBEDDED) LRCParser.parseEmbedded(data) else LRCParser.parse(data)
     }
 
     suspend fun importManual(songID: String, uri: Uri): LyricsImportResult = import(songID, uri, null)
@@ -83,9 +86,7 @@ internal class SongLyricsStore(
                 ?: return@documentOperation LyricsImportResult.UNAVAILABLE
             if (LRCParser.parse(data) == null) return@documentOperation LyricsImportResult.INVALID
             currentCoroutineContext().ensureActive()
-            val digest = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") {
-                "%02x".format(it.toInt() and 255)
-            }
+            val digest = digest(data)
 
             database.withTransaction {
                 if (catalog.findByID(songID) == null) return@withTransaction LyricsImportResult.SONG_REMOVED
@@ -101,19 +102,66 @@ internal class SongLyricsStore(
                     revision = if (changed) current.revision + 1 else current.revision,
                     origin = if (sidecar == null) LyricsOrigin.MANUAL.code else LyricsOrigin.AUTOMATIC.code,
                     digest = digest, sourceKey = sourceKey, sourceName = sidecar?.name,
-                    sourceModifiedAt = sidecar?.modifiedAt, sourceSize = sidecar?.size
+                    sourceModifiedAt = sidecar?.modifiedAt, sourceSize = sidecar?.size, embeddedTimed = null
                 )
                 if (next == current) return@withTransaction LyricsImportResult.UNCHANGED
                 dao.save(next)
-                if (changed) {
-                    dao.clearChunks(songID)
-                    dao.insertChunks(data.indices.step(CHUNK_SIZE).mapIndexed { index, start ->
-                        SongLyricChunk(songID, index, data.copyOfRange(start, minOf(data.size, start + CHUNK_SIZE)))
-                    })
-                }
+                if (changed) replaceChunks(songID, data)
                 LyricsImportResult.SAVED
             }
         }
+
+    suspend fun pendingEmbeddedIds(): Set<String> = dao.pendingEmbeddedIds().toHashSet()
+
+    suspend fun scanEmbedded(
+        song: SongEntity, uri: Uri = Uri.parse(song.documentUri), flac: FLACMetadataReader.Metadata? = null
+    ) = documentOperation {
+        val key = song.embeddedKey
+        val previous = dao.find(song.id) ?: SongLyricsEntity(song.id)
+        if (!LyricsOrigin.from(previous.origin).allowsEmbedded || previous.embeddedScanKey == key) {
+            return@documentOperation LyricsImportResult.UNCHANGED
+        }
+        val context = currentCoroutineContext()
+        val candidate = if (flac != null) flac.embeddedLyrics else {
+            val stream = documents.openStream(uri) ?: return@documentOperation LyricsImportResult.UNAVAILABLE
+            stream.use { EmbeddedLyricsReader.read(it, song.sizeBytes) { context.ensureActive() } }
+        }
+        context.ensureActive()
+        val digest = candidate?.let { digest(it.bytes) }
+
+        database.withTransaction {
+            val stored = catalog.findByID(song.id) ?: return@withTransaction LyricsImportResult.SONG_REMOVED
+            val current = dao.find(song.id) ?: SongLyricsEntity(song.id)
+            if (stored.embeddedKey != key || !LyricsOrigin.from(current.origin).allowsEmbedded ||
+                current.embeddedScanKey == key) {
+                return@withTransaction LyricsImportResult.UNCHANGED
+            }
+            if (candidate == null || current.embeddedTimed == true && !candidate.timed) {
+                dao.save(current.copy(embeddedScanKey = key))
+                return@withTransaction LyricsImportResult.UNCHANGED
+            }
+            val changed = current.digest != digest
+            dao.save(current.copy(
+                origin = LyricsOrigin.EMBEDDED.code, embeddedTimed = candidate.timed, embeddedScanKey = key,
+                digest = digest, revision = if (changed) current.revision + 1 else current.revision
+            ))
+            if (changed) replaceChunks(song.id, candidate.bytes)
+            LyricsImportResult.SAVED
+        }
+    }
+
+    private val SongEntity.embeddedKey: String get() =
+        contentSha256 ?: (documentUri + ":" + (sizeBytes ?: -1L))
+
+    private fun digest(data: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it.toInt() and 255) }
+
+    private suspend fun replaceChunks(songID: String, data: ByteArray) {
+        dao.clearChunks(songID)
+        dao.insertChunks(data.indices.step(CHUNK_SIZE).mapIndexed { index, start ->
+            SongLyricChunk(songID, index, data.copyOfRange(start, minOf(data.size, start + CHUNK_SIZE)))
+        })
+    }
 
     suspend fun remove(songID: String): LyricsImportResult = documentOperation {
         database.withTransaction {

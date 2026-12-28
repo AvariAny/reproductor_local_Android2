@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -56,7 +57,17 @@ import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
-internal fun LyricsEntryCard(theme: PlayerTheme, hasLyrics: Boolean, soniq: Boolean, onClick: () -> Unit) {
+internal fun LyricsEntryCard(theme: PlayerTheme, hasLyrics: Boolean, plain: Boolean, soniq: Boolean, onClick: () -> Unit) {
+    val title = when {
+        plain -> R.string.lyrics_title
+        soniq || hasLyrics -> R.string.lyrics_entry
+        else -> R.string.lyrics_add_lrc
+    }
+    val subtitle = when {
+        plain -> R.string.lyrics_entry_plain
+        hasLyrics -> R.string.lyrics_entry_ready
+        else -> R.string.lyrics_add_lrc
+    }
     val shape = RoundedCornerShape(if (soniq) 18.dp else 22.dp)
     Row(
         Modifier.fillMaxWidth().heightIn(min = if (soniq) 72.dp else 68.dp).clip(shape)
@@ -66,9 +77,9 @@ internal fun LyricsEntryCard(theme: PlayerTheme, hasLyrics: Boolean, soniq: Bool
     ) {
         SoniqIcon(SoniqSymbol.Quote, theme.accent, 22.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(stringResource(if (soniq || hasLyrics) R.string.lyrics_entry else R.string.lyrics_add_lrc),
+            Text(stringResource(title),
                 color = theme.primaryText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            if (soniq) Text(stringResource(if (hasLyrics) R.string.lyrics_entry_ready else R.string.lyrics_add_lrc),
+            if (soniq) Text(stringResource(subtitle),
                 color = theme.secondaryText, fontSize = 11.sp)
         }
         SoniqIcon(SoniqSymbol.Right, theme.secondaryText, 19.dp)
@@ -86,12 +97,12 @@ internal fun LyricsView(player: PlayerViewModel, theme: PlayerTheme, onDismiss: 
     val record = selection.record.takeIf { selection.songID == songID }
     val current = loaded?.takeIf { it.matches(songID, record?.revision) && record?.digest != null }
     val hasLyrics = record?.digest != null
+    val hasTiming = current?.lyrics?.lines?.isNotEmpty() == true
     val scope = rememberCoroutineScope()
     var pendingSong by rememberSaveable { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by rememberSaveable { mutableStateOf<Int?>(null) }
     var adjusting by rememberSaveable(songID) { mutableStateOf(false) }
-    var removeSong by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun runAction(action: suspend () -> LyricsImportResult) {
         if (busy) return
@@ -133,14 +144,10 @@ internal fun LyricsView(player: PlayerViewModel, theme: PlayerTheme, onDismiss: 
             }
         }
     ) {
-        if (hasLyrics) {
-            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.Center) {
+        if (hasTiming) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 TextButton(onClick = { adjusting = true }, enabled = !busy) {
                     Text(stringResource(R.string.lyrics_sync), color = theme.accent)
-                }
-                TextButton(onClick = { removeSong = songID }, enabled = !busy) {
-                    Text(stringResource(R.string.lyrics_remove), color = theme.secondaryText)
                 }
             }
         }
@@ -150,8 +157,19 @@ internal fun LyricsView(player: PlayerViewModel, theme: PlayerTheme, onDismiss: 
         }
         when {
             songID != null && current?.lyrics != null -> key(songID, current.revision) {
-                LyricsLines(current.lyrics, songID, playback.isPlaying, playback.currentTime, playback.duration,
-                    timing, player, theme, Modifier.weight(1f))
+                val text = current.lyrics.plainText
+                if (text == null) {
+                    LyricsLines(current.lyrics, songID, playback.isPlaying, playback.currentTime, playback.duration,
+                        timing, player, theme, Modifier.weight(1f))
+                } else {
+                    LazyColumn(Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 28.dp, vertical = 24.dp)) {
+                        items(current.lyrics.plainBlocks) { block ->
+                            Text(block, color = theme.primaryText, fontSize = 21.sp, lineHeight = 29.sp,
+                                modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth())
+                        }
+                    }
+                }
             }
             busy || songID != null && (selection.songID != songID || hasLyrics && current == null) ->
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -173,7 +191,7 @@ internal fun LyricsView(player: PlayerViewModel, theme: PlayerTheme, onDismiss: 
         }
     }
 
-    if (adjusting && songID != null && hasLyrics) {
+    if (adjusting && songID != null && hasTiming) {
         LyricsOffsetDialog(timing, output.key != null, theme, busy, onDismiss = { adjusting = false }) { byOutput, delta ->
             val routeKey = output.key
             if (!byOutput || routeKey != null) runAction {
@@ -182,20 +200,7 @@ internal fun LyricsView(player: PlayerViewModel, theme: PlayerTheme, onDismiss: 
             }
         }
     }
-    removeSong?.let { target ->
-        AlertDialog(
-            onDismissRequest = { removeSong = null },
-            title = { Text(stringResource(R.string.lyrics_remove)) },
-            text = { Text(stringResource(R.string.lyrics_remove_confirmation)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    removeSong = null
-                    runAction { player.removeLyrics(target) }
-                }) { Text(stringResource(R.string.lyrics_remove)) }
-            },
-            dismissButton = { TextButton(onClick = { removeSong = null }) { Text(stringResource(R.string.lyrics_cancel)) } }
-        )
-    }
+
 }
 
 @Composable

@@ -20,7 +20,7 @@ import mx.musicalesdoris.soniq.library.sections.favorites.SoniqFavoritesActions
 
 @Composable
 internal fun SoniqArtistDetailView(
-    artist: ArtistSummary, catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions,
+    artist: ArtistSummary, theme: PlayerTheme, actions: LibrarySongActions,
     onAlbum: (AlbumSummary) -> Unit
 ) {
     val songs = artist.songs
@@ -37,6 +37,10 @@ internal fun SoniqArtistDetailView(
                     ArtistAvatar(artist, theme, Modifier.size(138.dp).shadow(12.dp, CircleShape), edge = 480)
                 }
             }
+            item {
+                SoniqFavoritesActions(songs.any(Song::isAvailable), theme,
+                    { actions.play(songs, null, false, artist.name) }, { actions.play(songs, null, true, artist.name) })
+            }
             item { CollectionHeading("Álbumes del artista", theme) { LibrarySort("Recientes", newestFirst, theme) { newestFirst = !newestFirst } } }
             if (albums.isEmpty()) item { LibraryEmpty("Aún no hay álbumes de este artista", SoniqSymbol.Grid, theme) }
             items(albumRows, key = { "album:" + it.first().id }) { row ->
@@ -45,12 +49,6 @@ internal fun SoniqArtistDetailView(
                     if (columns == 2 && row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            item { CollectionHeading("Canciones del artista", theme) }
-            item {
-                SoniqFavoritesActions(songs.any(Song::isAvailable), theme,
-                    { actions.play(songs, null, false, artist.name) }, { actions.play(songs, null, true, artist.name) })
-            }
-            collectionSongs(songs, artist.name, catalog, theme, actions)
         }
     }
 }

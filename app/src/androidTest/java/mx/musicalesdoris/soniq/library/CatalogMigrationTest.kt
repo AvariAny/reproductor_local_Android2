@@ -36,7 +36,7 @@ class CatalogMigrationTest {
                 db.version = 1
             }
             val migrated = Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6, SoniqDatabase.MIGRATION_6_7).build()
+                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6, SoniqDatabase.MIGRATION_6_7, SoniqDatabase.MIGRATION_7_8).build()
             try {
                 val item = migrated.catalogDao().snapshot().single()
                 assertEquals("legacy", item.id)
@@ -52,11 +52,11 @@ class CatalogMigrationTest {
         Unit
     }
 
-    @Test fun migratesVersionsTwoThroughSixWithMetadataGrantsAndRelationships() = runBlocking {
+    @Test fun migratesVersionsTwoThroughSevenWithMetadataGrantsAndRelationships() = runBlocking {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val tableKey = "$"+ "{TABLE_NAME}"
-        for (version in 2..6) {
+        for (version in 2..7) {
             val name = "s4-migration-$version-${UUID.randomUUID()}.db"
             val path = context.getDatabasePath(name)
             path.parentFile?.mkdirs()
@@ -100,10 +100,15 @@ class CatalogMigrationTest {
                         db.execSQL("INSERT INTO saf_root VALUES ('content://documents/tree/folder', 'Original', 0)")
                         db.execSQL("INSERT INTO saf_tree_entries VALUES ('old/excluded', NULL, NULL, NULL, NULL, 1)")
                     }
+                    if (version == 7) {
+                        db.execSQL("INSERT INTO song_lyrics (songID,origin,revision,offsetMs,digest) VALUES ('stable-uuid',1,2,175,'manual')")
+                        db.execSQL("INSERT INTO song_lyric_chunks VALUES ('stable-uuid',0,?)",
+                            arrayOf("[00:01]Letra guardada".toByteArray()))
+                    }
                     db.version = version
                 }
                 Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6, SoniqDatabase.MIGRATION_6_7)
+                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6, SoniqDatabase.MIGRATION_6_7, SoniqDatabase.MIGRATION_7_8)
                     .build().useDatabase { db ->
                         val item = db.catalogDao().snapshot().single()
                         assertEquals("stable-uuid", item.id)
@@ -122,8 +127,19 @@ class CatalogMigrationTest {
                         assertEquals(if (version >= 5) "Original" else null, db.safTreeDao().currentRoot()?.label)
                         if (version >= 5) assertTrue(requireNotNull(db.safTreeDao().findEntry("old/excluded")).excluded)
                         assertTrue(db.mediaCatalogDao().entries("external_primary").isEmpty())
-                        assertNull(db.lyricsDao().find(item.id))
-                        assertTrue(db.lyricsDao().chunks(item.id).isEmpty())
+                        if (version == 7) {
+                            val lyrics = checkNotNull(db.lyricsDao().find(item.id))
+                            assertEquals(LyricsOrigin.MANUAL.code, lyrics.origin)
+                            assertEquals(2L, lyrics.revision)
+                            assertEquals(175, lyrics.offsetMs)
+                            assertNull(lyrics.embeddedScanKey)
+                            assertNull(lyrics.embeddedTimed)
+                            assertEquals("Letra guardada", mx.musicalesdoris.soniq.player.LRCParser
+                                .parse(db.lyricsDao().chunks(item.id).single())?.lines?.single()?.text)
+                        } else {
+                            assertNull(db.lyricsDao().find(item.id))
+                            assertTrue(db.lyricsDao().chunks(item.id).isEmpty())
+                        }
                         if (version >= 4) {
                             db.openHelper.readableDatabase.query("SELECT songID FROM playlist_songs").use {
                                 assertTrue(it.moveToFirst())

@@ -25,7 +25,9 @@ internal data class SongLyricsEntity(
     val sourceKey: String? = null,
     val sourceName: String? = null,
     val sourceModifiedAt: Long? = null,
-    val sourceSize: Long? = null
+    val sourceSize: Long? = null,
+    val embeddedScanKey: String? = null,
+    val embeddedTimed: Boolean? = null
 )
 
 @Entity(
@@ -44,6 +46,14 @@ internal interface LyricsDao {
 
     @Query("SELECT * FROM song_lyrics WHERE songID = :songID")
     suspend fun find(songID: String): SongLyricsEntity?
+
+    @Query("""
+        SELECT songs.id FROM songs LEFT JOIN song_lyrics ON songID = songs.id
+        WHERE (origin IS NULL OR origin IN (0, 4))
+          AND (embeddedScanKey IS NULL OR embeddedScanKey !=
+               COALESCE(contentSha256, documentUri || ':' || COALESCE(sizeBytes, -1)))
+    """)
+    suspend fun pendingEmbeddedIds(): List<String>
 
     @Query("SELECT bytes FROM song_lyric_chunks WHERE songID = :songID ORDER BY part")
     suspend fun chunks(songID: String): List<ByteArray>

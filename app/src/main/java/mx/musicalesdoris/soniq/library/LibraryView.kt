@@ -112,12 +112,10 @@ internal fun LibraryView(
     }
     val importing by library.importing.collectAsStateWithLifecycle()
     val notice by library.notice.collectAsStateWithLifecycle()
-    val folderRoot by library.folderRoot.collectAsStateWithLifecycle()
     val folderScan by library.folderScan.collectAsStateWithLifecycle()
     val deviceScanning by library.deviceScanning.collectAsStateWithLifecycle()
-    val allowDeviceMusic = rememberDeviceMusicPermission(library)
+    rememberDeviceMusicPermission(library)
     val deviceScanLabel = stringResource(R.string.device_music_scanning)
-    val openFolderPicker = rememberFolderPicker(library)
     val canImport = !importing && folderScan?.running != true
     val songsTitle = stringResource(R.string.songs)
     val importingLabel = stringResource(R.string.importing)
@@ -232,14 +230,7 @@ internal fun LibraryView(
                 val chrome: @Composable (LibraryHeaderOptions?) -> Unit = { options ->
                     AppHeader((parent ?: if (detail == null) visibleSection else settledSection).title, theme, if (detail == null) null else ::closeDetail, options) {
                         SoniqSettingsMenu(
-                            theme, canImport, canImport && !refreshing && catalog.songs.isNotEmpty(),
-                            openPicker, { library.refresh(forceMetadata = true) }, { openPlayer() },
-                            folderRoot?.label, openFolderPicker, { library.scanFolder() }, library::detachFolder,
-                            onShuffle = if (detail == null && visibleSection == LibrarySection.SONGS &&
-                                settledSection == LibrarySection.SONGS && catalog.songs.any(Song::isAvailable)) {
-                                { actions.play(catalog.songs, null, true, songsTitle) }
-                            } else null,
-                            onAllowDeviceMusic = allowDeviceMusic,
+                            theme, canImport, openPicker,
                             onProfile = { showProfile = true },
                             onEqualizer = { showEqualizer = true }
                         )

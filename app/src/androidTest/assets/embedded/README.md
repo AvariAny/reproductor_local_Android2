@@ -1,0 +1,1 @@
+Fixtures sintéticos para la etapa 10.3. Cada audio contiene una onda sinusoidal de tres segundos a 44,1 kHz. MP3, FLAC, AAC y ALAC se codificaron con FFmpeg local. Los cuadros ID3 se añadieron sobre los MP3 de prueba. Los FLAC y MP4 llevan etiquetas Vorbis y ©lyr generadas por el muxer. Los textos son frases de prueba. No se usaron canciones ni archivos del catálogo personal.

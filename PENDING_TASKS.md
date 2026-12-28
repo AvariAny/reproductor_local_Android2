@@ -216,3 +216,12 @@ Los números históricos de 4.1 quedan preservados: **21 implementadas, 13 parci
 | NV-01, VS-01, VS-02, QA-02 | Layouts adaptados y comprobaciones de teclado y foco. [6.1 C QA](STAGE_6_1_C_QA_REPORT.md). | B.2 aprobada por el usuario. Revisión física de C pendiente. |
 | PF-01, PF-02, PF-03 | Proyección y búsqueda antes/después en tres tamaños Room. SAF real de 500 archivos y pruebas de transporte. [6.2 QA](STAGE_6_2_QA_REPORT.md). | Los resultados corresponden a emuladores. La energía física y el estrés prolongado quedan pendientes. |
 | QA-01, QA-03, RP-03 | Compatibilidad, actualización, seguridad y persistencia registradas por alcance. [6.3 QA](STAGE_6_3_QA_REPORT.md). | Aceptación física final, periféricos y APIs sin imagen pendientes. |
+
+
+## Evidencia de la etapa 10.3
+
+| ID | Implementación y evidencia técnica | Aceptación |
+| --- | --- | --- |
+| 10.3-01 | Extracción local, Room aditivo, prioridad y visualización. [Comprobaciones](build/stage10.3/EMBEDDED_LYRICS_REPORT.md). | Validación física pendiente. |
+| 10.3-02 a 05 | Detalle de artista, menú, opción de eliminar y distintivo. [Comparaciones](build/stage10.3/visual-evidence/). | Validación visual física pendiente. |
+| 10.3-06 y 07 | Identificación de separación en cuadrícula y barra azul pendiente de referencia marcada. [Diagnóstico](build/stage10.3/STAGE_10_3_REPORT.md). | Pendientes. |

@@ -85,7 +85,8 @@ internal fun SoniqPlayerView(
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var showLyrics by rememberSaveable { mutableStateOf(false) }
     val lyricSelection by player.lyricSelection.collectAsStateWithLifecycle()
-    val hasLyrics = lyricSelection.songID == playback.selectedSongID && lyricSelection.record?.digest != null
+    val lyrics = lyricSelection.record?.takeIf { lyricSelection.songID == playback.selectedSongID && it.digest != null }
+    val hasLyrics = lyrics != null
     var outputFailed by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, contentAlignment = Alignment.TopCenter) {
         val artworkMaximum = (maxHeight - 432.dp).coerceIn(192.dp, 440.dp)
@@ -146,7 +147,7 @@ internal fun SoniqPlayerView(
             Spacer(Modifier.height(22.dp))
             SoniqQueueCard(playback.queueIDs.size) { showQueue = true }
             Spacer(Modifier.height(12.dp))
-            LyricsEntryCard(theme, hasLyrics, soniq = true) { showLyrics = true }
+            LyricsEntryCard(theme, hasLyrics, plain = lyrics?.embeddedTimed == false, soniq = true) { showLyrics = true }
         }
     }
 

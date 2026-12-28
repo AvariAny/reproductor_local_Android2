@@ -92,6 +92,7 @@
     <string name="lyrics_title">Letras</string>
     <string name="lyrics_entry">Letras sincronizadas</string>
     <string name="lyrics_entry_ready">Seguir la canción línea por línea</string>
+    <string name="lyrics_entry_plain">Leer la letra</string>
     <string name="lyrics_add_lrc">Agrega un archivo .lrc</string>
     <string name="lyrics_add">Agregar</string>
     <string name="lyrics_replace">Cambiar</string>

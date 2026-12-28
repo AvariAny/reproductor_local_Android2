@@ -74,7 +74,8 @@ internal fun PlayerView(
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var showLyrics by rememberSaveable { mutableStateOf(false) }
     val lyricSelection by player.lyricSelection.collectAsStateWithLifecycle()
-    val hasLyrics = lyricSelection.songID == playback.selectedSongID && lyricSelection.record?.digest != null
+    val lyrics = lyricSelection.record?.takeIf { lyricSelection.songID == playback.selectedSongID && it.digest != null }
+    val hasLyrics = lyrics != null
     BoxWithConstraints(Modifier.fillMaxSize().background(theme.background), contentAlignment = Alignment.TopCenter) {
         ThemePlayerBackdrop(theme)
         val width = (maxWidth - theme.layout.artworkHorizontalInset)
@@ -153,7 +154,7 @@ internal fun PlayerView(
                     enabled = playback.canAdvance, colors = listOf(theme.surface, theme.surface), border = theme.border, onClick = player::nextSong)
             }
             PlayerActionCard(stringResource(R.string.queue_title), SoniqSymbol.Queue, theme) { showQueue = true }
-            LyricsEntryCard(theme, hasLyrics, soniq = false) { showLyrics = true }
+            LyricsEntryCard(theme, hasLyrics, plain = lyrics?.embeddedTimed == false, soniq = false) { showLyrics = true }
             PlayerActionCard(stringResource(R.string.import_audio), SoniqSymbol.Import, theme, onImport)
         }
     }

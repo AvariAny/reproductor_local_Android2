@@ -22,9 +22,9 @@ internal fun ArtistDetailView(
     }
     layout(actions.collectionHeader(artist.name, artist.songs)) {
         if (theme.variant(LibraryComponent.artistDetail) == ComponentVariantID.soniq) {
-            SoniqArtistDetailView(artist, catalog, theme, actions, onOpenAlbum)
+            SoniqArtistDetailView(artist, theme, actions, onOpenAlbum)
         } else {
-            StandardArtistDetailView(artist, catalog, theme, actions, onOpenAlbum)
+            StandardArtistDetailView(artist, theme, actions, onOpenAlbum)
         }
     }
 }

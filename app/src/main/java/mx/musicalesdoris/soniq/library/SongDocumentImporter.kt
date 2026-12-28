@@ -27,7 +27,8 @@ internal class SongDocumentImporter(
     private val documents: AudioDocumentAccess,
     private val metadata: AudioMetadataAccess,
     private val artwork: ArtworkFiles,
-    private val grants: SafGrants
+    private val grants: SafGrants,
+    private val lyrics: SongLyricsStore
 ) {
     private val catalog = database.catalogDao()
     private val trees = database.safTreeDao()
@@ -61,23 +62,33 @@ internal class SongDocumentImporter(
 
     suspend fun refreshCatalog(forceMetadata: Boolean): Int = withContext(Dispatchers.IO) {
         var failures = 0
+        val pendingLyrics = lyrics.pendingEmbeddedIds()
         for (row in catalog.snapshot()) {
             currentCoroutineContext().ensureActive()
-            if (!forceMetadata && Uri.parse(row.documentUri).authority == "media") continue
+            if (!forceMetadata && Uri.parse(row.documentUri).authority == "media" && row.id !in pendingLyrics) continue
             grants.mutations.withLock {
                 val current = catalog.findByID(row.id) ?: return@withLock
                 val uri = Uri.parse(current.documentUri)
-                if (!forceMetadata && uri.authority == "media") return@withLock
+                if (!forceMetadata && uri.authority == "media") {
+                    if (current.isAvailable && current.id in pendingLyrics) lyrics.scanEmbedded(current)
+                    return@withLock
+                }
                 val available = documents.canOpen(uri)
                 val fallback = if (available) null else media.bySong(current.id).firstOrNull {
                     documents.canOpen(Uri.parse(it.uri))
                 }
                 if (fallback != null) {
-                    catalog.update(current.copy(documentUri = fallback.uri, isAvailable = true))
+                    val restored = current.copy(documentUri = fallback.uri, isAvailable = true)
+                    catalog.update(restored)
+                    if (restored.id in pendingLyrics) lyrics.scanEmbedded(restored)
                     return@withLock
                 }
                 catalog.updateAvailability(current.id, available)
-                if (!available || current.metadataScanned && !forceMetadata) return@withLock
+                if (!available) return@withLock
+                if (current.metadataScanned && !forceMetadata) {
+                    if (current.id in pendingLyrics) lyrics.scanEmbedded(current)
+                    return@withLock
+                }
                 if (attemptDocument {
                         val info = documents.describe(uri) ?: throw IOException("Missing display name")
                         refreshSong(current, uri, info)
@@ -105,7 +116,10 @@ internal class SongDocumentImporter(
                     recorded.fileName == info.fileName && recorded.sizeBytes == info.sizeBytes &&
                     recorded.songID == existing.id && existing.metadataScanned
                 if (!unchanged) refreshSong(existing, Uri.parse(existing.documentUri), info)
-                else catalog.updateAvailability(existing.id, true)
+                else {
+                    catalog.updateAvailability(existing.id, true)
+                    lyrics.scanEmbedded(existing)
+                }
                 Result.Existing(existing.id)
             } else importDocument(uri, recoveryID = null, knownInfo = info)
         } ?: return@withLock TreeImport(TreeResult.REJECTED)
@@ -118,9 +132,10 @@ internal class SongDocumentImporter(
         val source = previous.sourceFolderKey?.let { key ->
             previous.sourceFolderLabel?.let { FolderSource(key, it) }
         }
-        val entry = readSong(previous, uri, previous.documentKey, info.copy(folder = info.folder ?: source),
+        val read = readSong(previous, uri, previous.documentKey, info.copy(folder = info.folder ?: source),
             documents.fingerprint(uri) ?: throw IOException("Empty or unreadable document"))
-        update(previous, entry)
+        update(previous, read.entry)
+        scanEmbedded(read.entry, uri, read.flac)
     }
 
     private suspend fun importDocument(
@@ -138,6 +153,7 @@ internal class SongDocumentImporter(
             documents.canOpen(Uri.parse(target.documentUri))
         ) {
             catalog.updateAvailability(target.id, true)
+            lyrics.scanEmbedded(target)
             return Result.Existing(target.id)
         }
 
@@ -152,6 +168,7 @@ internal class SongDocumentImporter(
             val existing = target ?: knownAlias(uri, info)
             val linkedByFile = target == null && existing != null
             if (linkedByFile && Uri.parse(requireNotNull(existing).documentUri).authority != "media") {
+                lyrics.scanEmbedded(existing)
                 return Result.Existing(existing.id)
             }
             val fingerprint = documents.fingerprint(uri) ?: throw IOException("Empty or unreadable document")
@@ -163,11 +180,12 @@ internal class SongDocumentImporter(
                 if (fingerprint.sha256 != knownChecksum) throw IOException("Document content could not be verified")
             }
 
-            val entry = readSong(existing, uri, key, info, fingerprint).copy(
+            val read = readSong(existing, uri, key, info, fingerprint)
+            val entry = read.entry.copy(
                 readGrantUri = grant.takeIf { documents.hasPersistedAccess(uri) }
             )
             val explicitExclusions = if (knownInfo == null) excludedMediaAliases(uri, fingerprint) else emptyList()
-            return withContext(NonCancellable) {
+            val result = withContext(NonCancellable) {
                 if (existing != null) {
                     update(existing, entry, explicitExclusions)
                     saved = true
@@ -190,6 +208,8 @@ internal class SongDocumentImporter(
                     }
                 }
             }
+            scanEmbedded(entry, uri, read.flac)
+            return result
         } finally {
             if (!saved && !hadGrant) withContext(NonCancellable) { grants.releaseOrphan(grant) }
         }
@@ -205,14 +225,21 @@ internal class SongDocumentImporter(
         return excluded.filter { it.digest == hash }
     }
 
-    internal fun readSong(
+    internal data class SongRead(val entry: SongEntity, val flac: FLACMetadataReader.Metadata?)
+
+    internal suspend fun scanEmbedded(song: SongEntity, uri: Uri, flac: FLACMetadataReader.Metadata?) {
+        lyrics.scanEmbedded(song, uri, flac)
+    }
+
+    internal suspend fun readSong(
         existing: SongEntity?,
         uri: Uri,
         key: String,
         document: AudioDocumentAccess.Document,
         fingerprint: AudioDocumentAccess.Fingerprint
-    ): SongEntity {
-        val flac = documents.openStream(uri)?.buffered()?.use(FLACMetadataReader::read)
+    ): SongRead {
+        val context = currentCoroutineContext()
+        val flac = documents.openStream(uri)?.buffered()?.use { FLACMetadataReader.read(it) { context.ensureActive() } }
         val common = metadata.read(uri, readArtwork = flac?.pictures.isNullOrEmpty())
             ?: throw IOException("Document has no audio")
         val commonNames = SongNameParser.parse(document.fileName.substringBeforeLast('.'), common.title, common.artist)
@@ -226,7 +253,7 @@ internal class SongDocumentImporter(
         val commonArtwork = common.artwork ?: if (flacArtwork == null && !flac?.pictures.isNullOrEmpty()) {
             metadata.read(uri)?.artwork
         } else null
-        return SongEntity(
+        val entry = SongEntity(
             id = id,
             documentKey = key,
             documentUri = uri.toString(),
@@ -249,6 +276,7 @@ internal class SongDocumentImporter(
             readGrantUri = if (uri.authority == "media") existing?.readGrantUri else documents.grantUri(uri).toString(),
             favoritedAt = existing?.favoritedAt
         )
+        return SongRead(entry, flac)
     }
 
     private suspend fun update(

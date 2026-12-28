@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [SongEntity::class, PlaylistEntity::class, PlaylistSongEntity::class,
         SafRoot::class, SafTreeEntry::class, MediaCatalogEntry::class,
         SongLyricsEntity::class, SongLyricChunk::class],
-    version = 7
+    version = 8
 )
 abstract class SoniqDatabase : RoomDatabase() {
     abstract fun catalogDao(): CatalogDao
@@ -19,6 +19,12 @@ abstract class SoniqDatabase : RoomDatabase() {
     internal abstract fun lyricsDao(): LyricsDao
 
     companion object {
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE song_lyrics ADD COLUMN embeddedScanKey TEXT")
+                db.execSQL("ALTER TABLE song_lyrics ADD COLUMN embeddedTimed INTEGER")
+            }
+        }
         val MIGRATION_6_7 = object : Migration(6, 7) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(

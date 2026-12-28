@@ -23,29 +23,31 @@ internal object FLACMetadataReader {
         var duration: Long? = null,
         internal var albumArtist: String? = null,
         internal var artwork: ByteArray? = null,
-        internal var frontArtwork: ByteArray? = null
+        internal var frontArtwork: ByteArray? = null,
+        internal var embeddedLyrics: EmbeddedLyricsReader.Candidate? = null
     ) {
         val artist: String? get() = artists.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: albumArtist
         val pictures: List<ByteArray> get() = listOfNotNull(frontArtwork, artwork)
     }
 
-    fun read(input: InputStream): Metadata? {
+    fun read(input: InputStream, readArtwork: Boolean = true, checkActive: () -> Unit = {}): Metadata? {
         if (input.block(4)?.contentEquals("fLaC".toByteArray()) != true) return null
         val metadata = Metadata()
         var scanned = 0
         repeat(128) {
+            checkActive()
             val header = input.block(4) ?: return metadata
             val kind = header[0].toInt() and 0x7F
             val length = ((header[1].toInt() and 255) shl 16) or
                 ((header[2].toInt() and 255) shl 8) or (header[3].toInt() and 255)
             scanned += length
             if (scanned > MAX_SCAN) return metadata
-            val useful = (kind == 0 && length == 34) || ((kind == 4 || kind == 6) && length <= MAX_BLOCK)
+            val useful = (kind == 0 && length == 34) || ((kind == 4 || kind == 6 && readArtwork) && length <= MAX_BLOCK)
             if (useful) {
                 val bytes = input.block(length) ?: return metadata
                 when (kind) {
                     0 -> if (metadata.duration == null) metadata.duration = duration(bytes)
-                    4 -> comments(bytes, metadata)
+                    4 -> comments(bytes, metadata, readArtwork)
                     6 -> picture(bytes, metadata)
                 }
             } else if (!input.discard(length)) {
@@ -63,7 +65,7 @@ internal object FLACMetadataReader {
         return if (sampleRate > 0 && samples > 0) samples * 1000 / sampleRate else null
     }
 
-    private fun comments(data: ByteArray, result: Metadata) {
+    private fun comments(data: ByteArray, result: Metadata, readArtwork: Boolean) {
         val cursor = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN)
         if (!cursor.skip(cursor.count() ?: return)) return
         val count = cursor.count()?.takeIf { it <= 10_000 } ?: return
@@ -84,8 +86,12 @@ internal object FLACMetadataReader {
                 "GENRE" -> if (result.genre == null) result.genre = value
                 "TRACKNUMBER" -> value.substringBefore('/').trim().toIntOrNull()
                     ?.takeIf { it > 0 }?.let { result.trackNumber = it }
-                "METADATA_BLOCK_PICTURE" -> decode(value)?.let { picture(it, result) }
-                "COVERART" -> if (result.artwork == null) result.artwork = decode(value)?.takeIf { it.size <= MAX_IMAGE }
+                "METADATA_BLOCK_PICTURE" -> if (readArtwork) decode(value)?.let { picture(it, result) }
+                "COVERART" -> if (readArtwork && result.artwork == null) result.artwork = decode(value)?.takeIf { it.size <= MAX_IMAGE }
+                else -> if (EmbeddedLyricsReader.isLyricsTag(raw.substringBefore('='))) {
+                    val candidate = EmbeddedLyricsReader.text(value)
+                    result.embeddedLyrics = result.embeddedLyrics?.prefer(candidate) ?: candidate
+                }
             }
         }
     }

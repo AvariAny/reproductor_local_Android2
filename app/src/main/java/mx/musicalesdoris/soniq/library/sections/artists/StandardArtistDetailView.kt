@@ -16,7 +16,7 @@ import mx.musicalesdoris.soniq.platform.ui.collectionInfo
 
 @Composable
 internal fun StandardArtistDetailView(
-    artist: ArtistSummary, catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions,
+    artist: ArtistSummary, theme: PlayerTheme, actions: LibrarySongActions,
     onAlbum: (AlbumSummary) -> Unit
 ) {
     var newestFirst by rememberSaveable { mutableStateOf(true) }
@@ -41,7 +41,5 @@ internal fun StandardArtistDetailView(
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
-        item { StandardLibraryHeading("Canciones", theme) }
-        collectionSongs(songs, artist.name, catalog, theme, actions)
     }
 }
