@@ -1,6 +1,6 @@
 # Arquitectura
 
-Android 12.6.0 · Referencia iOS `ReproductorLocal/ARCHITECTURE.md` en `09ae9902a148edb763c5a8b336520df69583cb14`. SHA-256 del documento de referencia con saltos LF `31febefeeef2146bd780549c4d267c5024c97a09fef9bacc5191f65ea711f233`.
+Android 12.7.0 · Referencia iOS `ReproductorLocal/ARCHITECTURE.md` en `09ae9902a148edb763c5a8b336520df69583cb14`. SHA-256 del documento de referencia con saltos LF `31febefeeef2146bd780549c4d267c5024c97a09fef9bacc5191f65ea711f233`.
 
 La raíz de producción es `app/src/main/java/mx/musicalesdoris/soniq/`. Cada ruta se obtiene quitando ReproductorLocal/, pasando solo los paquetes a minúscula y cambiando Swift por Kotlin. MainActivity inicia la app y AudioOutputAction abre la ruta del sistema. Estas dos excepciones y las piezas de soporte están en [adaptaciones](PLATFORM_ADAPTATIONS.md).
 
@@ -32,13 +32,13 @@ PlayerThemeID identifica la experiencia completa. ThemeStore observa selectedPla
 
 LibraryView mantiene la sección y el detalle por ID al entrar y volver de Perfil. AppHeader y la navegación quedan fuera de las listas. Cada pantalla elige Soniq o Standard. Dentro de Standard, Neon y Aurora tienen cabeceras, filas, barras y minirreproductores propios. El ancho útil, la visibilidad del teclado y los insets determinan el espacio de la lista. Deslizar horizontalmente cambia de sección salvo mientras se escribe. El mini permanece anclado y abre la misma hoja por toque o arrastre.
 
-Canciones busca por título. Favoritos ordena por fecha de favorito. Listas conserva membresía y posición. Álbumes identifica título y artista, con portada propia o de otro miembro. Artistas mantiene los álbumes de SONIQ y ofrece además canciones individuales en Standard. Géneros conserva Desconocido. Carpetas usa la clave de origen sin depender del texto visible. Cada destino de reproducción entrega UUID, colección, orden y contexto.
+Canciones busca por título en el índice compartido con Favoritos Standard. La clave NFKD se construye una vez por catálogo y compara coincidencias parciales, sin modificar la identidad de cada pista. Favoritos ordena por fecha de favorito. Listas conserva membresía y posición. Álbumes identifica título y artista, con portada propia o de otro miembro. Artistas mantiene los álbumes de SONIQ y ofrece además canciones individuales en Standard. Géneros conserva Desconocido. Carpetas usa la clave de origen sin depender del texto visible. Cada destino de reproducción entrega UUID, colección, orden y contexto.
 
 El menú SONIQ ofrece Perfil, Ecualizador e Importar. Neon y Aurora ofrecen Reproductor, Perfil, Temas e Importar. En esos dos temas se accede al ecualizador desde Perfil. El editor local permite cambiar el nombre, sustituir la foto o retirarla. ErrorAlert presenta los fallos pendientes sobre el destino activo. Una validación propia del editor permanece junto a la operación.
 
 ## Cola, sesión y recuperación
 
-PlayerViewModel emite comandos. Una sola instancia de AudioPlayerService conserva la cola mientras la pantalla se recrea. El modo real se aplica a PlaybackQueue, que proyecta su valor a MediaSession. ExoPlayer recibe una sola pista y no repite de forma independiente. El reloj de posición llega a los controles temporales y a las letras. Las pantallas de transporte y biblioteca observan una proyección sin reloj.
+PlayerViewModel emite comandos. Una sola instancia de AudioPlayerService conserva la cola mientras la pantalla se recrea. El modo real se aplica a PlaybackQueue, que proyecta su valor a MediaSession. ExoPlayer recibe una sola pista y no repite de forma independiente. Media3 mantiene la intención durante una pérdida transitoria de foco. La fase de interrupción se observa por MediaSession y la pausa explícita cancela la reanudación. El reloj de posición llega a los controles temporales y a las letras. Las pantallas de transporte y biblioteca observan una proyección sin reloj.
 
 El orden activo conserva una secuencia original y los UUID temporalmente inaccesibles. Repetir una pista actúa sobre fin natural. Repetir todo vuelve al inicio o baraja el orden evitando iniciar por la anterior cuando hay alternativas. Limpiar siguientes quita la vuelta completa. Un avance de recuperación descarta una pista de la sesión. Una pausa, una orden posterior o una supresión de audio impiden que el fallo inicie reproducción por su cuenta.
 
@@ -46,7 +46,7 @@ El coordinador espera la última escritura, lee posición y orden juntos y contr
 
 ## Mantenimiento de la biblioteca
 
-SongLibrary comparte el bloqueo de mutaciones SAF con los importadores y la inspección de portadas. La identidad se resuelve antes de insertar. LibraryImport conserva el orden de URI y clasifica resultados. La proyección de Room genera índices por UUID, álbum, artista, carpeta y género fuera del hilo de interfaz. SnapshotWriter ordena ediciones sin persistir otro catálogo. Las transacciones de Room protegen las relaciones y las escrituras de preferencias usan DataStore.
+SongLibrary comparte el bloqueo de mutaciones SAF con los importadores y la inspección de portadas. El diálogo de Almacenamiento confirma únicamente las portadas candidatas medidas y el borrado comprueba de nuevo las referencias de Room y sesión. La identidad se resuelve antes de insertar. LibraryImport conserva el orden de URI y clasifica resultados. La proyección de Room genera índices por UUID, álbum, artista, carpeta y género fuera del hilo de interfaz. SnapshotWriter ordena ediciones sin persistir otro catálogo. Las transacciones de Room protegen las relaciones y las escrituras de preferencias usan DataStore.
 
 ### Reglas que deben conservarse
 
@@ -389,7 +389,7 @@ SongLibrary comparte el bloqueo de mutaciones SAF con los importadores y la insp
 | `library/sections/genres/StandardGenreDetailView.kt` | Presenta GenreDetail en la variante compartida Standard. |
 | `library/sections/genres/StandardGenresView.kt` | Presenta Genres en la variante compartida Standard. |
 | `library/sections/LibraryEmptySectionView.kt` | Presenta ausencia de contenido de biblioteca. |
-| `library/sections/LibraryStorageView.kt` | Desglose de uso, limpieza manual de portadas elegibles y vaciado de RAM. |
+| `library/sections/LibraryStorageView.kt` | Desglose actualizable, confirmación de portadas elegibles y vaciado de RAM independiente. |
 | `library/sections/LocalProfileView.kt` | Ambos conservan acceso al mini. Swift lo aloja en LocalProfileView con hojas propias. Android lo conserva como componente padre en LibraryWithAnchoredMiniPlayer. |
 | `library/sections/playlists/PlaylistDetailView.kt` | Coordina la presentación de PlaylistDetail y despacha la variante o sus acciones. |
 | `library/sections/playlists/PlaylistEditorView.kt` | Edición de nombre, descripción y portada. Pending status y ciclo modal con APIs nativas. |
@@ -426,7 +426,7 @@ SongLibrary comparte el bloqueo de mutaciones SAF con los importadores y la insp
 | `player/audio/AudioPlaying.kt` | Unidad de control y estado observable de Swift. Kotlin ofrece contrato de transporte de MediaSession y posición precisa con ID. |
 | `player/audio/NowPlayingController.kt` | Metadatos, portada externa, sesión, admisión de controladores y comandos de cola. |
 | `player/audio/PlaybackProgress.kt` | Ambos usan posición del motor. Swift conserva ObservableObject acotado y DurationText. Kotlin usa un valor separado y proyección de biblioteca sin reloj. |
-| `player/audio/PlaybackState.kt` | Intención, reproducción efectiva, carga, error, reloj, orden, contexto y modos. |
+| `player/audio/PlaybackState.kt` | Intención de reproducción, fase efectiva con supresión y fin, error, reloj, orden, contexto y modos. |
 | `player/lyrics/LRCLyrics.kt` | Ambos interpretan versos y palabras LRC. Android también representa texto plano y limita entradas. |
 | `player/lyrics/LyricsModel.kt` | Offset, letra y reloj. Swift observa el UUID y fuentes LRC. Kotlin observa además procedencia y revisión para letras incrustadas. |
 | `player/lyrics/LyricsView.kt` | Presenta letras, sincronización e importación manual. Lectura libre o sincronizada. Calibración solo con marcas |

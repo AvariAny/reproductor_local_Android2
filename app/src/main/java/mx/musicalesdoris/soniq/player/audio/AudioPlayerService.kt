@@ -82,13 +82,12 @@ class AudioPlayerService : MediaSessionService() {
             override fun onPlayerError(error: PlaybackException) {
                 val id = queue.selectedSongID ?: return
                 val revision = selectionRevision
-                val intended = player.playWhenReady
+                val intended = canContinueAutomatically()
                 // Run outside the listener callback, after Media3 finishes entering IDLE.
                 scope.launch(Dispatchers.Main) {
                     if (session == null || selectionRevision != revision || id != queue.selectedSongID ||
                         player.playerError !== error) return@launch
-                    val advance = intended && player.playWhenReady &&
-                        player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE &&
+                    val advance = intended && canContinueAutomatically() &&
                         error.errorCode != PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED &&
                         error.errorCode != PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
                     val target = if (advance) queue.skipFailedItem() else null
@@ -97,17 +96,6 @@ class AudioPlayerService : MediaSessionService() {
                     app.library.reportPlaybackFailure(if (skipped)
                         "Se omitieron pistas que no se pudieron reproducir."
                     else "No se pudo reproducir la pista. Comprueba el acceso y pulsa Reintentar.")
-                }
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_ENDED) {
-                    checkpointPlayback()
-                    if (player.playWhenReady) {
-                        scope.launch(Dispatchers.Main) {
-                            if (player.playbackState == Player.STATE_ENDED && player.playWhenReady) handleSongEnd()
-                        }
-                    }
                 }
             }
 
@@ -127,6 +115,20 @@ class AudioPlayerService : MediaSessionService() {
                 if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED)) {
                     validateRestoredPosition()
                 }
+                if (events.contains(Player.EVENT_PLAYBACK_STATE_CHANGED) && player.playbackState == Player.STATE_ENDED) {
+                    checkpointPlayback()
+                }
+                if (events.containsAny(Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED) &&
+                    player.playbackState == Player.STATE_ENDED && canContinueAutomatically()
+                ) {
+                    val revision = selectionRevision
+                    val id = queue.selectedSongID
+                    scope.launch(Dispatchers.Main) {
+                        if (session != null && selectionRevision == revision && queue.selectedSongID == id &&
+                            player.playbackState == Player.STATE_ENDED && canContinueAutomatically()
+                        ) handleSongEnd()
+                    }
+                }
                 if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
                     checkpointJob?.cancel()
                     checkpointJob = if (player.isPlaying) scope.launch {
@@ -139,9 +141,11 @@ class AudioPlayerService : MediaSessionService() {
             }
 
             override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
-                if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS &&
-                    player.playWhenReady
-                ) player.pause()
+                // Media3 owns focus and may resume only while playWhenReady remains true.
+                // Save the interrupted position without converting the event to a user pause.
+                if (playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) {
+                    checkpointPlayback()
+                }
             }
         })
         openSession()
@@ -375,6 +379,9 @@ class AudioPlayerService : MediaSessionService() {
             player.seekTo(0)
         }
     }
+
+    private fun canContinueAutomatically(): Boolean =
+        player.playWhenReady && player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
 
     private fun handleSongEnd() {
         val target = queue.songAfterEnd()

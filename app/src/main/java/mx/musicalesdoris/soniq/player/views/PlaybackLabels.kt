@@ -1,20 +1,22 @@
 package mx.musicalesdoris.soniq.player.views
 
+import mx.musicalesdoris.soniq.player.audio.PlaybackPhase
 import mx.musicalesdoris.soniq.player.audio.PlaybackState
 import mx.musicalesdoris.soniq.player.queue.RepeatMode
 import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 
 internal val PlaybackState.controlSymbol get() = when {
     failed -> SoniqSymbol.Retry
-    playWhenReady && loading -> SoniqSymbol.Hourglass
-    playWhenReady -> SoniqSymbol.Pause
+    canPause && loading -> SoniqSymbol.Hourglass
+    canPause -> SoniqSymbol.Pause
     else -> SoniqSymbol.Play
 }
 
 internal val PlaybackState.controlLabel get() = when {
     failed -> "Reintentar reproducción"
-    playWhenReady && loading -> "Pausar carga"
-    playWhenReady -> "Pausar"
+    canPause && phase == PlaybackPhase.INTERRUPTED -> "Pausar reproducción interrumpida"
+    canPause && loading -> "Pausar carga"
+    canPause -> "Pausar"
     else -> "Reproducir"
 }
 

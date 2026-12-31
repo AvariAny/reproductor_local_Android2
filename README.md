@@ -1,6 +1,6 @@
 # SONIQ · reproductor local para Android
 
-12.6.0 (120600) · Kotlin, Compose, Media3, Room y DataStore. La biblioteca vincula archivos locales mediante MediaStore y SAF. Incluye siete secciones, cola editable, letras y perfil privado.
+12.7.0 (120700) · Kotlin, Compose, Media3, Room y DataStore. La biblioteca vincula archivos locales mediante MediaStore y SAF. Incluye siete secciones, cola editable, letras y perfil privado.
 
 La única guía vigente para Android es [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). La referencia de consulta es Reproductor_Local_iOS/ReproductorLocal/ARCHITECTURE.md. Toda adaptación se hace en Android. Los informes y planes por etapa, los árboles previos y las matrices históricas de la raíz conservan la evidencia de su fecha.
 

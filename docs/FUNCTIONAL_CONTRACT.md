@@ -16,12 +16,12 @@ CAT-01 cubre biblioteca, IMP-01 importación, DATA-01 persistencia, PLAY-01 tran
 | FN-10 | Listas, editor y membresía | Completa | CRUD, portada, membresía y orden por UUID. La escritura y los avisos de fallo se comparan en FN-47. |
 | FN-11 | Álbumes y detalle | Completa | Clave por título/artista y orden de pistas. El estilo de cabecera se audita en FN-43. |
 | FN-12 | Artistas y detalle | Completa | SONIQ conserva la cuadrícula de álbumes. Standard añade filas con selección y contexto del artista. |
-| FN-13 | Géneros | Diferente | Diferencia aprobada. Android presenta Desconocido incluso sin etiqueta. |
+| FN-13 | Géneros | Diferencia intencionada de producto | Android mantiene Desconocido para pistas sin etiqueta. |
 | FN-14 | Carpetas como sección | Adaptación nativa justificada | Ruta o copia privada frente a FolderSource de SAF y MediaStore. Mantener clave de origen, no agrupar solo por rótulo. |
 | FN-15 | Portadas y reserva | Adaptación nativa justificada | Portada de pista, reserva de álbum y recurso de tema con cachés nativas. Validar cancelación y memoria en futura fase. |
-| FN-16 | Búsqueda por título | Diferente | Coinciden búsqueda parcial, acentos y caja. Android usa NFD y Locale.ROOT, equipara guiones, espacios y guion bajo. Sin equivalencia garantizada con localizedStandardContains en todo idioma. |
+| FN-16 | Búsqueda por título | Adaptación nativa justificada | Búsqueda parcial sobre un índice por catálogo. NFKD, plegado de diacríticos y caja Unicode con Locale.ROOT, sigma griega y separadores de espacio, guion y guion bajo. El UUID y el orden original se conservan. Foundation usa la configuración regional y puede resolver otros casos de colación de forma distinta. |
 | FN-17 | Orden y reproducción contextual | Completa | Se transmite el orden visible y selección contextual. Los efectos del ciclo de repetición se tratan en FN-20. |
-| FN-18 | Transporte, posición y avance | Adaptación nativa justificada | Intención, carga, pausa, reintento y avance. Se respeta la supresión de foco de Media3. |
+| FN-18 | Transporte, posición y avance | Adaptación nativa justificada | MediaSession expone preparación, reproducción efectiva, pausa, fin y error. AudioPlayerService gestiona las transiciones con la cola existente. |
 | FN-19 | Aleatorio | Completa | Aleatorio, contexto y conservación de secuencia. Vuelta del ciclo se trata en FN-20. |
 | FN-20 | Repetición | Completa | OFF → ALL → ONE → OFF. Etiquetas, control externo, persistencia, reinicio del orden o barajado nuevo. |
 | FN-21 | Cola editable e historial | Completa | Historial, actual, siguientes, edición, limpieza y vuelta de ciclo. Comprobar arrastre y controles remotos. |
@@ -29,25 +29,25 @@ CAT-01 cubre biblioteca, IMP-01 importación, DATA-01 persistencia, PLAY-01 tran
 | FN-23 | Controles externos | Adaptación nativa justificada | RepeatMode viaja en ambos sentidos por MediaSession. La disponibilidad de botones depende del controlador. |
 | FN-24 | Rutas de audio | Adaptación nativa justificada | AirPlay frente a selección y detección de ruta Android. Sin cambio de permisos para identidad. |
 | FN-25 | Segundo plano | Adaptación nativa justificada | AVAudioSession en segundo plano frente a servicio Media3. Checkpoint asociado al ciclo de cada sistema. |
-| FN-26 | Interrupción y reinicio de audio | Adaptación nativa justificada | Pausa ante pérdida transitoria de foco, descarte acotado de fallos de pista y reintento manual. Media3 conserva el arbitraje de audio. |
+| FN-26 | Interrupción y reinicio de audio | Adaptación nativa justificada | Media3 conserva playWhenReady bajo pérdida transitoria de foco. La fase es INTERRUMPIDA mientras hay supresión. Pausar retira la intención y cancela la eventual reanudación. Pérdida definitiva de foco o salida a altavoz sigue la pausa nativa. El servicio exige intención vigente y reproducción permitida antes de avanzar por final o error. |
 | FN-27 | Minirreproductor | Completa | Mini y apertura al reproductor desde biblioteca, detalle o perfil. Android monta el mini en el contenedor padre y contiene la expansión SONIQ. |
 | FN-28 | Gestos y navegación | Adaptación nativa justificada | Swift hojas y retorno nativo. Compose paginador horizontal, hoja y gestos de arrastre, con teclado y foco propios. Mantener. |
 | FN-29 | Perfil local | Completa | Perfil local para los tres temas, edición, estadísticas y destinos. Quitar avatar y almacenamiento en Perfil son extras Android. |
-| FN-30 | Temas operativos | Diferente | Despacho directo del tema persistido. Inicio explícito SONIQ en Android y Neon en iOS. |
+| FN-30 | Temas operativos | Diferencia intencionada de producto | Los tres temas se conservan. SONIQ inicia Android cuando no hay preferencia y Neon inicia iOS. |
 | FN-31 | Ecualizador informativo | Completa | Pantalla informativa, sin efectos DSP. Acceso por tema puede variar según FN-38. |
 | FN-32 | LRC y Enhanced LRC | Completa | Marcas LRC, Enhanced, palabras y offset con reloj del motor. Comparar corpus límite en fase autorizada. |
 | FN-33 | LRC manual y externo automático | Completa | LRC manual y externo inequívoco. Manual protegido. Android además preserva el estado SUPPRESSED. |
 | FN-34 | Detección de letras incrustadas | Exclusiva de Android | USLT, SYLT, Vorbis y MP4/M4A integrados en Android. Ausente en los flujos del iOS actual. Conservar lectura y backfill Android. |
 | FN-35 | Letras como texto plano | Exclusiva de Android | Android presenta texto sin reloj. iOS actual requiere timestamps para publicar una letra. |
-| FN-36 | Prioridad entre fuentes | Diferente | La selección manual tiene prioridad. Android añade fuentes incrustadas y conserva supresión histórica. |
+| FN-36 | Prioridad entre fuentes | Diferencia intencionada de producto | Se mantiene la prioridad manual compartida y se conserva el origen incrustado y la supresión histórica en Android. |
 | FN-37 | Compensación por canción y salida | Adaptación nativa justificada | Offset por pista y por salida con claves nativas. Conservar seguridad de ID de salida y bloquear ajustes para texto plano. |
 | FN-38 | Ajustes y accesos | Completa | Tres destinos SONIQ. Neon y Aurora abren reproductor, perfil, temas e importación. El ecualizador sigue en Perfil para estos temas. |
 | FN-39 | Eliminar letra desde interfaz | Completa | No hay acción Eliminar letra en las vistas auditadas. Android conserva supresión interna histórica. |
-| FN-40 | Inspección y limpieza de almacenamiento | Adaptación nativa justificada | Desglose local, RAM y limpieza solo para portadas privadas sin referencias. Letras son parte del tamaño de Room. |
+| FN-40 | Inspección y limpieza de almacenamiento | Adaptación nativa justificada | Almacenamiento muestra el espacio recuperable y permite actualizar el informe. Confirmar autoriza únicamente las portadas candidatas del informe mostrado. Cancelar cierra el diálogo. La eliminación revalida referencias de Room y sesión bajo bloqueo y actualiza el informe. Vaciar RAM es independiente. |
 | FN-41 | Eliminar pista y respetar exclusiones | Adaptación nativa justificada | Swift navega dos JSON con reversión al fallar. Android usa Room y exclusiones de proveedor. Mantener transacciones Android. |
 | FN-42 | Distintivo de formato | Completa | Indicador de formato compacto. Las medidas y el contraste esperan validación visual. |
 | FN-43 | Cuadrícula y encabezado de álbum | Completa | Dos columnas habituales y separación ajustada por tema. Se mantiene adaptación estrecha SONIQ y falta cotejo visual físico. |
-| FN-44 | Versión instalada | Adaptación nativa justificada | Gradle declara versionName 12.6.0 y versionCode 120600. Xcode mantiene su propia numeración. El instalador Android compara versión y firma. |
+| FN-44 | Versión instalada | Adaptación nativa justificada | Gradle declara versionName 12.7.0 y versionCode 120700. Xcode mantiene su propia numeración. El instalador Android compara versión y firma. |
 | FN-45 | Errores en el destino visible | Adaptación nativa justificada | ErrorAlert vive sobre el destino activo y el acuse conserva las pantallas subyacentes. Errores de formulario permanecen en el editor. |
 | FN-46 | Observación granular y aislamiento del reloj | Adaptación nativa justificada | Estado sin reloj en biblioteca y transporte. Muestreo separado, filas indexadas, caché y reloj local en progreso y mini. |
 | FN-47 | Guardado ordenado y reversión visible | Adaptación nativa justificada | SnapshotWriter ordena cambios. Room publica solo cambios confirmados. Un fallo mantiene la última versión y genera aviso. |

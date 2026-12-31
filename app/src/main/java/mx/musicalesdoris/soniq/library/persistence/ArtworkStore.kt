@@ -171,14 +171,23 @@ internal class ArtworkStore(private val context: Context) {
         sessionFiles = names.toSet()
     }
 
-    data class Usage(val tracks: Long, val playlists: Long, val unused: Long, val reclaimed: Long)
+    data class Usage(
+        val tracks: Long,
+        val playlists: Long,
+        val unused: Long,
+        val reclaimed: Long,
+        val candidates: Set<String> = emptySet(),
+        val deletionFailed: Boolean = false
+    )
 
     // Caller holds the same SAF mutation gate as imports and cover replacement.
-    fun measure(tracks: Set<String>, lists: Set<String>, clean: Boolean): Usage {
+    fun measure(tracks: Set<String>, lists: Set<String>, confirmed: Set<String>): Usage {
         var songs = 0L
         var playlists = 0L
         var unused = 0L
         var reclaimed = 0L
+        val candidates = mutableSetOf<String>()
+        var deletionFailed = false
         if (directory.canonicalFile != directory.absoluteFile) return Usage(0, 0, 0, 0)
         for (entry in directory.listFiles().orEmpty()) {
             val name = entry.name
@@ -189,17 +198,22 @@ internal class ArtworkStore(private val context: Context) {
                 name in tracks -> songs += bytes
                 name in lists -> playlists += bytes
                 else -> synchronized(cache) {
-                    if (name !in sessionFiles && eligibleCover(name, tracks, lists, sessionFiles)) {
-                        if (clean && entry.delete()) {
+                    if (eligibleCover(name, tracks, lists, sessionFiles)) {
+                        val requested = name in confirmed
+                        if (requested && entry.delete()) {
                             reclaimed += bytes
                             externalCache.remove(name)
                             cache.snapshot().keys.filter { it.name == name }.forEach(cache::remove)
-                        } else unused += bytes
+                        } else {
+                            deletionFailed = deletionFailed || requested
+                            unused += bytes
+                            candidates.add(name)
+                        }
                     }
                 }
             }
         }
-        return Usage(songs, playlists, unused, reclaimed)
+        return Usage(songs, playlists, unused, reclaimed, candidates, deletionFailed)
     }
 
     fun discard(name: String?) {

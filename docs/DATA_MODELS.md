@@ -8,7 +8,7 @@
 | Género | LibraryModels, LibraryQueries | Clave plegada y miembros. La etiqueta ausente añade Desconocido en Android. |
 | Carpeta | LibraryModels, LibraryQueries | Ruta de origen→FolderSource con clave y etiqueta. No unir dos raíces por el nombre mostrado. |
 | Lista | LibraryModels, PlaylistService, PlaylistDao | ID, título, descripción opcional, coverFileName, fechas y songIDs ordenados. Miembros por posición y clave compuesta. Resumen resuelve las pistas del índice. |
-| Estado | PlaybackState, AudioPlaying, MediaSessionConnection | Intención y pausa del sistema Swift→playWhenReady, isPlaying, loading, failed y supresión Media3. Desconexión y error de comando separados. |
+| Estado | PlaybackState, AudioPlaying, MediaSessionConnection | PlaybackPhase se deriva de Player. playWhenReady conserva la intención bajo supresión temporal. Media3 administra los cambios de foco y recuperación. Desconexión y error de comando tienen campos independientes. |
 | Cola | PlaybackQueue | IDs String, orden original, orden activo y firmas de secuencias. El booleano repeat se lee como ONE u OFF cuando falta repeatMode. |
 | Sesión | PlaybackSession, PlaybackSessionCoordinator | Versión y revisión de archivos→edición atómica DataStore con selectedSongID, playbackPositionMs, playbackContextTitle y playbackQueue. Sin bandera de arranque automático. |
 | Progreso | PlaybackProgress, PlaybackProgressSlider | Segundos Double→ms Long. Duración desconocida null, fracción Float acotada entre 0 y 1. El reloj no altera el catálogo. |

@@ -49,12 +49,12 @@ class SongLibrary internal constructor(
     suspend fun delete(song: Song) = writer.write { records.delete(song) }
     internal suspend fun lyricBytes() = database.lyricsDao().storedBytes()
 
-    internal suspend fun artworkUsage(clean: Boolean = false) = withContext(Dispatchers.IO) {
+    internal suspend fun artworkUsage(confirmed: Set<String> = emptySet()) = withContext(Dispatchers.IO) {
         grants.mutations.withLock {
             val (tracks, lists) = database.withTransaction {
                 catalog.artworkNames().toSet() to database.playlistDao().coverNames().toSet()
             }
-            artwork.measure(tracks, lists, clean)
+            artwork.measure(tracks, lists, confirmed)
         }
     }
 

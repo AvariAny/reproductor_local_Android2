@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import mx.musicalesdoris.soniq.player.queue.RepeatMode
 
 interface AudioPlaying : AutoCloseable {
+    /** Session transport and intent. The clock can tick independently of transport changes. */
     val playback: StateFlow<PlaybackState>
     fun select(songID: String, preservingQueue: Boolean = false, contextTitle: String? = null)
     fun playCollection(ids: List<String>, startingID: String?, shuffled: Boolean, contextTitle: String)

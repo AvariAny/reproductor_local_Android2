@@ -1,6 +1,6 @@
 # Persistencia y recuperación
 
-DATA-01 · Room 8 sigue siendo el catálogo único. LibraryPersistence registra las migraciones 1→2 hasta 7→8. Esta entrega cambia consultas y el lector de preferencias, sin alterar tablas, claves de identidad ni permisos existentes.
+DATA-01 · Room 8 sigue siendo el catálogo único. LibraryPersistence registra las migraciones 1→2 hasta 7→8. 12.7 reutiliza las tablas, claves y permisos existentes.
 
 ## Operaciones de biblioteca
 
@@ -8,7 +8,7 @@ SnapshotWriter serializa las ediciones solicitadas a SongLibrary. El cambio de f
 
 ## Almacenamiento
 
-LibraryStorage suma base, WAL, SHM y archivos privados. El audio vinculado se informa aparte. Letras y DataStore se desglosan sin doble suma. La limpieza manual vuelve a consultar canciones, incluidas las inaccesibles, y listas. Excluye además las candidatas de sesión, enlaces, subcarpetas y nombres distintos de UUID más huella SHA-256 y extensión jpg. Solo actúa dentro de album_artwork. Vaciar RAM es independiente.
+LibraryStorage suma base, WAL, SHM y archivos privados. El audio vinculado se informa aparte. Letras y DataStore se desglosan sin doble suma. El desglose se puede actualizar manualmente. El diálogo muestra el espacio recuperable y la limpieza queda limitada al conjunto confirmado. Cancelar cierra el diálogo sin iniciar la operación. Antes de eliminar, la limpieza vuelve a consultar canciones, incluidas las inaccesibles, y listas. Al terminar se recalculan las estadísticas. Excluye además las candidatas de sesión, enlaces, subcarpetas y nombres distintos de UUID más huella SHA-256 y extensión jpg. Solo actúa dentro de album_artwork. Vaciar RAM es independiente.
 
 ## Preferencias
 

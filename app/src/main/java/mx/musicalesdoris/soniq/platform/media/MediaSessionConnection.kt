@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import mx.musicalesdoris.soniq.player.audio.AudioPlayerService
 import mx.musicalesdoris.soniq.player.audio.AudioPlaying
 import mx.musicalesdoris.soniq.player.audio.NowPlayingController
+import mx.musicalesdoris.soniq.player.audio.PlaybackPhase
 import mx.musicalesdoris.soniq.player.audio.PlaybackProgress
 import mx.musicalesdoris.soniq.player.audio.PlaybackState
 import mx.musicalesdoris.soniq.player.audio.mediaMode
@@ -90,10 +91,7 @@ class MediaSessionConnection(context: Context) : AudioPlaying {
     override fun togglePlayback() {
         val current = controller ?: return
         if (current.currentMediaItem == null) return
-        if (playback.value.playWhenReady) current.pause() else {
-            if (current.playerError != null) current.prepare()
-            current.play()
-        }
+        if (playback.value.canPause) current.pause() else current.play()
     }
 
     override fun seek(positionMs: Long) { controller?.seekTo(positionMs) }
@@ -153,16 +151,17 @@ class MediaSessionConnection(context: Context) : AudioPlaying {
         val extras = current.sessionExtras
         mutablePlayback.value = PlaybackState(
             selectedSongID = current.currentMediaItem?.mediaId,
-            isPlaying = current.isPlaying,
-            loading = current.playbackState == Player.STATE_BUFFERING,
-            playWhenReady = current.playWhenReady && current.playbackState != Player.STATE_ENDED && current.playerError == null,
+            phase = PlaybackPhase.fromMedia(
+                current.playbackState, current.playWhenReady, current.isPlaying,
+                current.playbackSuppressionReason, current.playerError != null
+            ),
+            playWhenReady = current.playWhenReady,
             clock = PlaybackProgress(current.currentPosition, current.duration.takeIf { it != C.TIME_UNSET && it > 0 }),
             canAdvance = current.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT),
             repeatMode = repeatFromMedia(current.repeatMode),
             shufflesSongs = current.shuffleModeEnabled,
             queueIDs = extras.getStringArrayList(NowPlayingController.QUEUE_IDS).orEmpty(),
-            contextTitle = extras.getString(NowPlayingController.CONTEXT),
-            failed = current.playerError != null
+            contextTitle = extras.getString(NowPlayingController.CONTEXT)
         )
     }
 

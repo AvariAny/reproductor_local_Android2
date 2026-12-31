@@ -1,8 +1,14 @@
 # Registro de cambios
 
+## 12.7.0 · 120700
+
+Android distingue intención, supresión de audio y fase efectiva de reproducción. Almacenamiento confirma y revalida el conjunto de portadas antes de limpiarlo. El índice incorpora formas Unicode compatibles y más separadores.
+
 ## 12.6.0 · 120600
 
 Android adapta la referencia 09ae9902a148edb763c5a8b336520df69583cb14. Se reorganizan 20 archivos del reproductor y se incorporan DurationText, PlaybackLabels, ErrorAlert y SnapshotWriter. Llegan repetición completa, espera de restauración, recuperación acotada, limpieza de portadas, variantes por tema y selección individual de artista en Standard. Se conserva Room 8 y se amplía la lectura de preferencias sin migración destructiva.
+
+El propietario validó SONIQ 12.6 en un teléfono físico con 20 de 20 resultados correctos y sin incidencias físicas o visuales reportadas. Esta versión es la referencia estable para 12.7.
 
 ## Historial anterior
 

@@ -37,3 +37,11 @@ MyApp.swift inicia la aplicación como MainActivity.kt. AirPlayRoutePicker.swift
 | `app/src/main/java/mx/musicalesdoris/soniq/themes/ThemePreviewView.kt` | Vista de muestra de cada tema en Compose |
 
 Room sustituye archivos de catálogo y listas. Media3 conserva la autoridad de transporte y DataStore las preferencias. Las letras incrustadas y planas, Desconocido, la retirada del avatar y el tema inicial SONIQ son decisiones de Android.
+
+## Transporte, búsqueda y almacenamiento en 12.7
+
+Media3 mantiene la intención en playWhenReady, aplica la supresión temporal y decide si se recupera la salida. Una pausa explícita cancela la intención. Una pérdida definitiva, la desconexión de la salida o la política nativa pueden requerir una nueva acción. El estado preparado sin intención se representa en pausa. La sesión se guarda sin una orden de reanudación.
+
+LibraryQueries usa un índice normalizado por catálogo. La equivalencia de caja, acentos, formas de ancho y separadores comunes usa Unicode y Locale.ROOT. Foundation aplica localizedStandardContains y puede distinguir otras variantes según el idioma. Favoritos, Canciones y el reproductor mantienen sus identidades y contextos.
+
+La inspección de portadas se confirma en un diálogo de Material3. Room y la sesión activa definen las referencias protegidas al aplicar la lista de candidatas. La interfaz de almacenamiento mantiene las métricas propias de Android y la limpieza de caché RAM.

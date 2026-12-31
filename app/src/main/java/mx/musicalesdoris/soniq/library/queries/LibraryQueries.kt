@@ -34,7 +34,7 @@ class LibraryQueries(
     }
 
     internal val byID = songs.associateBy(Song::id)
-    private val searchableTitles by lazy { songs.map { titleKey(it.title) } }
+    private val searchableTitles by lazy { songs.map { searchTitleKey(it.title) } }
     private val foldedMetadata by lazy {
         buildMap {
             fun index(value: String?) {
@@ -91,12 +91,8 @@ class LibraryQueries(
         return (listOfNotNull(song.artworkFileName) + fromAlbum).distinct()
     }
 
-    private fun titleKey(text: String) = folded(text)?.let {
-        separators.replace(it, " ").trim().ifEmpty { it }
-    }
-
     fun search(query: String): List<Song> {
-        val needle = titleKey(query) ?: return songs
+        val needle = searchTitleKey(query) ?: return songs
         val titles = searchableTitles
         return songs.filterIndexed { index, _ -> titles[index]?.contains(needle) == true }
     }
@@ -119,7 +115,17 @@ class LibraryQueries(
     }
 
     companion object {
-        private val separators = Regex("[\\s_\\p{Pd}]+")
         private val diacritics = Regex("\\p{M}+")
     }
+}
+
+private val searchSeparators = Regex("[\\s_\\p{Pd}\\p{Z}]+")
+private val searchMarks = Regex("\\p{M}+")
+
+internal fun searchTitleKey(text: String): String? {
+    if (text.isBlank()) return null
+    val compatible = Normalizer.normalize(text, Normalizer.Form.NFKD)
+    val folded = searchMarks.replace(compatible, "").lowercase(Locale.ROOT).replace('ς', 'σ').trim()
+    if (folded.isEmpty()) return null
+    return searchSeparators.replace(folded, " ").trim().ifEmpty { folded }
 }
