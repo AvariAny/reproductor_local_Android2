@@ -2,6 +2,7 @@ package mx.musicalesdoris.soniq.library.components.folder
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -10,11 +11,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.library.models.FolderSummary
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
-import androidx.compose.foundation.shape.CircleShape
-import mx.musicalesdoris.soniq.library.FolderSummary
 
 @Composable
 internal fun AuroraFolderRow(folder: FolderSummary, theme: PlayerTheme, modifier: Modifier) {

@@ -1,5 +1,10 @@
 package mx.musicalesdoris.soniq.player
 
+import mx.musicalesdoris.soniq.player.lyrics.LRCParser
+import mx.musicalesdoris.soniq.player.lyrics.LyricLine
+import mx.musicalesdoris.soniq.player.lyrics.LyricWord
+import mx.musicalesdoris.soniq.player.lyrics.LyricsModel
+import mx.musicalesdoris.soniq.player.lyrics.LyricsTiming
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -64,7 +69,7 @@ class LRCLyricsTest {
     }
 
     @Test fun loadedRevisionCanOnlyBelongToItsOwnSong() {
-        val late = PlayerViewModel.LoadedLyrics("first", 3, parse("[00:01]Primera"))
+        val late = LyricsModel.LoadedLyrics("first", 3, parse("[00:01]Primera"))
         assertTrue(late.matches("first", 3))
         assertFalse(late.matches("second", 3))
         assertFalse(late.matches("first", 4))

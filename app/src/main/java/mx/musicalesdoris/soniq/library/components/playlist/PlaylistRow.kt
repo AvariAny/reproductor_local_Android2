@@ -11,23 +11,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.models.PlaylistSummary
 import mx.musicalesdoris.soniq.platform.ui.*
-import mx.musicalesdoris.soniq.themes.LibraryComponent
-import mx.musicalesdoris.soniq.themes.ComponentVariantID
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun PlaylistRow(
     summary: PlaylistSummary, theme: PlayerTheme, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit
 ) {
-    val variant = theme.variant(LibraryComponent.playlist)
-    val shape = RoundedCornerShape(if (variant == ComponentVariantID.aurora) 22.dp else 13.dp)
-    val background = if (variant == ComponentVariantID.neon) Modifier else Modifier.clip(shape).background(theme.surface)
+    val variant = theme.id
+    val shape = RoundedCornerShape(if (variant == PlayerThemeID.aurora) 22.dp else 13.dp)
+    val background = if (variant == PlayerThemeID.neon) Modifier else Modifier.clip(shape).background(theme.surface)
     Row(Modifier.fillMaxWidth().then(background), verticalAlignment = Alignment.CenterVertically) {
         val row = Modifier.weight(1f).soniqClickable(role = Role.Button, shape = shape, focusColor = theme.accent, onClick = onOpen)
         when (variant) {
-            ComponentVariantID.neon -> NeonPlaylistRow(summary, theme, row)
-            ComponentVariantID.aurora -> AuroraPlaylistRow(summary, theme, row)
+            PlayerThemeID.neon -> NeonPlaylistRow(summary, theme, row)
+            PlayerThemeID.aurora -> AuroraPlaylistRow(summary, theme, row)
             else -> SoniqPlaylistRow(summary, theme, row)
         }
         LibraryOptions("Opciones de ${summary.playlist.title}", theme,

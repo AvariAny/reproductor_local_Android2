@@ -7,13 +7,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.models.GenreSummary
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.library.sections.*
-import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.platform.ui.collectionInfo
+import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun StandardGenreDetailView(
-    entry: GenreSummary, songs: List<Song>, newestFirst: Boolean, catalog: CatalogSnapshot,
+    entry: GenreSummary, songs: List<Song>, newestFirst: Boolean, catalog: LibraryQueries,
     theme: PlayerTheme, actions: LibrarySongActions, onToggleSort: () -> Unit
 ) {
     val title = entry.name

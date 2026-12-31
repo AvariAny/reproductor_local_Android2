@@ -6,8 +6,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.services.FileAccessService
 import mx.musicalesdoris.soniq.platform.AppContainer
-import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -22,7 +23,7 @@ class SafFolderImportTest {
         assumeTrue("Requires the SONIQ-51 fixture in the isolated emulator", phase in setOf("before", "record", "after", "detach"))
         val context = instrumentation.targetContext
         val app = AppContainer.from(context)
-        val documentAccess = AudioDocumentAccess(context)
+        val documentAccess = FileAccessService(context)
         val root = requireNotNull(app.folders.root.first())
         assertEquals("SONIQ-51", root.label)
         val uri = Uri.parse(root.uri)

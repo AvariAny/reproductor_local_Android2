@@ -10,10 +10,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
-import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
+import mx.musicalesdoris.soniq.library.models.LyricsImportResult
+import mx.musicalesdoris.soniq.library.persistence.ArtworkStore
+import mx.musicalesdoris.soniq.library.services.FileAccessService
+import mx.musicalesdoris.soniq.library.services.LyricsOrigin
+import mx.musicalesdoris.soniq.library.services.LyricsService
+import mx.musicalesdoris.soniq.library.services.LyricsSidecar
+import mx.musicalesdoris.soniq.library.services.MetadataReader
 import mx.musicalesdoris.soniq.platform.media.MediaStoreAudioAccess
-import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 import mx.musicalesdoris.soniq.platform.storage.SafRoot
 import mx.musicalesdoris.soniq.platform.storage.SongEntity
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
@@ -48,10 +52,10 @@ class EmbeddedLyricsIntegrationTest {
 
         try {
             Room.inMemoryDatabaseBuilder(context, SoniqDatabase::class.java).build().useDatabase { db ->
-                val documents = AudioDocumentAccess(context)
-                val artwork = ArtworkFiles(context)
-                val library = SongLibrary(db, documents, AudioMetadataAccess(context), artwork)
-                val lyrics = SongLyricsStore(db, documents)
+                val documents = FileAccessService(context)
+                val artwork = ArtworkStore(context)
+                val library = SongLibrary(db, documents, MetadataReader(context), artwork)
+                val lyrics = LyricsService(db, documents)
                 val media = MediaCatalogReconciler(db, documents, artwork, library)
                 val sync = publish("sylt.mp3", "audio/mpeg")
                 val text = publish("uslt.mp3", "audio/mpeg")
@@ -59,7 +63,7 @@ class EmbeddedLyricsIntegrationTest {
                 val invalid = publish("corrupt.mp3", "audio/mpeg")
 
                 val audio = MediaStoreAudioAccess.Audio(sync, "external_primary", "fixture", "initial",
-                    AudioDocumentAccess.Document("sylt.mp3", null, null), emptyList())
+                    FileAccessService.Document("sylt.mp3", null, null), emptyList())
                 assertTrue(media.accept(audio) { null })
                 val song = db.catalogDao().snapshot().single()
                 val imported = checkNotNull(db.lyricsDao().find(song.id))

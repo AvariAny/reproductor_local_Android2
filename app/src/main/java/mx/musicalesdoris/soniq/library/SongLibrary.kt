@@ -6,125 +6,68 @@ import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
-import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
-import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
+import mx.musicalesdoris.soniq.library.models.ImportResult
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.persistence.ArtworkStore
+import mx.musicalesdoris.soniq.library.persistence.CatalogRepository
+import mx.musicalesdoris.soniq.library.persistence.PlaylistRepository
+import mx.musicalesdoris.soniq.library.persistence.SnapshotWriter
+import mx.musicalesdoris.soniq.library.services.FileAccessService
+import mx.musicalesdoris.soniq.library.services.LyricsService
+import mx.musicalesdoris.soniq.library.services.LyricsSidecar
+import mx.musicalesdoris.soniq.library.services.MetadataReader
+import mx.musicalesdoris.soniq.library.services.MusicImportService
 import mx.musicalesdoris.soniq.platform.documents.SafGrants
-import mx.musicalesdoris.soniq.platform.storage.SafTreeEntry
-import mx.musicalesdoris.soniq.platform.storage.MediaCatalogEntry
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
-import mx.musicalesdoris.soniq.platform.storage.PlaylistEntity
-import mx.musicalesdoris.soniq.platform.storage.PlaylistRecord
-import mx.musicalesdoris.soniq.platform.storage.SongEntity
 
 class SongLibrary internal constructor(
     private val database: SoniqDatabase,
-    private val documents: AudioDocumentAccess,
-    metadata: AudioMetadataAccess,
-    private val artwork: ArtworkFiles
+    private val documents: FileAccessService,
+    metadata: MetadataReader,
+    private val artwork: ArtworkStore
 ) {
-    data class ImportResult(val added: List<Song>, val duplicates: Int, val recovered: Int, val failed: Int)
-
-    private val catalog = database.catalogDao()
-    private val collections = database.playlistDao()
-    internal val grants = SafGrants(documents, catalog, database.safTreeDao())
-    private val catalogLock = grants.mutations
-    private val lyrics = SongLyricsStore(database, documents)
-    internal val importer = SongDocumentImporter(database, documents, metadata, artwork, grants, lyrics)
-    val songs = catalog.observeSongs().map { entries -> entries.map(SongEntity::toSong) }
-
-    val playlists = collections.observePlaylists().map { it.map(PlaylistRecord::toPlaylist) }
-
-    suspend fun toggleFavorite(id: String): Boolean = catalogLock.withLock {
-        catalog.toggleFavorite(id, System.currentTimeMillis()) == 1
+    private val writer = SnapshotWriter()
+    internal val playbackFailures = kotlinx.coroutines.flow.MutableStateFlow(emptyList<String>())
+    internal fun reportPlaybackFailure(message: String) {
+        playbackFailures.update { if (message in it) it else it + message }
     }
+    private val catalog = database.catalogDao()
+    internal val grants = SafGrants(documents, catalog, database.safTreeDao())
+    private val lyrics = LyricsService(database, documents)
+    internal val importer = MusicImportService(database, documents, metadata, artwork, grants, lyrics)
+    private val records = CatalogRepository(database, documents, artwork, grants)
+    private val lists = PlaylistRepository(database, artwork, grants)
+    val songs = records.songs.distinctUntilChanged()
+    val playlists = lists.playlists.distinctUntilChanged()
 
-    suspend fun preparePlaylistCover(uri: Uri): ByteArray = artwork.preparePlaylistCover(uri)
+    suspend fun toggleFavorite(id: String) = writer.write { records.toggleFavorite(id) }
+    suspend fun delete(song: Song) = writer.write { records.delete(song) }
+    internal suspend fun lyricBytes() = database.lyricsDao().storedBytes()
 
-    suspend fun createPlaylist(name: String, description: String, coverData: ByteArray?): String? {
-        val title = playlistTitle(name) ?: return null
-        return changeFiles {
-            val id = UUID.randomUUID().toString()
-            val now = System.currentTimeMillis()
-            val cover = coverData?.let { storePlaylistCover(id, it) }
-            try {
-                collections.insertPlaylist(PlaylistEntity(id, title, normalizedDescription(description), cover, now, now))
-            } catch (error: Exception) {
-                artwork.discard(cover)
-                throw error
+    internal suspend fun artworkUsage(clean: Boolean = false) = withContext(Dispatchers.IO) {
+        grants.mutations.withLock {
+            val (tracks, lists) = database.withTransaction {
+                catalog.artworkNames().toSet() to database.playlistDao().coverNames().toSet()
             }
-            id
+            artwork.measure(tracks, lists, clean)
         }
     }
 
+    suspend fun snapshot() = records.snapshot()
+    suspend fun preparePlaylistCover(uri: Uri) = lists.preparePlaylistCover(uri)
+    suspend fun createPlaylist(name: String, description: String, coverData: ByteArray?) =
+        writer.write { lists.createPlaylist(name, description, coverData) }
     suspend fun updatePlaylist(
         id: String, name: String, description: String, coverData: ByteArray?, removeCover: Boolean
-    ): Boolean {
-        val title = playlistTitle(name) ?: return false
-        return changeFiles {
-            val previous = collections.findPlaylist(id) ?: return@changeFiles false
-            val cover = coverData?.let { storePlaylistCover(id, it) }
-            val replacement = cover ?: previous.coverFileName.takeUnless { removeCover }
-            try {
-                check(collections.updatePlaylist(previous.copy(
-                    title = title, descriptionText = normalizedDescription(description),
-                    coverFileName = replacement, updatedAt = System.currentTimeMillis()
-                )) == 1) { "Playlist was removed while editing" }
-            } catch (error: Exception) {
-                if (cover != previous.coverFileName) artwork.discard(cover)
-                throw error
-            }
-            if (replacement != previous.coverFileName) artwork.discard(previous.coverFileName)
-            true
-        }
-    }
-
-    suspend fun deletePlaylist(id: String): Boolean = changeFiles {
-        val playlist = collections.findPlaylist(id) ?: return@changeFiles false
-        if (collections.deletePlaylist(id) != 1) return@changeFiles false
-        artwork.discard(playlist.coverFileName)
-        true
-    }
-
-    suspend fun addSongs(playlistID: String, songIDs: List<String>): Boolean =
-        collections.addSongs(playlistID, songIDs, System.currentTimeMillis())
-
-    suspend fun removeSong(songID: String, playlistID: String): Boolean =
-        collections.removeSong(playlistID, songID, System.currentTimeMillis())
-
-    suspend fun delete(song: Song): Boolean = changeFiles {
-        val previous = catalog.findByID(song.id) ?: return@changeFiles false
-        val fileIdentity = documents.fileIdentity(Uri.parse(previous.documentUri))
-        val removed = database.withTransaction {
-            if (!collections.deleteSong(song.id, System.currentTimeMillis())) return@withTransaction false
-            val trees = database.safTreeDao()
-            trees.excludeAliasesOf(song.id)
-            trees.saveEntry(SafTreeEntry(previous.documentKey, excluded = true))
-            val media = database.mediaCatalogDao()
-            media.excludeSong(song.id)
-            if (fileIdentity != null && previous.contentSha256 != null) {
-                media.store(MediaCatalogEntry("excluded:${previous.documentKey}", "", "", "", null,
-                    fileIdentity.device, fileIdentity.inode, previous.contentSha256, present = false, excluded = true))
-            }
-            true
-        }
-        if (!removed) return@changeFiles false
-        artwork.discard(previous.artworkFileName)
-        grants.releaseOrphan(previous.effectiveGrant)
-        true
-    }
-
-    private suspend fun <T> changeFiles(block: suspend () -> T): T = withContext(Dispatchers.IO) {
-        catalogLock.withLock { withContext(NonCancellable) { block() } }
-    }
-
-    private fun storePlaylistCover(id: String, data: ByteArray): String =
-        artwork.store(id, data, edge = 1_200) ?: throw IOException("Invalid playlist cover")
-
-    suspend fun snapshot(): List<Song> = catalog.snapshot().filter { it.isAvailable }.map(SongEntity::toSong)
+    ) = writer.write { lists.updatePlaylist(id, name, description, coverData, removeCover) }
+    suspend fun deletePlaylist(id: String) = writer.write { lists.deletePlaylist(id) }
+    suspend fun addSongs(playlistID: String, songIDs: List<String>) = writer.write { lists.addSongs(playlistID, songIDs) }
+    suspend fun removeSong(songID: String, playlistID: String) = writer.write { lists.removeSong(songID, playlistID) }
 
     suspend fun importSongs(uris: List<Uri>, recoverySongID: String? = null): ImportResult =
         importer.importSongs(uris, recoverySongID)

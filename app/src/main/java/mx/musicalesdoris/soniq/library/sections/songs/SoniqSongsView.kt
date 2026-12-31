@@ -5,29 +5,28 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import mx.musicalesdoris.soniq.platform.ui.soniqCompactLargeText
+import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.R
-import mx.musicalesdoris.soniq.library.CatalogSnapshot
-import mx.musicalesdoris.soniq.library.Song
 import mx.musicalesdoris.soniq.library.components.song.SongRow
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.library.sections.LibraryEmptySectionView
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
-import mx.musicalesdoris.soniq.themes.LibraryComponent
+import mx.musicalesdoris.soniq.platform.ui.soniqCompactLargeText
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun SoniqSongsView(
-    catalog: CatalogSnapshot,
+    catalog: LibraryQueries,
     actions: LibrarySongActions,
     theme: PlayerTheme,
     onSelect: (Song) -> Unit,
@@ -35,7 +34,7 @@ internal fun SoniqSongsView(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val songs = remember(catalog, query) { catalog.search(query) }
-    val rowType = theme.variant(LibraryComponent.song)
+    val rowType = theme.id
     val prioritizeSearch = soniqCompactLargeText()
     LazyColumn(
         modifier.fillMaxWidth(),

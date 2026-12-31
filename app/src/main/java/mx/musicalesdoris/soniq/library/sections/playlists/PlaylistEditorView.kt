@@ -1,20 +1,21 @@
 package mx.musicalesdoris.soniq.library.sections.playlists
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
-import mx.musicalesdoris.soniq.library.*
-import mx.musicalesdoris.soniq.platform.ui.*
-import mx.musicalesdoris.soniq.themes.ComponentVariantID
-import mx.musicalesdoris.soniq.themes.LibraryComponent
-import mx.musicalesdoris.soniq.themes.PlayerTheme
-
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import java.io.IOException
+import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.models.Playlist
+import mx.musicalesdoris.soniq.library.services.limitPlaylistTitle
+import mx.musicalesdoris.soniq.library.services.playlistTitle
+import mx.musicalesdoris.soniq.platform.ui.*
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun PlaylistEditorView(library: LibraryViewModel, theme: PlayerTheme, playlist: Playlist?, onFinish: () -> Unit) {
@@ -68,7 +69,7 @@ internal fun PlaylistEditorView(library: LibraryViewModel, theme: PlayerTheme, p
         }
     val visiblePlaylist = if (removed) playlist?.copy(coverFileName = null) else playlist
     val canSave = !loading && !saving && playlistTitle(name) != null
-    if (theme.variant(LibraryComponent.playlistEditor) == ComponentVariantID.soniq) {
+    if (theme.id == PlayerThemeID.soniq) {
         SoniqPlaylistEditorView(name = name, onName = { name = limitPlaylistTitle(it) }, details = details, onDetails = { details = it },
             playlist = visiblePlaylist, preview = preview, loading = loading, error = error, theme = theme,
             canSave = canSave, saving = saving, onChooseImage = chooseImage, onRemoveCover = removeCover,

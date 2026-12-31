@@ -15,16 +15,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.components.album.SoniqAlbumArtwork
+import mx.musicalesdoris.soniq.library.models.AlbumSummary
+import mx.musicalesdoris.soniq.library.models.DurationText
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.models.knownDuration
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
+import mx.musicalesdoris.soniq.library.sections.*
+import mx.musicalesdoris.soniq.library.sections.favorites.SoniqFavoritesActions
 import mx.musicalesdoris.soniq.platform.ui.*
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
-import mx.musicalesdoris.soniq.library.components.album.SoniqAlbumArtwork
-import mx.musicalesdoris.soniq.library.sections.*
-import mx.musicalesdoris.soniq.library.sections.favorites.SoniqFavoritesActions
-
 @Composable
-internal fun SoniqAlbumDetailView(album: AlbumSummary, songs: List<Song>, catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = libraryPadding, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+internal fun SoniqAlbumDetailView(album: AlbumSummary, songs: List<Song>, catalog: LibraryQueries, theme: PlayerTheme, actions: LibrarySongActions) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = libraryPadding, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         item {
             SoniqAlbumHeader(album, songs, theme)
         }
@@ -58,17 +62,9 @@ private fun SoniqAlbumHeader(album: AlbumSummary, songs: List<Song>, theme: Play
             Spacer(Modifier.height(5.dp))
         }
         Text(
-            "${countLabel(songs.size)} · ${albumDurationLabel(songs.knownDuration())}",
+            collectionInfo(songs) { DurationText.seconds(it) },
             Modifier.fillMaxWidth(), color = theme.secondaryText, fontFamily = FontFamily.Monospace,
             fontSize = 11.sp, lineHeight = 14.sp, textAlign = TextAlign.Center
         )
     }
-}
-
-private fun albumDurationLabel(milliseconds: Long?): String {
-    val seconds = milliseconds?.div(1_000) ?: return "—"
-    val hours = seconds / 3_600
-    val minutes = seconds / 60 % 60
-    val remainder = seconds % 60
-    return if (hours > 0) "$hours h $minutes min $remainder s" else "$minutes min $remainder s"
 }

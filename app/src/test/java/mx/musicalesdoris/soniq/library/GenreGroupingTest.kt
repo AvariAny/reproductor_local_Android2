@@ -1,6 +1,7 @@
 package mx.musicalesdoris.soniq.library
 
 import java.util.Locale
+import mx.musicalesdoris.soniq.library.queries.groupGenres
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test

@@ -16,8 +16,8 @@ import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
-import mx.musicalesdoris.soniq.library.FolderSource
-import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
+import mx.musicalesdoris.soniq.library.models.FolderSource
+import mx.musicalesdoris.soniq.library.services.FileAccessService
 
 internal class MediaStoreAudioAccess(private val context: Context) {
     private val resolver = context.contentResolver
@@ -25,7 +25,7 @@ internal class MediaStoreAudioAccess(private val context: Context) {
     data class Volume(val name: String, val version: String, val generation: Long?)
     data class Audio(
         val uri: Uri, val volume: String, val version: String, val stamp: String,
-        val document: AudioDocumentAccess.Document, val documentKeys: List<String>
+        val document: FileAccessService.Document, val documentKeys: List<String>
     )
 
     fun hasPermission(): Boolean = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
@@ -93,7 +93,7 @@ internal class MediaStoreAudioAccess(private val context: Context) {
                     }
                     add(Audio(ContentUris.withAppendedId(uri, id), volume.name, volume.version,
                         "$generation|${it.getLong(4)}|$size|$path|$name",
-                        AudioDocumentAccess.Document(name, size, source), aliases))
+                        FileAccessService.Document(name, size, source), aliases))
                 }
             }
         }

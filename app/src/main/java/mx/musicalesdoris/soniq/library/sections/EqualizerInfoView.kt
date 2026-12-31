@@ -2,7 +2,7 @@ package mx.musicalesdoris.soniq.library.sections
 
 import androidx.compose.runtime.Composable
 import mx.musicalesdoris.soniq.platform.ui.SoniqInformationSheet
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable

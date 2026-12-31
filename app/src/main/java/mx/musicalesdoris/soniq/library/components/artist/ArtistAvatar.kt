@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.library.*
 import mx.musicalesdoris.soniq.library.components.album.EmbeddedArtworkView
+import mx.musicalesdoris.soniq.library.models.ArtistSummary
+import mx.musicalesdoris.soniq.library.models.Song
 import mx.musicalesdoris.soniq.platform.ui.*
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 

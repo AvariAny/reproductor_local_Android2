@@ -20,14 +20,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.components.album.EmbeddedArtworkView
+import mx.musicalesdoris.soniq.library.models.Song
 import mx.musicalesdoris.soniq.platform.ui.soniqClickable
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
-import mx.musicalesdoris.soniq.library.Song
-import mx.musicalesdoris.soniq.themes.LibraryComponent
-import mx.musicalesdoris.soniq.themes.ComponentVariantID
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
-
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun SongRow(
@@ -38,9 +36,9 @@ internal fun SongRow(
     val actions: @Composable () -> Unit = {
         SongRowActions(song, theme, onFavorite, onDelete, destructiveActionTitle)
     }
-    when (theme.variant(LibraryComponent.song)) {
-        ComponentVariantID.neon -> NeonSongRow(song, artworkCandidates, selected, theme, onSelect, trailing = actions)
-        ComponentVariantID.aurora -> AuroraSongRow(song, artworkCandidates, selected, theme, onSelect, trailing = actions)
+    when (theme.id) {
+        PlayerThemeID.neon -> NeonSongRow(song, artworkCandidates, selected, theme, onSelect, trailing = actions)
+        PlayerThemeID.aurora -> AuroraSongRow(song, artworkCandidates, selected, theme, onSelect, trailing = actions)
         else -> SoniqSongRow(song, artworkCandidates, selected, theme, onFavorite, onDelete, destructiveActionTitle, onSelect)
     }
 }
@@ -50,9 +48,9 @@ internal fun SongRow(
     song: Song, theme: PlayerTheme, onSelect: () -> Unit, interactive: Boolean = true,
     handle: @Composable () -> Unit = {}
 ) {
-    when (theme.variant(LibraryComponent.song)) {
-        ComponentVariantID.neon -> NeonSongRow(song, emptyList(), false, theme, onSelect, interactive, handle)
-        ComponentVariantID.aurora -> AuroraSongRow(song, emptyList(), false, theme, onSelect, interactive, handle)
+    when (theme.id) {
+        PlayerThemeID.neon -> NeonSongRow(song, emptyList(), false, theme, onSelect, interactive, handle)
+        PlayerThemeID.aurora -> AuroraSongRow(song, emptyList(), false, theme, onSelect, interactive, handle)
         else -> SoniqQueueSongRow(song, theme, onSelect, interactive, handle)
     }
 }

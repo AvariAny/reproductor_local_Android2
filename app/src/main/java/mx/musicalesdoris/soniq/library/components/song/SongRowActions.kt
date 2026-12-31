@@ -3,7 +3,7 @@ package mx.musicalesdoris.soniq.library.components.song
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import mx.musicalesdoris.soniq.R
-import mx.musicalesdoris.soniq.library.Song
+import mx.musicalesdoris.soniq.library.models.Song
 import mx.musicalesdoris.soniq.platform.ui.LibraryOptions
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 

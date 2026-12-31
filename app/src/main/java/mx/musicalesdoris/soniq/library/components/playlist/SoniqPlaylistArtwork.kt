@@ -1,7 +1,7 @@
 package mx.musicalesdoris.soniq.library.components.playlist
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,10 +14,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.models.Playlist
 import mx.musicalesdoris.soniq.platform.ui.*
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
-import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 
 @Composable
 internal fun SoniqPlaylistArtwork(playlist: Playlist?, modifier: Modifier = Modifier, preview: ByteArray? = null) {

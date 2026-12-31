@@ -4,35 +4,38 @@ import android.content.ComponentName
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Debug
 import android.os.Parcel
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
-import mx.musicalesdoris.soniq.platform.AppContainer
-import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
-import mx.musicalesdoris.soniq.player.AudioPlayerService
-import mx.musicalesdoris.soniq.player.NowPlayingController
-import android.os.Debug
-import android.os.SystemClock
 import androidx.room.Room
 import androidx.room.withTransaction
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import mx.musicalesdoris.soniq.library.models.MetadataSource
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.persistence.ArtworkStore
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
+import mx.musicalesdoris.soniq.platform.AppContainer
 import mx.musicalesdoris.soniq.platform.storage.SongEntity
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
-import mx.musicalesdoris.soniq.player.PlaybackQueue
+import mx.musicalesdoris.soniq.player.audio.AudioPlayerService
+import mx.musicalesdoris.soniq.player.audio.NowPlayingController
+import mx.musicalesdoris.soniq.player.queue.PlaybackQueue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -84,24 +87,24 @@ class CatalogBenchmarkTest {
                 val queries = listOf("c", "ca", "cafe", "café ", "álbum", " no existe ")
                 val albums = (count + 6) / 7
                 val expected = listOf(count, count - albums, count - albums, count - albums, albums, 0)
-                val snapshot = CatalogSnapshot(songs, prepareSections = true)
+                val snapshot = LibraryQueries(songs, prepareSections = true)
                 repeat(3) { queries.forEach(snapshot::search) }
                 repeat(15) { attempt ->
                     sample(count, "room_catalog_read", attempt) { assertEquals(count, dao.snapshot().size) }
                     sample(count, "catalog_projection", attempt) {
-                        val fresh = CatalogSnapshot(songs, prepareSections = true)
+                        val fresh = LibraryQueries(songs, prepareSections = true)
                         assertEquals(count, fresh.folders.sumOf { it.songs.size })
                     }
                     sample(count, "search_sequence_6_keys", attempt) {
                         assertEquals(expected, queries.map { snapshot.search(it).size })
                     }
                 }
-                val artworkCatalog = CatalogSnapshot(songs)
+                val artworkCatalog = LibraryQueries(songs)
                 val targets = songs.filter { it.albumTitle != null }.take(15)
                 val expectedArtwork = targets.map(artworkCatalog::artworkCandidates)
                 for ((attempt, song) in targets.withIndex()) {
                     val rebuilt = sample(count, "session_artwork_candidates_rebuild", attempt) {
-                        CatalogSnapshot(songs).artworkCandidates(song)
+                        LibraryQueries(songs).artworkCandidates(song)
                     }
                     val reused = sample(count, "session_artwork_candidates_reuse", attempt) {
                         artworkCatalog.artworkCandidates(song)
@@ -202,16 +205,16 @@ class CatalogBenchmarkTest {
         } finally {
             bitmap.recycle()
         }
-        val artwork = ArtworkFiles(context)
+        val artwork = ArtworkStore(context)
         val name = requireNotNull(artwork.store(UUID.randomUUID().toString(), image))
         try {
             repeat(15) { attempt ->
-                val isolatedCache = ArtworkFiles(context)
+                val isolatedCache = ArtworkStore(context)
                 sample(1, "artwork_cache_miss", attempt) {
-                    assertTrue(isolatedCache.loadArtwork(listOf(name), 320) is ArtworkFiles.Artwork.Available)
+                    assertTrue(isolatedCache.loadArtwork(listOf(name), 320) is ArtworkStore.Artwork.Available)
                 }
                 sample(1, "artwork_cache_hit", attempt) {
-                    assertTrue(isolatedCache.loadArtwork(listOf(name), 320) is ArtworkFiles.Artwork.Available)
+                    assertTrue(isolatedCache.loadArtwork(listOf(name), 320) is ArtworkStore.Artwork.Available)
                 }
             }
         } finally {

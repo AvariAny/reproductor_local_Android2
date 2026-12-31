@@ -12,31 +12,32 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.musicalesdoris.soniq.library.*
-import mx.musicalesdoris.soniq.platform.ui.*
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
-import mx.musicalesdoris.soniq.themes.ComponentVariantID
-import mx.musicalesdoris.soniq.themes.LibraryComponent
-import mx.musicalesdoris.soniq.themes.PlayerTheme
-
 import androidx.compose.ui.window.Dialog
+import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.models.PlaylistSummary
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
+import mx.musicalesdoris.soniq.platform.ui.*
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun PlaylistDetailView(
-    summary: PlaylistSummary, catalog: CatalogSnapshot, library: LibraryViewModel, actions: LibrarySongActions,
+    summary: PlaylistSummary, catalog: LibraryQueries, library: LibraryViewModel, actions: LibrarySongActions,
     theme: PlayerTheme, showingSongPicker: Boolean, onShowSongs: () -> Unit, onDismissSongs: () -> Unit
 ) {
     val playlist = summary.playlist
     val removeSong: (Song) -> Unit = { library.removeSong(playlist.id, it.id) }
-    if (theme.variant(LibraryComponent.playlistDetail) == ComponentVariantID.soniq) {
+    if (theme.id == PlayerThemeID.soniq) {
         SoniqPlaylistDetailView(summary, catalog, theme, actions, onShowSongs, removeSong)
     } else {
         StandardPlaylistDetailView(summary, catalog, theme, actions, onShowSongs, removeSong)
     }
     if (showingSongPicker) {
         Dialog(onDismissRequest = onDismissSongs) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(if (theme.variant(LibraryComponent.playlistDetail) == ComponentVariantID.soniq) theme.topGlow else theme.background)
+            Column(Modifier.fillMaxWidth().heightIn(max = 560.dp).clip(RoundedCornerShape(22.dp)).background(if (theme.id == PlayerThemeID.soniq) theme.topGlow else theme.background)
                 .padding(16.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     LibraryTitle("Agregar canciones", theme, Modifier.weight(1f))

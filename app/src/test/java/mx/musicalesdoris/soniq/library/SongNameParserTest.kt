@@ -1,5 +1,7 @@
 package mx.musicalesdoris.soniq.library
 
+import mx.musicalesdoris.soniq.library.models.MetadataSource
+import mx.musicalesdoris.soniq.library.services.SongNameParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

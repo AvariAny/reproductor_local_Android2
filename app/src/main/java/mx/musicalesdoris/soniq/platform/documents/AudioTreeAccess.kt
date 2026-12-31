@@ -7,7 +7,7 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import java.io.IOException
 import java.util.Locale
-import mx.musicalesdoris.soniq.library.FolderSource
+import mx.musicalesdoris.soniq.library.models.FolderSource
 
 internal class AudioTreeAccess(context: Context) {
     private val resolver = context.contentResolver
@@ -69,4 +69,3 @@ internal class AudioTreeAccess(context: Context) {
     private fun Cursor.optionalLong(column: String): Long? =
         getColumnIndex(column).takeIf { it >= 0 && !isNull(it) }?.let(::getLong)
 }
-

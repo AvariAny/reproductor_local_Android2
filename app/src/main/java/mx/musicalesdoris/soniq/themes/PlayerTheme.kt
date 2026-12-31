@@ -20,7 +20,6 @@ data class PlayerTheme(
     val name: String,
     val description: String,
     val artwork: Artwork,
-    val componentDefaults: Map<LibraryComponent, ComponentVariantID>,
     val isOperational: Boolean = false,
     val layout: Layout = Layout.Compact,
     val artworkCornerRadius: Dp = 24.dp
@@ -29,9 +28,6 @@ data class PlayerTheme(
     enum class Layout(val artworkHorizontalInset: Dp, val artworkMaximumWidth: Dp) {
         Immersive(52.dp, 490.dp), Compact(80.dp, 360.dp)
     }
-
-    internal fun variant(component: LibraryComponent): ComponentVariantID =
-        componentDefaults[component] ?: ComponentVariantID.soniq
 
     companion object {
         val soniq = PlayerTheme(
@@ -42,13 +38,12 @@ data class PlayerTheme(
             accent = Color(0xFF1252E8),
             secondaryAccent = Color(0xFF4DC7F5),
             primaryText = Color(0xFF172638),
-            secondaryText = Color(0xFF465B73),
+            secondaryText = Color(0xFF63758C),
             surface = Color.White.copy(alpha = 0.66f),
-            border = Color(0xFF8CADD0),
+            border = Color(0xFF8CADCC).copy(alpha = 0.70f),
             name = "SONIQ",
             description = "Azul claro con reproductor digital",
             artwork = Artwork.Orbit,
-            componentDefaults = LibraryComponent.entries.associateWith { ComponentVariantID.soniq },
             isOperational = true
         )
 
@@ -56,7 +51,6 @@ data class PlayerTheme(
             Color(0xFFFA45AD), Color(0xFFFA45AD), Color(0xFF8C33E8), Color.White,
             Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.09f), Color.White.copy(alpha = 0.12f),
             "Neón", "Rosa y violeta sobre un atardecer", Artwork.Sunset,
-            LibraryComponent.entries.associateWith { ComponentVariantID.neon },
             isOperational = true,
             layout = Layout.Immersive, artworkCornerRadius = 28.dp)
 
@@ -64,9 +58,8 @@ data class PlayerTheme(
             Color(0xFF2E66C7), Color(0xFF4DE0BF), Color(0xFF458FEB), Color.White,
             Color.White.copy(alpha = 0.7f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.14f),
             "Aurora", "Verde y azul con estilo sereno", Artwork.Wave,
-            LibraryComponent.entries.associateWith { ComponentVariantID.aurora },
             isOperational = true, artworkCornerRadius = 36.dp)
 
-        val all = listOf(soniq, neon, aurora)
+        val all = listOf(neon, aurora, soniq)
     }
 }

@@ -1,6 +1,7 @@
 package mx.musicalesdoris.soniq.player
 
 import androidx.media3.common.MediaMetadata
+import mx.musicalesdoris.soniq.player.audio.withSessionArtwork
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

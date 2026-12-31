@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import mx.musicalesdoris.soniq.library.models.MetadataSource
 import mx.musicalesdoris.soniq.platform.storage.SongEntity
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 import org.junit.Assert.assertEquals

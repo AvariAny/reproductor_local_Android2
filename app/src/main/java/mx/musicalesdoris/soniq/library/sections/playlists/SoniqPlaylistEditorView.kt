@@ -4,8 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,28 +16,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import mx.musicalesdoris.soniq.library.*
-import mx.musicalesdoris.soniq.platform.ui.*
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
-import mx.musicalesdoris.soniq.themes.PlayerTheme
-
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import mx.musicalesdoris.soniq.library.*
 import mx.musicalesdoris.soniq.library.components.playlist.PlaylistCoverImage
+import mx.musicalesdoris.soniq.library.models.Playlist
+import mx.musicalesdoris.soniq.library.services.PLAYLIST_TITLE_LIMIT
+import mx.musicalesdoris.soniq.library.services.playlistTitleLength
+import mx.musicalesdoris.soniq.platform.ui.*
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun SoniqPlaylistEditorView(

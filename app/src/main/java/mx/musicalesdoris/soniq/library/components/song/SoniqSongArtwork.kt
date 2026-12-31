@@ -15,14 +15,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import mx.musicalesdoris.soniq.R
 import mx.musicalesdoris.soniq.library.components.album.EmbeddedArtworkView
-import mx.musicalesdoris.soniq.library.Song
+import mx.musicalesdoris.soniq.library.models.Song
 
 @Composable
 fun SoniqSongArtwork(song: Song, artworkCandidates: List<String>) {

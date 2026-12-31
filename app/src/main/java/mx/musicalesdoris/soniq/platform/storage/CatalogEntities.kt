@@ -8,10 +8,10 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
-import mx.musicalesdoris.soniq.library.FolderSource
-import mx.musicalesdoris.soniq.library.MetadataSource
-import mx.musicalesdoris.soniq.library.Playlist
-import mx.musicalesdoris.soniq.library.Song
+import mx.musicalesdoris.soniq.library.models.FolderSource
+import mx.musicalesdoris.soniq.library.models.MetadataSource
+import mx.musicalesdoris.soniq.library.models.Playlist
+import mx.musicalesdoris.soniq.library.models.Song
 
 @Entity(tableName = "songs", indices = [Index(value = ["documentKey"], unique = true), Index("readGrantUri")])
 data class SongEntity(

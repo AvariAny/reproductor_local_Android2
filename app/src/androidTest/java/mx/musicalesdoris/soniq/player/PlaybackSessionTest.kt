@@ -12,9 +12,9 @@ import android.media.AudioManager
 import android.media.session.MediaSessionManager
 import android.net.Uri
 import android.os.Build
-import android.provider.MediaStore
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -29,27 +29,30 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import mx.musicalesdoris.soniq.MainActivity
 import mx.musicalesdoris.soniq.SoniqUiEvidence
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
+import mx.musicalesdoris.soniq.platform.AppContainer
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
+import mx.musicalesdoris.soniq.player.audio.AudioPlayerService
+import mx.musicalesdoris.soniq.player.audio.NowPlayingController
 import mx.musicalesdoris.soniq.prepareSoniqUiFixture
 import mx.musicalesdoris.soniq.withSoniqActivity
-import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
-import mx.musicalesdoris.soniq.library.Song
-import mx.musicalesdoris.soniq.platform.AppContainer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -100,7 +103,7 @@ class PlaybackSessionTest {
 
     @Test fun artworkFollowsRapidTrackChangesAcrossFormats() = withSession { controller, songs ->
         assumeTrue(InstrumentationRegistry.getArguments().getString("soniqStage10Track") != null)
-        val projection = mx.musicalesdoris.soniq.library.CatalogSnapshot(songs)
+        val projection = mx.musicalesdoris.soniq.library.queries.LibraryQueries(songs)
         val mp3 = songs.single { it.title == "Órbita MP3" }
         val flac = songs.single { it.title == "Tono FLAC SONIQ" }
         val m4a = songs.single { it.title == "Tono M4A SONIQ" }
@@ -555,7 +558,7 @@ class PlaybackSessionTest {
             val before = onPlayer(controller) { currentPosition }
             removeTask(scenario, controller)
             // The controller projects a position while playing. The service saves the engine's position.
-            val saved = withContext(Dispatchers.Main) { AppContainer.from(context).preferences.restorePlaybackSelection() }
+            val saved = withContext(Dispatchers.Main) { AppContainer.from(context).preferences.sessions.restorePlaybackSelection() }
             assertEquals(mp3.id, saved.songID)
             assertTrue(
                 "posición de cierre: " + before + " ms en el cliente, " + saved.positionMs + " ms guardados",
@@ -639,7 +642,7 @@ class PlaybackSessionTest {
         onPlayer(controller) { seekTo(20_000) }
         val preferences = AppContainer.from(context).preferences
         awaitPlayer(controller, "avance durante el intervalo de guardado") { isPlaying && currentPosition >= 25_500 }
-        val saved = withContext(Dispatchers.Main) { preferences.restorePlaybackSelection() }
+        val saved = withContext(Dispatchers.Main) { preferences.sessions.restorePlaybackSelection() }
         assertEquals(song.id, saved.songID)
         assertTrue("posición persistida periódicamente", saved.positionMs >= 24_000)
         onPlayer(controller) { pause() }
@@ -670,7 +673,7 @@ class PlaybackSessionTest {
             onPlayer(controller) { pause(); seekTo(position) }
             awaitPosition(controller, position)
             val preferences = AppContainer.from(context).preferences
-            val saved = withContext(Dispatchers.Main) { preferences.restorePlaybackSelection() }
+            val saved = withContext(Dispatchers.Main) { preferences.sessions.restorePlaybackSelection() }
             assertEquals(song.id, saved.songID)
             assertEquals(position, saved.positionMs)
             val queue = requireNotNull(saved.queue)

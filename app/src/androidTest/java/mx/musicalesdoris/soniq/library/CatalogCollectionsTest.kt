@@ -10,9 +10,12 @@ import java.io.ByteArrayOutputStream
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
-import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
-import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
+import mx.musicalesdoris.soniq.library.models.FolderSource
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.persistence.ArtworkStore
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
+import mx.musicalesdoris.soniq.library.services.FileAccessService
+import mx.musicalesdoris.soniq.library.services.MetadataReader
 import mx.musicalesdoris.soniq.platform.storage.SongEntity
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 import org.junit.Assert.*
@@ -22,9 +25,9 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CatalogCollectionsTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val artwork = ArtworkFiles(context)
+    private val artwork = ArtworkStore(context)
     private fun library(db: SoniqDatabase) = SongLibrary(
-        db, AudioDocumentAccess(context), AudioMetadataAccess(context), artwork
+        db, FileAccessService(context), MetadataReader(context), artwork
     )
     private fun open(name: String) = Room.databaseBuilder(context, SoniqDatabase::class.java, name).build()
 
@@ -42,7 +45,7 @@ class CatalogCollectionsTest {
             open(name).useDatabase { db ->
                 val entries = library(db).songs.first()
                 assertEquals(listOf("one", "two"), entries.map(Song::id))
-                assertEquals(listOf("one"), CatalogSnapshot(entries).favorites.map(Song::id))
+                assertEquals(listOf("one"), LibraryQueries(entries).favorites.map(Song::id))
                 assertEquals("content://audio/one", entries.first().uri.toString())
             }
         } finally {
@@ -115,7 +118,7 @@ class CatalogCollectionsTest {
         val c = song("c", artist = "Otro", album = "En Vivo", genre = "", track = null).toSong()
         val d = song("d", artist = "Otro", album = null, genre = null).toSong()
         val source = FolderSource("provider/primary:Music/albums", "álbumes")
-        val catalog = CatalogSnapshot(listOf(a.copy(sourceFolder = source), b, c, d))
+        val catalog = LibraryQueries(listOf(a.copy(sourceFolder = source), b, c, d))
         assertEquals(2, catalog.albums.size)
         assertEquals(listOf("b", "a"), catalog.albums.single { it.artist == a.artistName }.songs.map(Song::id))
         assertEquals(2, catalog.artists.size)

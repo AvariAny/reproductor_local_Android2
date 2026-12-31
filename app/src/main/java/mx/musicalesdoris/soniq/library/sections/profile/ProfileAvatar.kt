@@ -19,8 +19,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable

@@ -8,15 +8,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.library.*
-import mx.musicalesdoris.soniq.library.sections.*
-import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.library.components.album.AlbumCard
 import mx.musicalesdoris.soniq.library.components.artist.ArtistAvatar
-import mx.musicalesdoris.soniq.platform.ui.collectionInfo
+import mx.musicalesdoris.soniq.library.models.AlbumSummary
+import mx.musicalesdoris.soniq.library.models.ArtistSummary
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
+import mx.musicalesdoris.soniq.library.sections.*
+import mx.musicalesdoris.soniq.platform.ui.countLabel
+import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun StandardArtistDetailView(
-    artist: ArtistSummary, theme: PlayerTheme, actions: LibrarySongActions,
+    artist: ArtistSummary, catalog: LibraryQueries, theme: PlayerTheme, actions: LibrarySongActions,
     onAlbum: (AlbumSummary) -> Unit
 ) {
     var newestFirst by rememberSaveable { mutableStateOf(true) }
@@ -27,19 +31,22 @@ internal fun StandardArtistDetailView(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = standardLibraryPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            StandardCollectionHeading(artist.name, collectionInfo(songs), theme) {
+            val albumCount = countLabel(albums.size, "álbum", "álbumes")
+            StandardCollectionHeading(artist.name, albumCount + " · " + countLabel(songs.size), theme) {
                 ArtistAvatar(artist, theme, Modifier.size(86.dp))
             }
         }
         item { StandardPlayActions(songs, artist.name, actions) }
         if (albums.isNotEmpty()) item {
-            StandardLibraryHeading("Álbumes", theme) { StandardSort(newestFirst) { newestFirst = !newestFirst } }
+            StandardLibraryHeading("Álbumes del artista", theme) { StandardSort(newestFirst) { newestFirst = !newestFirst } }
         }
-        items(albums.chunked(2), key = { it.first().id }) { pair ->
+        items(albums.chunked(2), key = { "album:" + it.first().id }) { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { album -> Box(Modifier.weight(1f)) { AlbumCard(album, theme) { onAlbum(album) } } }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+        item { StandardLibraryHeading("Canciones", theme) }
+        collectionSongs(songs, artist.name, catalog, theme, actions)
     }
 }

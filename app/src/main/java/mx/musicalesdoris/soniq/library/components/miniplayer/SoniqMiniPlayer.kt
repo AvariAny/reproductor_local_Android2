@@ -19,13 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import mx.musicalesdoris.soniq.platform.ui.soniqCompactLargeText
-import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,17 +36,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
-import mx.musicalesdoris.soniq.library.Song
-import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
+import mx.musicalesdoris.soniq.library.models.Song
 import mx.musicalesdoris.soniq.platform.ui.PlayerDragMotion
-import mx.musicalesdoris.soniq.platform.ui.playerVerticalDrag
 import mx.musicalesdoris.soniq.platform.ui.SoniqTwoLineTitle
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
+import mx.musicalesdoris.soniq.platform.ui.playerVerticalDrag
 import mx.musicalesdoris.soniq.platform.ui.soniqClickable
+import mx.musicalesdoris.soniq.platform.ui.soniqCompactLargeText
 import mx.musicalesdoris.soniq.platform.ui.soniqTitleMarquee
-import mx.musicalesdoris.soniq.player.playbackTimeString
-import mx.musicalesdoris.soniq.player.soniq.SoniqChromeButtonStyle
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.player.audio.PlaybackState
+import mx.musicalesdoris.soniq.player.views.controlLabel
+import mx.musicalesdoris.soniq.player.views.controlSymbol
+import mx.musicalesdoris.soniq.player.views.playbackTimeString
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqChromeButtonStyle
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 private val chromeInk = Color(0xFF304F69)
@@ -57,7 +59,7 @@ private val chromeBorder = Color(0xFF78ABD1)
 
 @Composable
 internal fun SoniqMiniPlayer(
-    song: Song?, playback: Playback, theme: PlayerTheme,
+    song: Song?, playback: PlaybackState, theme: PlayerTheme,
     onTogglePlayback: () -> Unit, onNext: () -> Unit, onOpenPlayer: () -> Unit,
     expansion: PlayerDragMotion, onExpansionComplete: (Float, Float) -> Unit
 ) {
@@ -73,8 +75,8 @@ internal fun SoniqMiniPlayer(
             Column(Modifier.width(56.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SoniqChromeButtonStyle(
-                    if (playback.isPlaying) SoniqSymbol.Pause else SoniqSymbol.Play,
-                    stringResource(if (playback.isPlaying) R.string.pause else R.string.play), chromeInk, 48.dp, 25.dp,
+                    playback.controlSymbol,
+                    playback.controlLabel, chromeInk, 48.dp, 25.dp,
                     song != null, colors = chromeColors, border = chromeBorder, pressedAlpha = 0.75f, onClick = onTogglePlayback
                 )
                 Text(format, Modifier.background(Color(0xFF0A2940), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 2.dp),
@@ -98,7 +100,7 @@ internal fun SoniqMiniPlayer(
 }
 
 @Composable
-private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, onOpenPlayer: () -> Unit) {
+private fun DigitalDisplay(song: Song?, playback: PlaybackState, modifier: Modifier, onOpenPlayer: () -> Unit) {
     val shape = RoundedCornerShape(7.dp)
     val muted = Color(0xFF7DA3C2)
     val openLabel = stringResource(R.string.open_player)
@@ -137,7 +139,7 @@ private fun DigitalDisplay(song: Song?, playback: Playback, modifier: Modifier, 
             Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(Color(0xFF0D3052))) {
                 Box(Modifier.fillMaxWidth(playback.progress).height(4.dp).background(Color(0xFF52C9FA)))
             }
-            Text(playbackTimeString(playback.duration ?: 0), color = muted, fontFamily = FontFamily.Monospace, fontSize = 8.sp, lineHeight = 10.sp)
+            Text(playbackTimeString(playback.duration), color = muted, fontFamily = FontFamily.Monospace, fontSize = 8.sp, lineHeight = 10.sp)
         }
     }
 }

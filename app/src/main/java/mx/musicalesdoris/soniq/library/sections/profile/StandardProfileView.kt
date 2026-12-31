@@ -11,17 +11,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import mx.musicalesdoris.soniq.library.CatalogSnapshot
-import mx.musicalesdoris.soniq.library.LibrarySection
+import mx.musicalesdoris.soniq.library.models.LibrarySection
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.library.sections.StandardLibraryHeading
 import mx.musicalesdoris.soniq.platform.ui.libraryDurationLabel
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun StandardProfileView(
-    profile: LocalProfile, theme: PlayerTheme, catalog: CatalogSnapshot, onClose: () -> Unit,
+    profile: LocalProfile, theme: PlayerTheme, catalog: LibraryQueries, onClose: () -> Unit, onEqualizer: () -> Unit,
     onEdit: (() -> Unit)?, onThemes: () -> Unit, onOpenSection: (LibrarySection) -> Unit,
-    onAbout: () -> Unit, modifier: Modifier = Modifier
+    onAbout: () -> Unit, onStorage: () -> Unit, modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val size = catalog.sizeBytes?.let { Formatter.formatShortFileSize(context, it) } ?: "Tamaño sin determinar"
@@ -45,6 +45,8 @@ internal fun StandardProfileView(
             ProfileCount("Música", libraryDurationLabel(catalog.duration))
             HorizontalDivider(color = theme.border)
             StandardLibraryHeading("Tu espacio", theme)
+            TextButton(onClick = onEqualizer) { Text("Ecualizador") }
+            TextButton(onClick = onStorage) { Text("Almacenamiento") }
             TextButton(onClick = onThemes) { Text("Temas · ${theme.name}") }
             TextButton(onClick = { onOpenSection(LibrarySection.SONGS) }) { Text("Biblioteca local · $size") }
             TextButton(onClick = { onOpenSection(LibrarySection.FOLDERS) }) { Text("Carpetas de música") }

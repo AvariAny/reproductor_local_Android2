@@ -1,7 +1,9 @@
 package mx.musicalesdoris.soniq.library
 
 import java.io.File
-import mx.musicalesdoris.soniq.player.LRCParser
+import mx.musicalesdoris.soniq.library.services.EmbeddedLyricsReader
+import mx.musicalesdoris.soniq.library.services.LyricsOrigin
+import mx.musicalesdoris.soniq.player.lyrics.LRCParser
 import org.junit.Assert.*
 import org.junit.Test
 

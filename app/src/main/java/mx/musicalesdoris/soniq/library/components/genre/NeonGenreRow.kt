@@ -10,9 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.musicalesdoris.soniq.themes.PlayerTheme
-import mx.musicalesdoris.soniq.library.GenreSummary
+import mx.musicalesdoris.soniq.library.models.GenreSummary
 import mx.musicalesdoris.soniq.platform.ui.countLabel
+import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun NeonGenreRow(genre: GenreSummary, theme: PlayerTheme, modifier: Modifier) {

@@ -12,8 +12,14 @@ import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
-import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
-import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
+import mx.musicalesdoris.soniq.library.models.FolderSource
+import mx.musicalesdoris.soniq.library.models.MetadataSource
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.persistence.ArtworkStore
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
+import mx.musicalesdoris.soniq.library.services.FLACMetadataReader
+import mx.musicalesdoris.soniq.library.services.MetadataReader
+import mx.musicalesdoris.soniq.library.services.SongNameParser
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,8 +28,8 @@ import org.junit.runner.RunWith
 class CatalogMetadataTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
-    private val native = AudioMetadataAccess(context)
-    private val artwork = ArtworkFiles(context)
+    private val native = MetadataReader(context)
+    private val artwork = ArtworkStore(context)
 
     private fun fixture(name: String): File =
         File(context.cacheDir, "stage2-$name").apply {
@@ -112,7 +118,7 @@ class CatalogMetadataTest {
         val covered = song("one", "Órbita", "Ána", "Álbum común", "cover")
         val uncovered = song("two", "Luz secundaria", "ána", "álbum comun", null)
         val other = song("three", "Sin etiqueta", "Otro artista", null, null)
-        val snapshot = CatalogSnapshot(listOf(covered, uncovered, other))
+        val snapshot = LibraryQueries(listOf(covered, uncovered, other))
         assertEquals(listOf("cover"), snapshot.artworkCandidates(uncovered))
         assertTrue(snapshot.artworkCandidates(other).isEmpty())
         assertEquals(listOf(covered), snapshot.search("orbita"))
@@ -122,7 +128,7 @@ class CatalogMetadataTest {
         assertEquals(3, snapshot.folders.single().songs.size)
         assertEquals(3000L, snapshot.duration)
         assertEquals(300L, snapshot.sizeBytes)
-        assertNull(CatalogSnapshot(listOf(covered, uncovered.copy(duration = null))).duration)
+        assertNull(LibraryQueries(listOf(covered, uncovered.copy(duration = null))).duration)
     }
 
     @OptIn(UnstableApi::class)

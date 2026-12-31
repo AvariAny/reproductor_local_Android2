@@ -2,7 +2,11 @@ package mx.musicalesdoris.soniq.library
 
 import java.io.ByteArrayInputStream
 import kotlinx.coroutines.runBlocking
-import mx.musicalesdoris.soniq.player.LRCParser
+import mx.musicalesdoris.soniq.library.services.LyricsOrigin
+import mx.musicalesdoris.soniq.library.services.LyricsTooLargeException
+import mx.musicalesdoris.soniq.library.services.matchLyricSidecars
+import mx.musicalesdoris.soniq.library.services.readBoundedLyrics
+import mx.musicalesdoris.soniq.player.lyrics.LRCParser
 import org.junit.Assert.*
 import org.junit.Test
 

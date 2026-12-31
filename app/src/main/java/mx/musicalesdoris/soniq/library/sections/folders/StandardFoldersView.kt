@@ -8,15 +8,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.components.folder.FolderRow
+import mx.musicalesdoris.soniq.library.models.FolderSummary
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.library.sections.*
 import mx.musicalesdoris.soniq.platform.ui.LibraryEmpty
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
-import mx.musicalesdoris.soniq.library.components.folder.FolderRow
 
 @Composable
 internal fun StandardFoldersView(
-    catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions, onOpen: (FolderSummary) -> Unit
+    catalog: LibraryQueries, theme: PlayerTheme, actions: LibrarySongActions, onOpen: (FolderSummary) -> Unit
 ) {
     var newestFirst by rememberSaveable { mutableStateOf(true) }
     val entries = remember(catalog.folders, newestFirst) {

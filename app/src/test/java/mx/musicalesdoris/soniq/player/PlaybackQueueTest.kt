@@ -1,6 +1,10 @@
 package mx.musicalesdoris.soniq.player
 
 import kotlin.random.Random
+import mx.musicalesdoris.soniq.player.queue.PlaybackQueue
+import mx.musicalesdoris.soniq.player.queue.RepeatMode
+import mx.musicalesdoris.soniq.player.session.PendingRestore
+import mx.musicalesdoris.soniq.player.session.PlaybackSession
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -147,5 +151,55 @@ class PlaybackQueueTest {
         restored.setShuffle(false)
         assertEquals(listOf("a", "b", "e", "c", "d"), restored.ids)
         assertEquals("e", restored.nextSong())
+    }
+
+    @Test fun legacyRepeatAndCycleRoundTrip() {
+        assertEquals(RepeatMode.OFF, RepeatMode.stored(null, false))
+        assertEquals(RepeatMode.ONE, RepeatMode.stored("", true))
+        assertEquals(RepeatMode.ALL, RepeatMode.stored("all", false))
+        val q = queue("d")
+        q.repeatMode = q.repeatMode.next()
+        assertTrue(q.canAdvance)
+        assertEquals("a", q.songAfterEnd())
+        assertTrue(q.select("a", true))
+        assertEquals("d", q.previousSong(0))
+        val restored = queue()
+        assertTrue(restored.restore("a", q.snapshot()))
+        assertEquals(RepeatMode.ALL, restored.repeatMode)
+        restored.clearUpcomingQueue()
+        assertEquals(RepeatMode.OFF, restored.repeatMode)
+        assertEquals(RepeatMode.OFF, RepeatMode.ALL.next().next())
+    }
+
+    @Test fun shuffledCycleAndFailuresTerminateWithoutRetryingBrokenIds() {
+        val q = queue("d")
+        q.setShuffle(true)
+        q.repeatMode = RepeatMode.ALL
+        val next = q.songAfterEnd()!!
+        assertNotEquals("d", next)
+        assertEquals(next, q.ids.first())
+        assertTrue(q.select(next, true))
+        repeat(3) {
+            val failed = q.selectedSongID
+            val target = q.skipFailedItem()!!
+            assertTrue(q.select(target, true))
+            assertFalse(failed in q.ids)
+        }
+        assertNull(q.skipFailedItem())
+        assertEquals(q.selectedSongID, q.songAfterEnd())
+        val one = queue()
+        one.repeatMode = RepeatMode.ONE
+        assertEquals("c", one.skipFailedItem())
+    }
+
+    @Test fun pendingUntilRoomConfirmsRecoveryOrDeletion() {
+        val q = queue().apply { repeatMode = RepeatMode.ALL; setShuffle(true) }
+        val saved = PlaybackSession("b", "Favoritos", 12345L, q.snapshot())
+        val pending = PendingRestore(saved)
+        assertEquals(PendingRestore.Decision.WAIT, pending.resolve(false, false))
+        assertEquals(PendingRestore.Decision.WAIT, pending.resolve(true, false))
+        assertEquals(PendingRestore.Decision.RESTORE, pending.resolve(true, true))
+        assertEquals(saved, pending.saved)
+        assertEquals(PendingRestore.Decision.DELETED, pending.resolve(false, false))
     }
 }

@@ -41,6 +41,9 @@ internal data class SongLyricChunk(val songID: String, val part: Int, val bytes:
 
 @Dao
 internal interface LyricsDao {
+    @Query("SELECT COALESCE(SUM(length(bytes)), 0) FROM song_lyric_chunks")
+    suspend fun storedBytes(): Long
+
     @Query("SELECT * FROM song_lyrics WHERE songID = :songID")
     fun observe(songID: String): Flow<SongLyricsEntity?>
 

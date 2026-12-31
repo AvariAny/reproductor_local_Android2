@@ -7,12 +7,16 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import mx.musicalesdoris.soniq.library.services.membershipCandidates
 
 @Dao
 abstract class PlaylistDao {
     @Transaction
     @Query("SELECT * FROM playlists ORDER BY createdAt, id")
     abstract fun observePlaylists(): Flow<List<PlaylistRecord>>
+
+    @Query("SELECT DISTINCT coverFileName FROM playlists WHERE coverFileName IS NOT NULL")
+    abstract suspend fun coverNames(): List<String>
 
     @Query("SELECT * FROM playlists WHERE id = :id")
     abstract suspend fun findPlaylist(id: String): PlaylistEntity?
@@ -58,7 +62,7 @@ abstract class PlaylistDao {
         if (findPlaylist(playlistID) == null) return false
         var position = nextPosition(playlistID)
         var changed = false
-        for (songID in songIDs.distinct()) {
+        for (songID in membershipCandidates(songIDs)) {
             if (existingSong(songID) != null &&
                 insertMember(PlaylistSongEntity(playlistID, songID, position)) != -1L
             ) {

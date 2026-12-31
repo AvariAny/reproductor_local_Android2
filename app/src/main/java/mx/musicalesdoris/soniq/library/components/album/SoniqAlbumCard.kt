@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.models.AlbumSummary
 import mx.musicalesdoris.soniq.platform.ui.*
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 

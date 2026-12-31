@@ -11,9 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import mx.musicalesdoris.soniq.library.Playlist
-import mx.musicalesdoris.soniq.library.playlistTitleLength
 import mx.musicalesdoris.soniq.library.components.playlist.SoniqPlaylistArtwork
+import mx.musicalesdoris.soniq.library.models.Playlist
+import mx.musicalesdoris.soniq.library.services.playlistTitleLength
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable

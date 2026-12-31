@@ -1,13 +1,21 @@
-# Instrucciones para trabajar en SONIQ Android
+# Trabajo en SONIQ
 
-- La autorización vigente cubre 6.1 C, 6.2 y 6.3 sobre 6.1 B.2, aprobada físicamente. Trabaja solo en `reproductor_local_Android2`, rama `develop`. La corrección posterior de bugs, las variantes completas, la auditoría definitiva y la publicación requieren autorización nueva. `Reproductor_Local_iOS` permanece como referencia de solo lectura.
-- La arquitectura espejo es un requisito permanente. Para cada Swift aplicable conserva un Kotlin independiente con el mismo nombre base y sufijo. Conserva jerarquía relativa, responsabilidad, relaciones y puntos de despacho y extensión con paquetes en minúsculas, bajo `library/`, `player/` y `themes/`. La meta permanente abarca el 100 % de los componentes iOS aplicables. `ContentView.kt` queda en el paquete raíz y `MainActivity.kt` es la excepción nativa aprobada para `MyApp.swift`.
-- Antes de implementar o modificar un componente, consulta su fila en [IOS_ANDROID_PARITY.md](IOS_ANDROID_PARITY.md), abre el Swift equivalente y revisa sus llamadas y comportamiento. Conserva clases, funciones y propiedades equivalentes cuando la API y las convenciones de Kotlin lo permitan.
-- Antes de implementar un componente visual, revisa el Swift completo y las capturas que correspondan en [las referencias iOS](design-reference/ios/soniq/). Usa Swift como fuente de dimensiones, colores, composición y comportamiento. Usa las capturas para comprobar la salida Android. Registra las referencias ausentes o discrepancias. Excluye las capturas del APK.
-- Renombrar, mover o fusionar componentes requiere una justificación técnica y registrar la excepción en la matriz. Mantén cada variante visual en su archivo espejo. Comparte estado, consultas, reglas y callbacks entre los temas.
-- Mantén Kotlin, Compose, MVVM ligero, Media3, Room, DataStore y SAF en un módulo Android. Coloca los auxiliares exclusivos en `platform/` o en el paquete espejo cuando la responsabilidad sea propia de ese dominio. Documenta su función y vínculo con el equivalente.
-- Mantén `SongLibrary.kt`, `ThemeStore.kt`, `AudioPlayerService.kt` y `NowPlayingController.kt` como entradas reconocibles con responsabilidades reales. El servicio multimedia es la única autoridad sobre la reproducción y la cola.
-- SONIQ es el tema operativo. El selector abre las demostraciones visuales de Neón y Aurora de la etapa original 12. Sus controles son ilustraciones. La implementación operativa completa de Standard, Neón y Aurora queda pendiente. Sus componentes siguen en el inventario arquitectónico. Usa [FINAL_ROADMAP.md](FINAL_ROADMAP.md) para el alcance vigente.
-- En SAF, define primero la identidad y los permisos (IM-02), después el procesamiento por huella completa (IM-03) y luego el recorrido de árbol (IM-01). Conserva UUID y relaciones al recuperar. Libera únicamente grants huérfanos después de confirmar la escritura. El reescaneo conserva catálogo y exclusiones ante errores de E/S.
-- Registra evidencia individual por ID de [PENDING_TASKS.md](PENDING_TASKS.md), separando implementación, pruebas automatizadas, dispositivo físico y aceptación definitiva. Conserva los informes históricos. Las pruebas preliminares de 100 y 1.000 pistas pertenecen a 5.1. El perfilado formal de 500, 2.000 y 10.000 pistas corresponde a PF-01.
-- Crea archivos cuando implementes una responsabilidad necesaria para la etapa autorizada. Verifica las rutas, el comportamiento y la evidencia definidos en [ROADMAP.md](ROADMAP.md). [Guía de colaboración](CONTRIBUTING.md).
+La arquitectura espejo es permanente. Antes de tocar un componente leer [su contrato](docs/FUNCTIONAL_CONTRACT.md), [la matriz](docs/PARITY_MATRIX.md), ambos archivos y sus consumidores. Revisar la referencia Swift y adaptar únicamente Android. Mantener los informes históricos y [el registro de cambios](docs/CHANGELOG.md).
+
+## Componentes
+
+Cada responsabilidad aplicable exige un Swift y un Kotlin independientes, con mismo nombre base, sufijo, jerarquía relativa, contrato y lugar de despacho. Para introducirla, localizar primero la autoridad existente, definir entradas, salidas y prueba, adaptar el componente Kotlin y conectarlo a consumidores reales. No crear envoltorios vacíos, copias de catálogo ni relojes o colas independientes. Justificar movimientos, fusiones y excepciones en [adaptaciones](docs/PLATFORM_ADAPTATIONS.md). Conservar las variantes y compartir reglas entre temas.
+
+## Integridad y validación
+
+Respetar alcance y permisos de cada tarea. No reiniciar datos, cambiar identidad o firma, exponer rutas privadas ni escribir en audio original. Reintentar errores recuperables sin perder UUID ni relaciones. Probar migraciones, identidad y sesión si cambian. Verificar diff y compilación disponible. Distinguir resultados del dispositivo y aceptación. No ejecutar commit, push, merge, reset, operaciones destructivas o publicación sin autorización expresa. No descartar cambios ajenos.
+
+## Sincronización unidireccional iOS → Android
+
+Reproductor_Local_iOS es exclusivamente de lectura, incluidos código, documentación, pruebas, Xcode e índice Git. Toda creación, traslado, cambio, documentación y entrega se realiza en reproductor_local_Android2. Nunca ejecutar tareas que escriban en iOS. Verificar rama, HEAD, estado, huellas e índice antes y después de cada etapa. Ante cualquier diferencia inesperada en iOS detener e informar sin restaurar.
+
+Usar docs/ARCHITECTURE.md como guía canónica y cotejar su referencia ReproductorLocal/ARCHITECTURE.md. Consultar la contraparte y consumidores antes de cambiar arquitectura o interfaz. Preservar capacidades aprobadas, identidad y datos locales. Las pruebas físicas requieren autorización expresa del propietario. Registrar por separado inspección, compilación y validación física.
+
+## Android
+
+Conservar un módulo con Kotlin, Compose, MVVM ligero, Media3, Room, DataStore y SAF. Paquetes en minúsculas y ContentView en raíz. MainActivity corresponde a MyApp. Mantener SongLibrary, ThemeStore, AudioPlayerService y NowPlayingController. Consultar Swift en lectura y las referencias disponibles en design-reference/ios/soniq antes de cambiar UI, documentar referencias faltantes y excluirlas del APK. Para SAF, resolver primero identidad y permisos IM-02, huella IM-03 y árbol IM-01. Liberar solo grants huérfanos tras persistir. Registrar evidencia por ID histórico de PENDING_TASKS cuando proceda. PF-01 de 500, 2000 y 10000 pistas sigue aplazado.

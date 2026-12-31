@@ -17,12 +17,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
-import mx.musicalesdoris.soniq.library.CatalogSnapshot
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.platform.ui.libraryDurationLabel
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SoniqLibraryStatsCard(catalog: CatalogSnapshot) {
+fun SoniqLibraryStatsCard(catalog: LibraryQueries) {
     val shape = RoundedCornerShape(20.dp)
     val muted = Color(0xFF9EADC2)
     Column(Modifier.fillMaxWidth().background(Color(0xFF1A293D), shape)

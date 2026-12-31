@@ -3,12 +3,13 @@ package mx.musicalesdoris.soniq.platform.documents
 import android.net.Uri
 import android.util.Log
 import kotlinx.coroutines.sync.Mutex
+import mx.musicalesdoris.soniq.library.services.FileAccessService
 import mx.musicalesdoris.soniq.platform.storage.CatalogDao
 import mx.musicalesdoris.soniq.platform.storage.SafTreeDao
 
 /** Ownership of grants follows committed catalog references and the active root. */
 internal class SafGrants(
-    private val documents: AudioDocumentAccess,
+    private val documents: FileAccessService,
     private val catalog: CatalogDao,
     private val trees: SafTreeDao
 ) {

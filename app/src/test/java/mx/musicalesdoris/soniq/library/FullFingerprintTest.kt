@@ -6,7 +6,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import mx.musicalesdoris.soniq.platform.documents.fullFingerprint
+import mx.musicalesdoris.soniq.library.services.fullFingerprint
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -63,4 +63,3 @@ class FullFingerprintTest {
         }
     }
 }
-

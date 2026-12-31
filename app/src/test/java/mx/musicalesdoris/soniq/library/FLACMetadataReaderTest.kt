@@ -2,6 +2,7 @@ package mx.musicalesdoris.soniq.library
 
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
+import mx.musicalesdoris.soniq.library.services.FLACMetadataReader
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

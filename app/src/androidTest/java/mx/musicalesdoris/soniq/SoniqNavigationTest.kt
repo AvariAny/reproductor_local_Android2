@@ -18,8 +18,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
-import androidx.media3.session.SessionToken
 import androidx.media3.session.SessionResult
+import androidx.media3.session.SessionToken
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,17 +31,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import mx.musicalesdoris.soniq.library.CatalogSnapshot
-import mx.musicalesdoris.soniq.library.Song
+import mx.musicalesdoris.soniq.library.models.LibrarySection
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.library.sections.profile.ProfileAvatarEdit
-import mx.musicalesdoris.soniq.player.AudioPlayerService
-import mx.musicalesdoris.soniq.player.NowPlayingController
 import mx.musicalesdoris.soniq.platform.AppContainer
 import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
+import mx.musicalesdoris.soniq.player.audio.AudioPlayerService
+import mx.musicalesdoris.soniq.player.audio.NowPlayingController
 import mx.musicalesdoris.soniq.themes.PlayerThemeID
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
@@ -187,7 +188,7 @@ class SoniqNavigationTest {
         val context = instrumentation.targetContext
         val app = AppContainer.from(context)
         val savedTheme = app.preferences.selectedThemeID.first()
-        val catalog = CatalogSnapshot(app.library.snapshot())
+        val catalog = LibraryQueries(app.library.snapshot())
         val track = catalog.songs.single { it.title == title }
         val album = catalog.albums.first { it.artist != null }
         val artist = requireNotNull(album.artist)
@@ -307,7 +308,7 @@ class SoniqNavigationTest {
     @Test fun opensSevenSectionsAndReturnsFromDetailsWithTheSameMiniPlayer() = runBlocking<Unit> {
         assumeTrue(InstrumentationRegistry.getArguments().getString("soniqPlayback") == "true")
         val library = AppContainer.from(instrumentation.targetContext).library
-        val snapshot = CatalogSnapshot(library.snapshot())
+        val snapshot = LibraryQueries(library.snapshot())
         val fixture = snapshot.songs.single { it.title == "Horizonte FLAC" }
         // A recovered single document may have no verifiable parent, unlike a track from the SAF tree.
         val navigableFolders = snapshot.folders.filter { folder -> folder.songs.any(Song::isAvailable) }
@@ -371,7 +372,7 @@ class SoniqNavigationTest {
         val arguments = InstrumentationRegistry.getArguments()
         assumeTrue("Requires the isolated SAF tree", arguments.getString("soniqTree") == "true")
         val context = instrumentation.targetContext
-        val catalog = CatalogSnapshot(AppContainer.from(context).library.songs.first())
+        val catalog = LibraryQueries(AppContainer.from(context).library.songs.first())
         val folder = catalog.folders.single { it.source.label == "SONIQ-51" }
         val genre = catalog.genres.single { it.name == "Electrónica" }
         val collections = listOf(
@@ -918,7 +919,7 @@ class SoniqNavigationTest {
                 val left = bounds.left + inset
                 val right = bounds.right - inset
                 val y = bounds.centerY()
-                val sections = mx.musicalesdoris.soniq.library.LibrarySection.entries
+                val sections = mx.musicalesdoris.soniq.library.models.LibrarySection.entries
                 val wanted = sections.indexOfFirst { it.title == label }
                 val firstVisible = sections.indexOfFirst { entry -> search(bar) { it.matches(entry.title) } != null }
                 val navigateLeft = wanted < firstVisible || (tab != null && tabBounds.centerX() < bounds.left + inset / 2)

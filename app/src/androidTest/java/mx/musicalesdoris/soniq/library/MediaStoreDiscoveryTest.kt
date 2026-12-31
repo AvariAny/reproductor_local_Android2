@@ -11,12 +11,13 @@ import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
-import mx.musicalesdoris.soniq.platform.media.AudioMetadataAccess
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.persistence.ArtworkStore
+import mx.musicalesdoris.soniq.library.services.FileAccessService
+import mx.musicalesdoris.soniq.library.services.MetadataReader
 import mx.musicalesdoris.soniq.platform.media.MediaStoreAudioAccess
-import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
-import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 import mx.musicalesdoris.soniq.platform.storage.SafTreeEntry
+import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -50,9 +51,9 @@ class MediaStoreDiscoveryTest {
                 }
             }
             Room.inMemoryDatabaseBuilder(context, SoniqDatabase::class.java).build().useDatabase { db ->
-                val documents = AudioDocumentAccess(context)
-                val artwork = ArtworkFiles(context)
-                val library = SongLibrary(db, documents, AudioMetadataAccess(context), artwork)
+                val documents = FileAccessService(context)
+                val artwork = ArtworkStore(context)
+                val library = SongLibrary(db, documents, MetadataReader(context), artwork)
                 val reconciler = MediaCatalogReconciler(db, documents, artwork, library)
                 if (Build.VERSION.SDK_INT >= 30) {
                     val priorDownload = storage.list(storage.state(MediaStore.VOLUME_EXTERNAL_PRIMARY), CancellationSignal())

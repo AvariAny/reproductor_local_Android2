@@ -14,31 +14,21 @@ import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import mx.musicalesdoris.soniq.player.AudioPlayerService
-import mx.musicalesdoris.soniq.player.NowPlayingController
+import mx.musicalesdoris.soniq.player.audio.AudioPlayerService
+import mx.musicalesdoris.soniq.player.audio.AudioPlaying
+import mx.musicalesdoris.soniq.player.audio.NowPlayingController
+import mx.musicalesdoris.soniq.player.audio.PlaybackProgress
+import mx.musicalesdoris.soniq.player.audio.PlaybackState
+import mx.musicalesdoris.soniq.player.audio.mediaMode
+import mx.musicalesdoris.soniq.player.audio.repeatFromMedia
 
 @OptIn(UnstableApi::class)
-class MediaSessionConnection(context: Context) : AutoCloseable {
-    data class Playback(
-        val selectedSongID: String? = null,
-        val isPlaying: Boolean = false,
-        val playWhenReady: Boolean = false,
-        val currentTime: Long = 0,
-        val duration: Long? = null,
-        val canAdvance: Boolean = false,
-        val repeatsSong: Boolean = false,
-        val shufflesSongs: Boolean = false,
-        val queueIDs: List<String> = emptyList(),
-        val contextTitle: String? = null,
-        val failed: Boolean = false,
-        val disconnected: Boolean = false
-    ) {
-        val progress: Float get() = duration?.let { (currentTime.toFloat() / it).coerceIn(0f, 1f) } ?: 0f
-    }
+class MediaSessionConnection(context: Context) : AudioPlaying {
+
 
     private val executor = ContextCompat.getMainExecutor(context)
-    private val mutablePlayback = MutableStateFlow(Playback())
-    val playback = mutablePlayback.asStateFlow()
+    private val mutablePlayback = MutableStateFlow(PlaybackState())
+    override val playback = mutablePlayback.asStateFlow()
     private var controller: MediaController? = null
     private var closed = false
     private var pendingSelection: Bundle? = null
@@ -49,7 +39,7 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
         context, SessionToken(context, ComponentName(context, AudioPlayerService::class.java))
     ).setListener(object : MediaController.Listener {
         override fun onDisconnected(controller: MediaController) {
-            if (!closed) mutablePlayback.value = Playback(disconnected = true)
+            if (!closed) mutablePlayback.value = PlaybackState(disconnected = true)
             this@MediaSessionConnection.controller = null
         }
 
@@ -63,7 +53,7 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
             if (!closed) {
                 val connected = runCatching { future.get() }.getOrNull()
                 controller = connected
-                if (connected == null) mutablePlayback.value = Playback(disconnected = true)
+                if (connected == null) mutablePlayback.value = PlaybackState(disconnected = true)
                 else {
                     connected.addListener(listener)
                     updatePlayback()
@@ -74,7 +64,7 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
         }, executor)
     }
 
-    fun select(songID: String, preservingQueue: Boolean = false, contextTitle: String? = null) {
+    override fun select(songID: String, preservingQueue: Boolean, contextTitle: String?) {
         val extras = Bundle().apply {
             putString(NowPlayingController.SONG_ID, songID)
             putBoolean(NowPlayingController.KEEP_QUEUE, preservingQueue)
@@ -83,7 +73,7 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
         sendSelection(extras)
     }
 
-    fun playCollection(ids: List<String>, startingID: String?, shuffled: Boolean, contextTitle: String) {
+    override fun playCollection(ids: List<String>, startingID: String?, shuffled: Boolean, contextTitle: String) {
         sendSelection(Bundle().apply {
             putString(NowPlayingController.SONG_ID, startingID)
             putStringArrayList(NowPlayingController.COLLECTION_IDS, ArrayList(ids))
@@ -97,29 +87,32 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
         else send(NowPlayingController.selectCommand, extras)
     }
 
-    fun togglePlayback() {
+    override fun togglePlayback() {
         val current = controller ?: return
         if (current.currentMediaItem == null) return
-        if (playback.value.playWhenReady) current.pause() else current.play()
+        if (playback.value.playWhenReady) current.pause() else {
+            if (current.playerError != null) current.prepare()
+            current.play()
+        }
     }
 
-    fun seek(positionMs: Long) { controller?.seekTo(positionMs) }
-    internal fun precisePosition(songID: String): Long? = controller?.takeIf {
+    override fun seek(positionMs: Long) { controller?.seekTo(positionMs) }
+    override fun precisePosition(songID: String): Long? = controller?.takeIf {
         it.isCommandAvailable(Player.COMMAND_GET_CURRENT_MEDIA_ITEM) && it.currentMediaItem?.mediaId == songID
     }?.currentPosition
 
-    internal fun seekLyrics(songID: String, targetMs: Long) {
+    override fun seekLyrics(songID: String, targetMs: Long) {
         if (precisePosition(songID) != null) seek(targetMs)
     }
 
-    fun nextSong() { controller?.seekToNext() }
-    fun previousSong() { controller?.seekToPrevious() }
-    fun toggleShuffle() { controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }
-    fun toggleRepeat() {
-        controller?.let { it.repeatMode = if (it.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE }
+    override fun nextSong() { controller?.seekToNext() }
+    override fun previousSong() { controller?.seekToPrevious() }
+    override fun toggleShuffle() { controller?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled } }
+    override fun toggleRepeat() {
+        controller?.let { it.repeatMode = repeatFromMedia(it.repeatMode).next().mediaMode }
     }
 
-    fun moveUpcoming(songID: String, targetID: String, after: Boolean, onResult: (Boolean) -> Unit) {
+    override fun moveUpcoming(songID: String, targetID: String, after: Boolean, onResult: (Boolean) -> Unit) {
         send(NowPlayingController.moveCommand, Bundle().apply {
             putString(NowPlayingController.SONG_ID, songID)
             putString(NowPlayingController.TARGET_ID, targetID)
@@ -127,7 +120,7 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
         }, onResult)
     }
 
-    fun clearUpcomingQueue() = send(NowPlayingController.clearCommand, Bundle.EMPTY)
+    override fun clearUpcomingQueue() = send(NowPlayingController.clearCommand, Bundle.EMPTY)
 
     private fun send(command: SessionCommand, extras: Bundle, onResult: (Boolean) -> Unit = {}) {
         val connected = controller
@@ -140,24 +133,32 @@ class MediaSessionConnection(context: Context) : AutoCloseable {
             val isCurrent = !closed && controller === connected
             val success = if (isCurrent) {
                 val code = runCatching { result.get().resultCode }.getOrDefault(SessionResult.RESULT_ERROR_UNKNOWN)
-                if (code < 0) mutablePlayback.value = mutablePlayback.value.copy(failed = true)
+                if (code < 0) mutablePlayback.value = mutablePlayback.value.copy(commandFailed = true)
                 code == SessionResult.RESULT_SUCCESS
             } else false
             onResult(success)
         }, executor)
     }
 
-    fun updatePlayback() {
+    override fun updateClock() {
+        val current = controller ?: return
+        val state = mutablePlayback.value
+        if (current.currentMediaItem?.mediaId != state.selectedSongID) return
+        val clock = PlaybackProgress(current.currentPosition, current.duration.takeIf { it > 0 })
+        if (clock != state.clock) mutablePlayback.value = state.copy(clock = clock)
+    }
+
+    override fun updatePlayback() {
         val current = controller ?: return
         val extras = current.sessionExtras
-        mutablePlayback.value = Playback(
+        mutablePlayback.value = PlaybackState(
             selectedSongID = current.currentMediaItem?.mediaId,
             isPlaying = current.isPlaying,
+            loading = current.playbackState == Player.STATE_BUFFERING,
             playWhenReady = current.playWhenReady && current.playbackState != Player.STATE_ENDED && current.playerError == null,
-            currentTime = current.currentPosition,
-            duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0 },
+            clock = PlaybackProgress(current.currentPosition, current.duration.takeIf { it != C.TIME_UNSET && it > 0 }),
             canAdvance = current.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT),
-            repeatsSong = current.repeatMode == Player.REPEAT_MODE_ONE,
+            repeatMode = repeatFromMedia(current.repeatMode),
             shufflesSongs = current.shuffleModeEnabled,
             queueIDs = extras.getStringArrayList(NowPlayingController.QUEUE_IDS).orEmpty(),
             contextTitle = extras.getString(NowPlayingController.CONTEXT),

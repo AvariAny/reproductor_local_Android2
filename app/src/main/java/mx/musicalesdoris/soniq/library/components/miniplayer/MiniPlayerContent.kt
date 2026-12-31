@@ -1,13 +1,13 @@
 package mx.musicalesdoris.soniq.library.components.miniplayer
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,25 +15,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
-import mx.musicalesdoris.soniq.library.Song
-import mx.musicalesdoris.soniq.platform.media.MediaSessionConnection.Playback
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.platform.ui.SoniqUiTags
 import mx.musicalesdoris.soniq.platform.ui.soniqClickable
-import mx.musicalesdoris.soniq.player.soniq.SoniqChromeButtonStyle
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.player.audio.PlaybackState
+import mx.musicalesdoris.soniq.player.views.controlLabel
+import mx.musicalesdoris.soniq.player.views.controlSymbol
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqChromeButtonStyle
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
-internal fun MiniPlayerContent(song: Song?, playback: Playback, theme: PlayerTheme,
+internal fun MiniPlayerContent(song: Song?, playback: PlaybackState, theme: PlayerTheme,
     onTogglePlayback: () -> Unit, onOpenPlayer: () -> Unit) {
     val openPlayer = stringResource(R.string.open_player)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -52,8 +54,8 @@ internal fun MiniPlayerContent(song: Song?, playback: Playback, theme: PlayerThe
                 LinearProgressIndicator(progress = { playback.progress }, Modifier.fillMaxWidth(), color = theme.accent)
             }
         }
-        SoniqChromeButtonStyle(if (playback.isPlaying) SoniqSymbol.Pause else SoniqSymbol.Play,
-            stringResource(if (playback.isPlaying) R.string.pause else R.string.play),
+        SoniqChromeButtonStyle(playback.controlSymbol,
+            playback.controlLabel,
             theme.primaryText, 40.dp, enabled = song != null,
             colors = listOf(theme.surface, theme.surface), border = theme.border, onClick = onTogglePlayback)
     }

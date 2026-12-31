@@ -1,6 +1,7 @@
 package mx.musicalesdoris.soniq.library.components.artist
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -8,14 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.musicalesdoris.soniq.themes.PlayerTheme
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
-import mx.musicalesdoris.soniq.library.ArtistSummary
+import mx.musicalesdoris.soniq.library.models.ArtistSummary
 import mx.musicalesdoris.soniq.platform.ui.countLabel
+import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun AuroraArtistRow(artist: ArtistSummary, theme: PlayerTheme, onOpen: () -> Unit) {

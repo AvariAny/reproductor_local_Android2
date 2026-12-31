@@ -12,6 +12,9 @@ interface CatalogDao {
     @Query("SELECT * FROM songs ORDER BY importedAt, rowid")
     fun observeSongs(): Flow<List<SongEntity>>
 
+    @Query("SELECT DISTINCT artworkFileName FROM songs WHERE artworkFileName IS NOT NULL")
+    suspend fun artworkNames(): List<String>
+
     @Query("SELECT * FROM songs ORDER BY importedAt, rowid")
     suspend fun snapshot(): List<SongEntity>
 

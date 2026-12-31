@@ -7,14 +7,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.library.*
-import mx.musicalesdoris.soniq.library.sections.*
-import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.library.components.album.SoniqAlbumArtwork
+import mx.musicalesdoris.soniq.library.models.AlbumSummary
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
+import mx.musicalesdoris.soniq.library.sections.*
 import mx.musicalesdoris.soniq.platform.ui.collectionInfo
+import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun StandardAlbumDetailView(
-    album: AlbumSummary, songs: List<Song>, catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions
+    album: AlbumSummary, songs: List<Song>, catalog: LibraryQueries, theme: PlayerTheme, actions: LibrarySongActions
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = standardLibraryPadding,
         verticalArrangement = Arrangement.spacedBy(10.dp)) {

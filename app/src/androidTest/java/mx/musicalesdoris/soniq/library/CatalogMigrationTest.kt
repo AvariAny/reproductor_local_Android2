@@ -6,6 +6,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import mx.musicalesdoris.soniq.library.persistence.LibraryMigration
+import mx.musicalesdoris.soniq.library.services.LyricsOrigin
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -36,7 +38,7 @@ class CatalogMigrationTest {
                 db.version = 1
             }
             val migrated = Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6, SoniqDatabase.MIGRATION_6_7, SoniqDatabase.MIGRATION_7_8).build()
+                .addMigrations(LibraryMigration.MIGRATION_1_2, LibraryMigration.MIGRATION_2_3, LibraryMigration.MIGRATION_3_4, LibraryMigration.MIGRATION_4_5, LibraryMigration.MIGRATION_5_6, LibraryMigration.MIGRATION_6_7, LibraryMigration.MIGRATION_7_8).build()
             try {
                 val item = migrated.catalogDao().snapshot().single()
                 assertEquals("legacy", item.id)
@@ -108,7 +110,7 @@ class CatalogMigrationTest {
                     db.version = version
                 }
                 Room.databaseBuilder(context, SoniqDatabase::class.java, name)
-                    .addMigrations(SoniqDatabase.MIGRATION_1_2, SoniqDatabase.MIGRATION_2_3, SoniqDatabase.MIGRATION_3_4, SoniqDatabase.MIGRATION_4_5, SoniqDatabase.MIGRATION_5_6, SoniqDatabase.MIGRATION_6_7, SoniqDatabase.MIGRATION_7_8)
+                    .addMigrations(LibraryMigration.MIGRATION_1_2, LibraryMigration.MIGRATION_2_3, LibraryMigration.MIGRATION_3_4, LibraryMigration.MIGRATION_4_5, LibraryMigration.MIGRATION_5_6, LibraryMigration.MIGRATION_6_7, LibraryMigration.MIGRATION_7_8)
                     .build().useDatabase { db ->
                         val item = db.catalogDao().snapshot().single()
                         assertEquals("stable-uuid", item.id)
@@ -134,7 +136,7 @@ class CatalogMigrationTest {
                             assertEquals(175, lyrics.offsetMs)
                             assertNull(lyrics.embeddedScanKey)
                             assertNull(lyrics.embeddedTimed)
-                            assertEquals("Letra guardada", mx.musicalesdoris.soniq.player.LRCParser
+                            assertEquals("Letra guardada", mx.musicalesdoris.soniq.player.lyrics.LRCParser
                                 .parse(db.lyricsDao().chunks(item.id).single())?.lines?.single()?.text)
                         } else {
                             assertNull(db.lyricsDao().find(item.id))

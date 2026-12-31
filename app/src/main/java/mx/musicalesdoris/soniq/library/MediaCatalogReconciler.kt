@@ -7,9 +7,9 @@ import java.io.IOException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
+import mx.musicalesdoris.soniq.library.persistence.ArtworkStore
+import mx.musicalesdoris.soniq.library.services.FileAccessService
 import mx.musicalesdoris.soniq.platform.media.MediaStoreAudioAccess
-import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles
 import mx.musicalesdoris.soniq.platform.storage.MediaCatalogEntry
 import mx.musicalesdoris.soniq.platform.storage.SongEntity
 import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
@@ -17,8 +17,8 @@ import mx.musicalesdoris.soniq.platform.storage.SoniqDatabase
 /** Reconciles MediaStore access routes without owning a separate catalog. */
 internal class MediaCatalogReconciler(
     private val database: SoniqDatabase,
-    private val documents: AudioDocumentAccess,
-    private val artwork: ArtworkFiles,
+    private val documents: FileAccessService,
+    private val artwork: ArtworkStore,
     private val library: SongLibrary
 ) {
     private val catalog = database.catalogDao()

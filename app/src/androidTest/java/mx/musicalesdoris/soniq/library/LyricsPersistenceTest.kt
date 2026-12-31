@@ -9,7 +9,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
-import mx.musicalesdoris.soniq.platform.documents.AudioDocumentAccess
+import mx.musicalesdoris.soniq.library.models.LyricsImportResult
+import mx.musicalesdoris.soniq.library.services.FileAccessService
+import mx.musicalesdoris.soniq.library.services.LyricsOrigin
+import mx.musicalesdoris.soniq.library.services.LyricsService
+import mx.musicalesdoris.soniq.library.services.LyricsSidecar
 import mx.musicalesdoris.soniq.platform.storage.PlaylistEntity
 import mx.musicalesdoris.soniq.platform.storage.SafRoot
 import mx.musicalesdoris.soniq.platform.storage.SongEntity
@@ -45,7 +49,7 @@ class LyricsPersistenceTest {
         var revision = -1L
         try {
             database().useDatabase { db ->
-                val lyrics = SongLyricsStore(db, AudioDocumentAccess(context))
+                val lyrics = LyricsService(db, FileAccessService(context))
                 db.catalogDao().insert(first)
                 db.catalogDao().insert(other)
                 db.playlistDao().insertPlaylist(PlaylistEntity("list", "Lista", "", null, 1, 1))
@@ -76,7 +80,7 @@ class LyricsPersistenceTest {
                 db.safTreeDao().detachRoot()
             }
             database().useDatabase { db ->
-                val lyrics = SongLyricsStore(db, AudioDocumentAccess(context))
+                val lyrics = LyricsService(db, FileAccessService(context))
                 assertEquals("Ésta es la original", lyrics.read(first.id, revision)?.lines?.first()?.text)
                 assertEquals(25, db.lyricsDao().find(first.id)?.offsetMs)
                 assertEquals(42L, db.catalogDao().findByID(first.id)?.favoritedAt)

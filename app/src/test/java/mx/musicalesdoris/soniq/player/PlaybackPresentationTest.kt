@@ -1,6 +1,7 @@
 package mx.musicalesdoris.soniq.player
 
 import mx.musicalesdoris.soniq.platform.ui.completesPlayerDrag
+import mx.musicalesdoris.soniq.player.views.playbackSliderGeometry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

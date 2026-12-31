@@ -2,16 +2,16 @@ package mx.musicalesdoris.soniq.library.sections
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.material3.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -19,8 +19,10 @@ import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.library.*
 import mx.musicalesdoris.soniq.library.components.header.LibraryHeaderOptions
 import mx.musicalesdoris.soniq.library.components.song.SongRow
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.platform.ui.*
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 // Each destination owns its content and supplies actions to the shared library chrome.
@@ -61,7 +63,7 @@ internal class LibrarySongActions(
 }
 
 internal fun LazyListScope.collectionSongs(
-    songs: List<Song>, title: String, catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions,
+    songs: List<Song>, title: String, catalog: LibraryQueries, theme: PlayerTheme, actions: LibrarySongActions,
     removeTitle: String = "Quitar de la biblioteca", remove: (Song) -> Unit = actions.delete,
     playbackSongs: List<Song> = songs
 ) {

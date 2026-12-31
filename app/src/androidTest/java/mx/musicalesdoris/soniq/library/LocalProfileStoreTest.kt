@@ -19,8 +19,6 @@ import mx.musicalesdoris.soniq.library.sections.profile.ProfileAvatarEdit
 import mx.musicalesdoris.soniq.library.sections.profile.ProfileAvatarState
 import mx.musicalesdoris.soniq.library.sections.profile.limitProfileName
 import mx.musicalesdoris.soniq.platform.AppContainer
-import mx.musicalesdoris.soniq.themes.ComponentVariantID
-import mx.musicalesdoris.soniq.themes.LibraryComponent
 import mx.musicalesdoris.soniq.themes.PlayerThemeID
 import mx.musicalesdoris.soniq.themes.ThemeStore
 import org.junit.Assert.*
@@ -190,9 +188,8 @@ class LocalProfileStoreTest {
                 val reloaded = ThemeStore(app.preferences)
                 val theme = reloaded.selectedTheme.first()
                 assertEquals(id, theme.id)
-                assertTrue(LibraryComponent.entries.all {
-                    reloaded.variant(it, theme) == ComponentVariantID.valueOf(id.name)
-                })
+                assertEquals(id, reloaded.selectedID.first())
+                assertEquals(id.id, theme.id.id)
             }
         } finally {
             app.preferences.selectTheme(prior ?: PlayerThemeID.soniq.id)

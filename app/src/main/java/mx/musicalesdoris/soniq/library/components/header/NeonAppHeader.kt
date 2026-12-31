@@ -9,9 +9,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
-import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.platform.ui.LibraryIconButton
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun NeonAppHeader(title: String, theme: PlayerTheme, onBack: (() -> Unit)?, menu: @Composable () -> Unit) {

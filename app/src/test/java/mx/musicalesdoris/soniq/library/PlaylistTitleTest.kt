@@ -1,5 +1,9 @@
 package mx.musicalesdoris.soniq.library
 
+import mx.musicalesdoris.soniq.library.services.limitPlaylistTitle
+import mx.musicalesdoris.soniq.library.services.normalizedDescription
+import mx.musicalesdoris.soniq.library.services.playlistTitle
+import mx.musicalesdoris.soniq.library.services.playlistTitleLength
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

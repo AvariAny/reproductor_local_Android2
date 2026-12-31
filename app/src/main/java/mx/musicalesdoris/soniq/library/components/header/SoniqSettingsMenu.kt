@@ -20,16 +20,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import mx.musicalesdoris.soniq.R
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun SoniqSettingsMenu(
     theme: PlayerTheme, canImport: Boolean,
+    onPlayer: () -> Unit, onThemes: () -> Unit,
     onImport: () -> Unit, onProfile: () -> Unit, onEqualizer: () -> Unit
 ) {
+    if (theme.id != PlayerThemeID.soniq) {
+        LibraryHeaderMenu("Opciones de la biblioteca", theme, menuMinWidth = 240.dp) { select ->
+            SettingsOption("Reproductor", SoniqSymbol.Play, theme) { select(onPlayer) }
+            SettingsOption("Perfil", SoniqSymbol.Person, theme) { select(onProfile) }
+            SettingsOption("Temas", SoniqSymbol.Palette, theme) { select(onThemes) }
+            SettingsOption("Importar canciones", SoniqSymbol.Import, theme, canImport) { select(onImport) }
+        }
+        return
+    }
     LibraryHeaderMenu("Configuración", theme, menuMinWidth = 240.dp) { select ->
         Text("CONFIGURACIÓN", Modifier.padding(start = 14.dp, top = 5.dp, bottom = 5.dp).semantics { heading() },
             color = theme.secondaryText, fontFamily = FontFamily.Monospace, fontSize = 11.sp, letterSpacing = 0.9.sp)

@@ -12,6 +12,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.withContext
+import mx.musicalesdoris.soniq.library.services.attemptDocument
 import mx.musicalesdoris.soniq.platform.media.MediaStoreAudioAccess
 import mx.musicalesdoris.soniq.platform.storage.MediaCatalogDao
 

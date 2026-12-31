@@ -8,16 +8,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.library.*
+import mx.musicalesdoris.soniq.library.components.playlist.SoniqPlaylistArtwork
+import mx.musicalesdoris.soniq.library.models.PlaylistSummary
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.library.sections.*
 import mx.musicalesdoris.soniq.platform.ui.LibraryEmpty
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
-import mx.musicalesdoris.soniq.themes.PlayerTheme
-import mx.musicalesdoris.soniq.library.components.playlist.SoniqPlaylistArtwork
 import mx.musicalesdoris.soniq.platform.ui.collectionInfo
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun StandardPlaylistDetailView(
-    summary: PlaylistSummary, catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions,
+    summary: PlaylistSummary, catalog: LibraryQueries, theme: PlayerTheme, actions: LibrarySongActions,
     onAddSongs: () -> Unit, onRemoveSong: (Song) -> Unit
 ) {
     var newestFirst by rememberSaveable { mutableStateOf(true) }

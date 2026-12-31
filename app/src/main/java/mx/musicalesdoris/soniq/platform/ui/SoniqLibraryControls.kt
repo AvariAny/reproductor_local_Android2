@@ -9,28 +9,29 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import mx.musicalesdoris.soniq.library.Song
-import mx.musicalesdoris.soniq.library.formatPlaybackTime
-import mx.musicalesdoris.soniq.library.knownDuration
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.library.models.DurationText
+import mx.musicalesdoris.soniq.library.models.Song
+import mx.musicalesdoris.soniq.library.models.formatPlaybackTime
+import mx.musicalesdoris.soniq.library.models.knownDuration
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
@@ -39,18 +40,18 @@ internal val libraryPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp
 internal fun countLabel(count: Int, singular: String = "canción", plural: String = "canciones"): String =
     "$count ${if (count == 1) singular else plural}"
 
-internal fun libraryDurationLabel(milliseconds: Long?): String {
-    val minutes = milliseconds?.div(60_000) ?: return "—"
-    val hours = minutes / 60
-    return when {
-        hours == 0L -> "$minutes min"
-        minutes % 60 == 0L -> "$hours h"
-        else -> "$hours h "+(minutes % 60)+" min"
-    }
-}
+internal val LocalLoadingDurations = androidx.compose.runtime.compositionLocalOf { false }
 
-internal fun collectionInfo(songs: List<Song>): String =
-    "${countLabel(songs.size)} · ${songs.knownDuration()?.let(::formatPlaybackTime) ?: "—"}"
+@Composable
+internal fun libraryDurationLabel(milliseconds: Long?) =
+    if (milliseconds == null && LocalLoadingDurations.current) "Calculando…" else DurationText.minutes(milliseconds)
+
+@Composable
+internal fun collectionInfo(songs: List<Song>, format: (Long) -> String = DurationText::clock): String {
+    val total = androidx.compose.runtime.remember(songs) { songs.knownDuration() }
+    val duration = total?.let(format) ?: if (LocalLoadingDurations.current) "Calculando…" else "—"
+    return countLabel(songs.size) + " · " + duration
+}
 
 @Composable
 internal fun LibraryTitle(text: String, theme: PlayerTheme, modifier: Modifier = Modifier) {

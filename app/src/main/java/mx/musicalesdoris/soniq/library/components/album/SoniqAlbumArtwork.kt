@@ -1,7 +1,7 @@
 package mx.musicalesdoris.soniq.library.components.album
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,8 +15,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import mx.musicalesdoris.soniq.library.*
 import mx.musicalesdoris.soniq.library.components.album.EmbeddedArtworkView
+import mx.musicalesdoris.soniq.library.models.AlbumSummary
 import mx.musicalesdoris.soniq.platform.ui.*
-import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun SoniqAlbumArtwork(album: AlbumSummary, modifier: Modifier = Modifier, edge: Int = 640) {

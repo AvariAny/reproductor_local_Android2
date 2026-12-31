@@ -2,14 +2,14 @@ package mx.musicalesdoris.soniq.library.components.song
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import mx.musicalesdoris.soniq.library.models.Song
 import mx.musicalesdoris.soniq.themes.PlayerTheme
-import androidx.compose.foundation.shape.CircleShape
-import mx.musicalesdoris.soniq.library.Song
 
 @Composable
 internal fun AuroraSongRow(

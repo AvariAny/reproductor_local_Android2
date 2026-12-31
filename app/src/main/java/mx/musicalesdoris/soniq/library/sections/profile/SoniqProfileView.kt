@@ -26,24 +26,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
-import mx.musicalesdoris.soniq.platform.ui.soniqCompactLargeText
-import mx.musicalesdoris.soniq.library.CatalogSnapshot
-import mx.musicalesdoris.soniq.library.LibrarySection
 import mx.musicalesdoris.soniq.library.components.header.soniqHeaderHeight
 import mx.musicalesdoris.soniq.library.components.header.soniqHeaderPadding
+import mx.musicalesdoris.soniq.library.models.LibrarySection
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.platform.ui.LibraryIconButton
 import mx.musicalesdoris.soniq.platform.ui.libraryDurationLabel
 import mx.musicalesdoris.soniq.platform.ui.soniqClickable
+import mx.musicalesdoris.soniq.platform.ui.soniqCompactLargeText
 import mx.musicalesdoris.soniq.platform.ui.soniqHeaderIconEdge
-import mx.musicalesdoris.soniq.player.soniq.SoniqIcon
-import mx.musicalesdoris.soniq.player.soniq.SoniqSymbol
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqIcon
+import mx.musicalesdoris.soniq.player.views.soniq.SoniqSymbol
 import mx.musicalesdoris.soniq.themes.PlayerTheme
 
 @Composable
 internal fun SoniqProfileView(
-    profile: LocalProfile, theme: PlayerTheme, catalog: CatalogSnapshot, onClose: () -> Unit,
+    profile: LocalProfile, theme: PlayerTheme, catalog: LibraryQueries, onClose: () -> Unit,
     onEdit: (() -> Unit)?, onThemes: () -> Unit, onOpenSection: (LibrarySection) -> Unit,
-    onAbout: () -> Unit, modifier: Modifier = Modifier
+    onAbout: () -> Unit, onStorage: () -> Unit, modifier: Modifier = Modifier
 ) {
     val compactText = soniqCompactLargeText()
     val chrome = Brush.verticalGradient(listOf(Color.White, Color(0xFFC1DEFA)))
@@ -103,7 +103,9 @@ internal fun SoniqProfileView(
                     color = theme.primaryText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 val card = RoundedCornerShape(14.dp)
                 Column(Modifier.fillMaxWidth().clip(card).background(Color.White.copy(alpha = 0.75f)).border(1.dp, theme.border, card)) {
-                    ProfileRow("Temas", theme.name, SoniqSymbol.Palette, theme, onThemes)
+                    ProfileRow("Almacenamiento", null, SoniqSymbol.Folder, theme, onStorage)
+            ProfileDivider(theme)
+            ProfileRow("Temas", theme.name, SoniqSymbol.Palette, theme, onThemes)
                     ProfileDivider(theme)
                     ProfileRow("Biblioteca local", librarySize, SoniqSymbol.Wave, theme) { onOpenSection(LibrarySection.SONGS) }
                     ProfileDivider(theme)

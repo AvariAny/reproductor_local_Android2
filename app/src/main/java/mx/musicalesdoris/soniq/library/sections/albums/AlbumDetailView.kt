@@ -5,17 +5,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import mx.musicalesdoris.soniq.library.CatalogSnapshot
+import mx.musicalesdoris.soniq.library.queries.LibraryQueries
 import mx.musicalesdoris.soniq.library.sections.LibraryDestinationLayout
 import mx.musicalesdoris.soniq.library.sections.LibrarySongActions
-import mx.musicalesdoris.soniq.themes.ComponentVariantID
-import mx.musicalesdoris.soniq.themes.LibraryComponent
-import mx.musicalesdoris.soniq.themes.PlayerTheme
 import mx.musicalesdoris.soniq.library.sections.MissingCollection
+import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 @Composable
 internal fun AlbumDetailView(
-    id: String, catalog: CatalogSnapshot, theme: PlayerTheme, actions: LibrarySongActions,
+    id: String, catalog: LibraryQueries, theme: PlayerTheme, actions: LibrarySongActions,
     layout: LibraryDestinationLayout
 ) {
     val album = catalog.albums.firstOrNull { it.id == id }
@@ -28,7 +27,7 @@ internal fun AlbumDetailView(
     val sort = (if (descending) "Ordenar por pista ascendente" else "Ordenar por pista descendente") to
         { descending = !descending }
     layout(actions.collectionHeader(album.title, songs, sort)) {
-        if (theme.variant(LibraryComponent.albumDetail) == ComponentVariantID.soniq) {
+        if (theme.id == PlayerThemeID.soniq) {
             SoniqAlbumDetailView(album, songs, catalog, theme, actions)
         } else {
             StandardAlbumDetailView(album, songs, catalog, theme, actions)

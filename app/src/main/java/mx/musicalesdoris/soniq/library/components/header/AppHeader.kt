@@ -3,9 +3,8 @@ package mx.musicalesdoris.soniq.library.components.header
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import mx.musicalesdoris.soniq.themes.LibraryComponent
-import mx.musicalesdoris.soniq.themes.ComponentVariantID
 import mx.musicalesdoris.soniq.themes.PlayerTheme
+import mx.musicalesdoris.soniq.themes.PlayerThemeID
 
 internal data class LibraryHeaderOptions(
     val label: String, val actions: List<Pair<String, () -> Unit>>
@@ -27,9 +26,9 @@ internal fun AppHeader(
             }
         }
     }
-    when (theme.variant(LibraryComponent.header)) {
-        ComponentVariantID.neon -> NeonAppHeader(title, theme, onBack, menu)
-        ComponentVariantID.aurora -> AuroraAppHeader(title, theme, onBack, menu)
+    when (theme.id) {
+        PlayerThemeID.neon -> NeonAppHeader(title, theme, onBack, menu)
+        PlayerThemeID.aurora -> AuroraAppHeader(title, theme, onBack, menu)
         else -> SoniqAppHeader(title, theme, onBack, menu)
     }
 }

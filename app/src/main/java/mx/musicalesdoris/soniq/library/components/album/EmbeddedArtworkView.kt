@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import mx.musicalesdoris.soniq.platform.AppContainer
-import mx.musicalesdoris.soniq.platform.storage.ArtworkFiles.Artwork
+import mx.musicalesdoris.soniq.library.persistence.ArtworkStore.Artwork
 
 @Composable
 fun EmbeddedArtworkView(
